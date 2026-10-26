@@ -49,7 +49,7 @@ export async function saveCustomer(id: string | null, fd: FormData) {
     if (!name) throw new Error("Nhập tên khách hàng");
     // Chấp nhận cả dấu phẩy thập phân; tọa độ phải đủ cả hai hoặc để trống cả hai
     const num = (k: string) => { const v = str(fd, k)?.replace(",", "."); return v ? Number(v) : null; };
-    const lat = num("lat"), lng = num("lng"), radius_m = num("radius_m") ?? 300;
+    const lat = num("lat"), lng = num("lng"), radius_m = num("radius_m") ?? 600;
     if ((lat == null) !== (lng == null)) throw new Error("Nhập đủ cả vĩ độ và kinh độ, hoặc để trống cả hai");
     if (lat != null && !(Math.abs(lat) <= 90 && Math.abs(lng!) <= 180)) throw new Error("Tọa độ không hợp lệ");
     if (!(radius_m >= 50 && radius_m <= 5000)) throw new Error("Bán kính từ 50 đến 5000 m");

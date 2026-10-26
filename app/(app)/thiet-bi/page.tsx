@@ -37,7 +37,7 @@ function CustomerFields({ c }: { c?: Customer }) {
         <Field label="Người liên hệ"><input name="contact_name" defaultValue={c?.contact_name ?? ""} className="input" /></Field>
         <Field label="Điện thoại"><input name="phone" defaultValue={c?.phone ?? ""} className="input" /></Field>
       </div>
-      <GeoInputs lat={c?.lat ?? null} lng={c?.lng ?? null} radius={c?.radius_m ?? 300} />
+      <GeoInputs lat={c?.lat ?? null} lng={c?.lng ?? null} radius={c?.radius_m ?? 600} />
     </>
   );
 }

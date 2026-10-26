@@ -40,7 +40,10 @@ create table if not exists customers (
 -- Vị trí khách hàng: KTV chỉ check-in/check-out được trong bán kính này (chưa đặt tọa độ thì không kiểm)
 alter table customers add column if not exists lat double precision;
 alter table customers add column if not exists lng double precision;
-alter table customers add column if not exists radius_m integer not null default 300;
+alter table customers add column if not exists radius_m integer not null default 600;
+alter table customers alter column radius_m set default 600;
+-- Khách hàng chưa đặt tọa độ nhận bán kính mặc định mới
+update customers set radius_m = 600 where lat is null and radius_m = 300;
 
 create table if not exists devices (
   id uuid primary key default gen_random_uuid(),

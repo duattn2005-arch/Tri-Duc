@@ -11,7 +11,7 @@
 | Tổng quan | KPI tính từ dữ liệu thật: phiếu đang mở, quá hạn, hoàn thành trong tháng, thời gian sửa trung bình, lượt quét hôm nay, KTV đang ở hiện trường |
 | Phiếu sửa chữa | Tạo/sửa/xóa, phân công KTV, đổi trạng thái, ảnh hiện trường, chữ ký khách hàng ký trên màn hình |
 | Thiết bị & Mã QR | Quản lý thiết bị + khách hàng; mỗi thiết bị có token QR ngẫu nhiên, tạo lại được (tem cũ mất hiệu lực); in tem QR có logo |
-| Quét QR | Quét bằng camera điện thoại, check-in/check-out kèm giờ + GPS. Khách hàng có đặt tọa độ (Thiết bị & Mã QR → Khách hàng → Sửa → "Lấy vị trí hiện tại") thì KTV phải đứng trong bán kính cho phép (mặc định 300 m), GPS sai số > 200 m bị yêu cầu quét lại |
+| Quét QR | Quét bằng camera điện thoại, check-in/check-out kèm giờ + GPS. Khách hàng có đặt tọa độ (Thiết bị & Mã QR → Khách hàng → Sửa → "Lấy vị trí hiện tại") thì KTV phải đứng trong bán kính cho phép (mặc định 600 m), GPS sai số > 200 m bị yêu cầu quét lại |
 | Phân quyền quét | Cấp quyền cho KTV theo thiết bị / khách hàng / phiếu, có thời hạn; thu hồi ngay |
 | Lịch sử quét | Lọc theo ngày, KTV, thiết bị, thao tác, kết quả; xuất Excel (.xlsx) |
 | Kỹ thuật viên | Danh sách nhân sự, khối lượng việc, trạng thái hiện trường; admin tạo tài khoản, đổi vai trò, khóa tài khoản |
