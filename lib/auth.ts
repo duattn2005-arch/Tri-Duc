@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import { createClient, supabaseConfigured } from "./supabase/server";
 import type { Profile, Role } from "./types";
 
 export const getProfile = cache(async (): Promise<Profile> => {
+  await connection(); // luôn render theo request, kể cả khi build chưa có biến môi trường
   if (!supabaseConfigured) redirect("/dang-nhap");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

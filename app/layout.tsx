@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { brand } from "@/config/brand";
+import { RegisterSW } from "@/components/RegisterSW";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: `${brand.appName} | ${brand.companyName}`,
   description: brand.appDescription,
+  appleWebApp: { capable: true, title: brand.appName, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: brand.primaryColor };
@@ -20,7 +22,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body className="antialiased min-h-screen">{children}</body>
+      <body className="antialiased min-h-screen">
+        {children}
+        <RegisterSW />
+      </body>
     </html>
   );
 }

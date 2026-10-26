@@ -3,7 +3,7 @@
 Nguồn duy nhất cho yêu cầu. Không đọc lại lệnh gốc dài.
 
 ## Thương hiệu
-- Tên công ty: **CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ TRÍ ĐỨC** (TRIDUC Medical Equipment) — người dùng đã đổi từ tên trong lệnh gốc.
+- Tên công ty: **Công ty TNHH Thương mại Dịch vụ Trí Đức** (TRÍ ĐỨC).
 - Logo `public/logo.png`; tên/logo/màu đặt trong `config/brand.ts`. Hiện ở: sidebar, header mobile, trang đăng nhập, favicon, tem QR.
 - Màu chính `#0E7C86`, font Be Vietnam Pro + JetBrains Mono. Giữ nguyên ngôn ngữ thiết kế Stitch/AI Studio (tham khảo `design-ref/`, `public/assets/aistudio/`). Toàn bộ chữ tiếng Việt.
 
@@ -30,8 +30,10 @@ admin, quản lý (manager), kỹ thuật viên (technician). Kiểm quyền 2 l
 
 ## Tiến độ
 - [x] (1) Khung dự án + giao diện + logo — Next 16, `app/(app)/*` (trang placeholder: /, phieu, thiet-bi, quet, phan-quyen, lich-su-quet, ky-thuat-vien, lich, thong-bao), `app/dang-nhap`, `components/AppShell.tsx` (sidebar + header/drawer mobile + bottom nav), `BrandLogo`, `PageHeader`, `config/{brand,nav}.ts`, class dùng chung `.card .btn-primary .btn-outline .input .label` trong `app/globals.css`, favicon `app/icon.png`. Mã Vite cũ ở `design-ref/` (bị loại khỏi tsconfig).
-- [ ] (2) Database + RLS + đăng nhập
-- [ ] (3) Phiếu sửa chữa
-- [ ] (4) QR + phân quyền + log
-- [ ] (5) Tổng quan + KTV + lịch + thông báo
-- [ ] (6) Responsive + PWA + README
+- [x] (2) Database + RLS + đăng nhập — supabase/schema.sql (RLS, trigger, perform_scan), seed.sql, test.mjs (npm run test:db), lib/auth.ts, proxy.ts, app/dang-nhap
+- [x] (3) Phiếu sửa chữa — app/(app)/phieu (+[id]), PhotoUpload, SignaturePad
+- [x] (4) QR + phân quyền + log — thiet-bi (+tem), quet (Scanner, jsQR), phan-quyen, lich-su-quet (xuất Excel)
+- [x] (5) Tổng quan + KTV + lịch (kéo thả) + thông báo
+- [x] (6) Responsive (DataTable: bảng→thẻ), PWA (app/manifest.ts, public/sw.js), README.md
+- Sidebar: logo 40px + "TRÍ ĐỨC" + "Quản lý kỹ thuật viên"; tên đầy đủ chỉ ở đăng nhập, footer, tooltip logo.
+- Việc người dùng cần làm: tạo Supabase, chạy schema.sql + seed.sql, điền 3 biến env (local + Vercel).
