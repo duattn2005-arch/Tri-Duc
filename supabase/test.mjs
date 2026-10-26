@@ -228,4 +228,26 @@ assert.ok((await rowsOf(NEW, `select id from devices`)).length > 0);
 await db.query(`insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values ('00000000-0000-0000-0000-0000000000d2', 'ql2@triduc.vn', '{"full_name":"QL 2"}', '{"role":"manager"}')`);
 assert.deepEqual((await db.query(`select role, active from profiles where id = '00000000-0000-0000-0000-0000000000d2'`)).rows[0], { role: "manager", active: true });
 console.log("signup ok");
+
+// Ngoại tuyến: phát lại hàng đợi như /api/sync (Tạo phiếu → Phân công → Check-in → Sửa → Check-out → Hoàn thành)
+const OT = "30000000-0000-0000-0000-0000000000f1", OD = "20000000-0000-0000-0000-0000000000f1", OP = "40000000-0000-0000-0000-0000000000f1";
+await as(QL, `insert into devices (id, code, name, customer_id) values ($1, 'TB-OFF1', 'Bơm tiêm điện', '10000000-0000-0000-0000-000000000001')`, [OD]);
+await as(QL, `insert into sync_ops (id, kind) values ($1, 'ticket.create')`, [OP]);
+await assert.rejects(as(QL, `insert into sync_ops (id, kind) values ($1, 'ticket.create')`, [OP])); // gửi lại -> không áp dụng 2 lần
+await as(QL, `insert into tickets (id, title, device_id, customer_id, technician_id) values ($1, 'Phiếu tạo offline', $2, '10000000-0000-0000-0000-000000000001', $3)`, [OT, OD, KTV1]);
+const offScan = async (action, minsAgo) => (await as(KTV1, `select perform_scan_offline($1, $2, 10.7553, 106.6669, 5, now() - make_interval(mins => $3)) as r`, [await tok(OD), action, minsAgo])).rows[0].r;
+await assert.rejects(as(KTV1, `select perform_scan_offline($1, 'check_in', 10.7553, 106.6669, 5, now() + interval '1 hour')`, [await tok(OD)]), /Thời điểm/);
+r = await offScan("check_in", 30);
+assert.equal(r.allowed, true, JSON.stringify(r));
+assert.equal((await db.query(`select status from tickets where id = $1`, [OT])).rows[0].status, "in_progress");
+await as(KTV1, `update tickets set result_note = 'Thay pin' where id = $1`, [OT]);
+await as(KTV1, `insert into ticket_parts (ticket_id, name, quantity) values ($1, 'Pin 9V', 1)`, [OT]);
+await as(KTV1, `update tickets set signature_path = $1 where id = $2`, [`${OT}/sig.png`, OT]);
+await assert.rejects(as(KTV1, `update tickets set status = 'done' where id = $1`, [OT]), /check-out/i);
+r = await offScan("check_out", 10);
+assert.equal(r.allowed, true, JSON.stringify(r));
+await as(KTV1, `update tickets set status = 'done' where id = $1`, [OT]);
+const ol = (await db.query(`select count(*)::int n from scan_logs where device_id = $1 and offline and allowed and created_at < now() - interval '5 minutes'`, [OD])).rows[0].n;
+assert.equal(ol, 2);
+console.log("offline flow ok");
 console.log("ALL PASSED");

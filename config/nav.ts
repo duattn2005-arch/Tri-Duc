@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ClipboardList, QrCode, ScanLine, KeyRound,
-  History, Users, CalendarDays, Bell, type LucideIcon,
+  History, Users, CalendarDays, Bell, CloudUpload, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = { href: string; label: string; short: string; icon: LucideIcon };
@@ -15,6 +15,7 @@ export const navItems: NavItem[] = [
   { href: "/ky-thuat-vien", label: "Kỹ thuật viên", short: "KTV", icon: Users },
   { href: "/lich", label: "Lịch làm việc", short: "Lịch", icon: CalendarDays },
   { href: "/thong-bao", label: "Thông báo", short: "Thông báo", icon: Bell },
+  { href: "/dong-bo", label: "Chờ đồng bộ", short: "Đồng bộ", icon: CloudUpload },
 ];
 
 // Mobile bottom nav: Quét QR nằm giữa

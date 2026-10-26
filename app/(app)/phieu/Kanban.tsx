@@ -7,6 +7,8 @@ import { PriorityBadge } from "@/components/ui";
 import { toast } from "@/components/Toaster";
 import { statusDot as bar, statusLabel, type Ticket, type TicketStatus } from "@/lib/types";
 import { setStatus } from "./actions";
+import { viaQueue } from "./OfflineForms";
+import { enqueue } from "@/lib/offline/queue";
 
 const cols: TicketStatus[] = ["new", "assigned", "in_progress", "waiting_parts", "done"];
 
@@ -18,7 +20,7 @@ export function Kanban({ tickets, canDrag }: { tickets: Ticket[]; canDrag: boole
     const t = tickets.find((x) => x.id === id);
     if (!t || t.status === to) return;
     start(async () => {
-      const res = await setStatus(id, to);
+      const res = await viaQueue(() => setStatus(id, to), () => enqueue("ticket.status", id, { status: to, result_note: null }));
       toast(res?.error ?? `Đã chuyển ${t.code} sang “${statusLabel[to]}”`, !!res?.error);
     });
   };

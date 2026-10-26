@@ -1,9 +1,9 @@
 // Service worker: có mạng thì luôn lấy trang mới; mất mạng thì trả bản đã lưu của trang (chỉ xem)
-const CACHE = "triduc-v2"; // tài nguyên tĩnh
-const PAGES = "triduc-pages-v1"; // HTML các trang đã xem, dùng khi mất mạng
+const CACHE = "triduc-v3"; // tài nguyên tĩnh
+const PAGES = "triduc-pages-v2"; // HTML các trang đã xem, dùng khi mất mạng
 const OFFLINE = "/offline.html";
-// Trang chính lưu sẵn (không gồm /quet: quét QR bắt buộc có mạng)
-const WARM = ["/", "/phieu", "/lich", "/thiet-bi", "/lich-su-quet", "/thong-bao"];
+// Trang chính lưu sẵn (/dang-nhap để đăng nhập ngoại tuyến)
+const WARM = ["/", "/phieu", "/lich", "/thiet-bi", "/lich-su-quet", "/thong-bao", "/quet", "/dong-bo", "/dang-nhap"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/logo.png", "/icon-192.png"])));
@@ -27,7 +27,9 @@ async function cacheAssets(html) {
 
 // Chỉ lưu trang thật của người đã đăng nhập (bỏ qua chuyển hướng sang đăng nhập/lỗi)
 async function savePage(key, res) {
-  if (!res.ok || res.redirected || res.type === "opaqueredirect" || new URL(res.url).pathname.startsWith("/dang-nhap")) return;
+  // Trang đăng nhập được lưu (khóa "/dang-nhap") để đăng nhập ngoại tuyến
+  if (!res.ok || res.redirected || res.type === "opaqueredirect") return;
+  if (new URL(res.url).pathname.startsWith("/dang-nhap")) key = "/dang-nhap";
   const html = await res.text();
   await (await caches.open(PAGES)).put(key, new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
   await cacheAssets(html);
@@ -56,9 +58,9 @@ self.addEventListener("fetch", (e) => {
     e.respondWith((async () => {
       try {
         const res = await fetch(req);
-        // Về trang đăng nhập (đăng xuất/hết phiên): xóa dữ liệu đã lưu trên máy
-        if (url.pathname.startsWith("/dang-nhap")) e.waitUntil(caches.delete(PAGES));
-        else if (url.pathname !== "/quet") { last.set(key, Date.now()); e.waitUntil(savePage(key, res.clone())); }
+        // Chỉ xóa khi nhận message {type:"clear"} (đăng xuất chủ động)
+        last.set(key, Date.now());
+        e.waitUntil(savePage(key, res.clone()));
         return res;
       } catch {
         const c = await caches.open(PAGES);

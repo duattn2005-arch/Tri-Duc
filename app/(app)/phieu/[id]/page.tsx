@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Pencil, Printer, Trash2, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
+import { ActionButton, Field, Modal } from "@/components/forms";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { SignaturePad } from "@/components/SignaturePad";
 import { Pill, PriorityBadge, StatusBadge } from "@/components/ui";
@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import { statusLabel, techStatuses, ticketSelect, type Ticket, type TicketStatus } from "@/lib/types";
 import { addPart, changeStatus, deletePart, deletePhoto, deleteTicket, updateTicket } from "../actions";
 import { TicketFields } from "../TicketFields";
+import { EditTicketForm, PartForm, StatusForm } from "../OfflineForms";
 
 export default async function TicketDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -60,7 +61,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
             {staff && o && (
           <>
             <Modal title="Sửa phiếu" triggerClassName="btn-outline" trigger={<><Pencil className="w-4 h-4" />Sửa</>}>
-              <ActionForm action={updateTicket.bind(null, t.id)}><TicketFields o={o} t={t} /></ActionForm>
+              <EditTicketForm action={updateTicket.bind(null, t.id)} id={t.id} base={{ title: t.title, description: t.description, customer_id: t.customer_id, device_id: t.device_id, technician_id: t.technician_id, priority: t.priority, scheduled_start: t.scheduled_start, scheduled_end: t.scheduled_end }}><TicketFields o={o} t={t} /></EditTicketForm>
             </Modal>
             <ActionButton action={deleteTicket.bind(null, t.id)} confirm={`Xóa phiếu ${t.code}? Ảnh và chữ ký cũng bị xóa.`} className="btn-outline text-danger">
               <Trash2 className="w-4 h-4" />Xóa
@@ -128,11 +129,11 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
               </ul>
             ) : <p className="text-[15px] lg:text-sm text-muted mb-3">Chưa có linh kiện thay thế.</p>}
             {t.status !== "done" && t.status !== "cancelled" && (
-              <ActionForm action={addPart.bind(null, t.id)} submit="Thêm" resetOnSuccess className="grid grid-cols-[1fr_6.5rem] gap-2 items-end">
+              <PartForm action={addPart.bind(null, t.id)} id={t.id} submit="Thêm" resetOnSuccess className="grid grid-cols-[1fr_6.5rem] gap-2 items-end">
                 <Field label="Tên linh kiện"><input name="name" required className="input" /></Field>
                 <Field label="Số lượng"><input name="quantity" type="number" min="0.01" step="any" defaultValue={1} className="input" /></Field>
                 <div className="col-span-2"><Field label="Ghi chú"><input name="note" className="input" /></Field></div>
-              </ActionForm>
+              </PartForm>
             )}
           </section>
 
@@ -167,14 +168,14 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
         <div className="contents lg:block lg:space-y-4">
           <section className="card p-4 sm:p-5 order-2">
             <h2 className="font-semibold mb-3">Cập nhật trạng thái</h2>
-            <ActionForm action={changeStatus.bind(null, t.id)} submit="Cập nhật">
+            <StatusForm action={changeStatus.bind(null, t.id)} id={t.id} submit="Cập nhật">
               <Field label="Trạng thái">
                 <select name="status" defaultValue={t.status} className="input">
                   {statuses.map((s) => <option key={s} value={s}>{statusLabel[s]}</option>)}
                 </select>
               </Field>
               <Field label="Kết quả / ghi chú"><textarea name="result_note" rows={3} defaultValue={t.result_note ?? ""} className="input" /></Field>
-            </ActionForm>
+            </StatusForm>
           </section>
 
           <section className="card p-4 sm:p-5 order-5">

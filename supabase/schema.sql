@@ -471,3 +471,110 @@ exception when others then null; end $$;
 do $$ begin
   alter publication supabase_realtime add table notifications;
 exception when others then null; end $$;
+
+-- ===== Ngoại tuyến: chống trùng đồng bộ + quét QR offline =====
+-- Chống áp dụng trùng thao tác ngoại tuyến (/api/sync)
+create table if not exists sync_ops (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references profiles on delete cascade,
+  kind text not null,
+  result jsonb,
+  created_at timestamptz not null default now()
+);
+alter table sync_ops enable row level security;
+drop policy if exists "sync_ops chọn của mình" on sync_ops;
+create policy "sync_ops chọn của mình" on sync_ops for select using (user_id = auth.uid());
+drop policy if exists "sync_ops thêm của mình" on sync_ops;
+create policy "sync_ops thêm của mình" on sync_ops for insert with check (user_id = auth.uid());
+drop policy if exists "sync_ops sửa của mình" on sync_ops;
+create policy "sync_ops sửa của mình" on sync_ops for update using (user_id = auth.uid());
+drop policy if exists "sync_ops xóa của mình" on sync_ops;
+create policy "sync_ops xóa của mình" on sync_ops for delete using (user_id = auth.uid());
+
+alter table scan_logs add column if not exists offline boolean not null default false;
+
+-- Như perform_scan nhưng kiểm tra tại thời điểm p_at và ghi created_at = p_at
+create or replace function perform_scan_offline(p_token text, p_action scan_action, p_lat double precision, p_lng double precision, p_accuracy double precision, p_at timestamptz)
+returns json
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_role user_role := my_role();
+  v_device devices%rowtype;
+  v_ticket uuid;
+  v_reason text;
+  v_last scan_action;
+  v_name text;
+  v_cust customers%rowtype;
+  v_dist double precision;
+begin
+  if v_uid is null then raise exception 'Chưa đăng nhập'; end if;
+  if p_at > now() + interval '5 minutes' or p_at < now() - interval '7 days' then
+    raise exception 'Thời điểm quét không hợp lệ';
+  end if;
+  select * into v_device from devices where qr_token = p_token;
+  select * into v_cust from customers where id = v_device.customer_id;
+  if v_cust.lat is not null and p_lat is not null then
+    v_dist := distance_m(p_lat, p_lng, v_cust.lat, v_cust.lng);
+  end if;
+
+  if v_device.id is null then
+    v_reason := 'Mã QR không hợp lệ hoặc đã bị thay';
+  elsif v_role is distinct from 'technician' then
+    v_reason := 'Chỉ kỹ thuật viên được check-in/check-out';
+  elsif p_lat is null or p_lng is null then
+    v_reason := 'Không lấy được vị trí GPS';
+  elsif v_dist is not null and coalesce(p_accuracy, 0) > 200 then
+    v_reason := 'GPS chưa chính xác (sai số ' || round(p_accuracy) || ' m), ra chỗ thoáng và quét lại';
+  elsif v_dist > v_cust.radius_m then
+    v_reason := 'Cách vị trí khách hàng ' || case when v_dist >= 1000
+      then replace(round((v_dist / 1000)::numeric, 1)::text, '.', ',') || ' km'
+      else round(v_dist) || ' m' end
+      || ' (cho phép ' || v_cust.radius_m || ' m)';
+  elsif not exists (
+    select 1 from scan_permissions sp
+    left join tickets t on t.id = sp.ticket_id
+    where sp.technician_id = v_uid
+      and p_at between sp.valid_from and sp.valid_to
+      and ((sp.scope = 'device' and sp.device_id = v_device.id)
+        or (sp.scope = 'customer' and sp.customer_id = v_device.customer_id)
+        or (sp.scope = 'ticket' and t.device_id = v_device.id and t.status not in ('done', 'cancelled')))
+  ) then
+    v_reason := 'Không có quyền quét còn hạn cho thiết bị này';
+  else
+    select action into v_last from scan_logs
+      where technician_id = v_uid and device_id = v_device.id and allowed and created_at <= p_at
+      order by created_at desc limit 1;
+    if p_action = 'check_out' and v_last is distinct from 'check_in' then
+      v_reason := 'Chưa check-in thiết bị này';
+    elsif p_action = 'check_in' and v_last = 'check_in' then
+      v_reason := 'Đã check-in, cần check-out trước';
+    end if;
+  end if;
+
+  if v_device.id is not null then
+    select id into v_ticket from tickets
+      where device_id = v_device.id and technician_id = v_uid and status not in ('done', 'cancelled')
+      order by created_at desc limit 1;
+  end if;
+
+  insert into scan_logs (technician_id, device_id, ticket_id, action, allowed, reason, lat, lng, accuracy, created_at, offline)
+  values (v_uid, v_device.id, v_ticket, p_action, v_reason is null, v_reason, p_lat, p_lng, p_accuracy, p_at, true);
+
+  if v_reason is null and p_action = 'check_in' and v_ticket is not null then
+    update tickets set status = 'in_progress' where id = v_ticket and status in ('new', 'assigned', 'waiting_parts');
+  end if;
+
+  if v_reason is not null then
+    select full_name into v_name from profiles where id = v_uid;
+    insert into notifications (user_id, title, body, link)
+    select id, 'Lượt quét bị từ chối',
+      coalesce(v_name, 'Người dùng') || ' – ' || coalesce(v_device.name, 'mã không xác định') || ': ' || v_reason,
+      '/lich-su-quet?ket_qua=tu_choi'
+    from profiles where role in ('admin', 'manager') and active;
+  end if;
+
+  return json_build_object('allowed', v_reason is null, 'reason', v_reason, 'distance_m', round(v_dist),
+    'device', v_device.name, 'device_code', v_device.code, 'ticket_id', v_ticket);
+end $$;
+grant execute on function perform_scan_offline to authenticated;

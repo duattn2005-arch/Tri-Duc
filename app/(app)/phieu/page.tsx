@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CalendarClock, Cpu, KanbanSquare, List, Plus, UserRound } from "lucide-react";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
-import { ActionForm, Modal } from "@/components/forms";
+import { Modal } from "@/components/forms";
 import { DataTable, PriorityBadge, StatusBadge } from "@/components/ui";
 import { getProfile, isStaff } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { priorityLabel, statusLabel, ticketSelect, type Ticket, type TicketStatus } from "@/lib/types";
 import { createTicket } from "./actions";
 import { Kanban } from "./Kanban";
+import { CreateTicketForm } from "./OfflineForms";
 import { TicketFields } from "./TicketFields";
 
 type SP = { q?: string; trang_thai?: string; ktv?: string; uu_tien?: string; xem?: string };
@@ -64,22 +65,22 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
             </div>
             {staff && (
               <Modal title="Tạo phiếu sửa chữa" triggerClassName="fab" label="Tạo phiếu" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Tạo phiếu</span></>}>
-                <ActionForm action={createTicket} submit="Tạo phiếu" done="Đã tạo phiếu"><TicketFields o={o} /></ActionForm>
+                <CreateTicketForm action={createTicket} submit="Tạo phiếu" done="Đã tạo phiếu"><TicketFields o={o} /></CreateTicketForm>
               </Modal>
             )}
           </>
         }
       />
 
-      {/* Chip trạng thái: có số đếm, xuống dòng khi hẹp */}
-      <nav className="flex flex-wrap gap-2 mb-3" aria-label="Lọc theo trạng thái">
+      {/* Chip trạng thái: có số đếm, 1 hàng (vuốt ngang khi hẹp) để không bị chip lẻ xuống dòng */}
+      <nav className="flex gap-2 mb-3 overflow-x-auto no-scrollbar" aria-label="Lọc theo trạng thái">
         {chips.map(([k, label]) => {
           const on = (trang_thai ?? "") === k;
           const n = count(k);
           const red = k === "qua_han" && n > 0;
           return (
             <Link key={k} href={href({ trang_thai: k })} scroll={false}
-              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium border transition active:scale-95 ${
+              className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium border transition active:scale-95 ${
                 on ? (red ? "bg-danger border-danger text-white" : "bg-primary border-primary text-white") : red ? "bg-surface border-danger/40 text-danger" : "bg-surface border-line text-muted"
               }`}>
               {label}

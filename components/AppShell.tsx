@@ -15,6 +15,8 @@ import { Sheet } from "./Sheet";
 import { ThemeToggle } from "./ThemeToggle";
 import { PullToRefresh } from "./PullToRefresh";
 import { Realtime } from "./Realtime";
+import { SyncStatus } from "./SyncStatus";
+import { OfflineBoot } from "./OfflineBoot";
 
 // So theo đoạn đường dẫn: "/lich" không được khớp "/lich-su-quet"
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
@@ -65,7 +67,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
             );
           })}
         </nav>
-        <div className="hidden lg:block px-3 pb-2"><InstallApp /></div>
+        <div className="hidden lg:block px-3 pb-2 space-y-2"><SyncStatus /><InstallApp /></div>
         <button type="button" onClick={() => setMenu(true)} className="flex items-center justify-center lg:justify-start gap-2.5 border-t border-line p-3 hover:bg-soft transition text-left" aria-label="Tài khoản">
           <Avatar name={user.name} />
           <span className="hidden lg:block min-w-0">
@@ -79,9 +81,12 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
         {/* Header điện thoại 56px: logo trái, avatar phải */}
         <header className="md:hidden sticky top-0 z-30 h-14 pt-[env(safe-area-inset-top)] box-content bg-surface/85 backdrop-blur-xl border-b border-line flex items-center justify-between px-4 print:hidden">
           <Link href="/" aria-label="Trang chủ" title={brand.companyName}><BrandLogo height={30} /></Link>
-          <button type="button" onClick={() => setMenu(true)} className="active:scale-90 transition rounded-full" aria-label="Tài khoản và menu">
-            <Avatar name={user.name} size={34} />
-          </button>
+          <div className="flex items-center gap-2">
+            <SyncStatus />
+            <button type="button" onClick={() => setMenu(true)} className="active:scale-90 transition rounded-full" aria-label="Tài khoản và menu">
+              <Avatar name={user.name} size={34} />
+            </button>
+          </div>
         </header>
 
         <PullToRefresh>
@@ -143,6 +148,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
       </Sheet>
       <Toaster />
       <Realtime userId={user.id} />
+      <OfflineBoot />
       <Suspense><Offline /></Suspense>
     </div>
   );

@@ -60,7 +60,7 @@ export function Offline() {
   return (
     <div role="status" className="fixed inset-x-0 z-50 bottom-[calc(64px+env(safe-area-inset-bottom))] md:bottom-0 flex items-start gap-2 px-4 py-2 bg-amber-100 text-amber-900 border-t border-amber-300 text-sm print:hidden">
       <WifiOff className="w-4 h-4 mt-0.5 shrink-0" />
-      <span>Đang mất mạng: đang xem dữ liệu lưu lần gần nhất. Quét QR và lưu thay đổi cần có mạng.</span>
+      <span>Đang mất mạng: đang dùng dữ liệu lưu trên máy. Quét QR và thay đổi được lưu lại, sẽ tự đồng bộ khi có mạng.</span>
     </div>
   );
 }

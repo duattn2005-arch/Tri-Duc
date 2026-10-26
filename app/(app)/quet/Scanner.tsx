@@ -5,6 +5,7 @@ import jsQR from "jsqr";
 import { Camera, CheckCircle2, LogIn, LogOut, MapPin, RefreshCw, ScanLine, XCircle } from "lucide-react";
 import { fmtDateTime } from "@/lib/format";
 import { lookupDevice, scan, type ScanResult } from "./actions";
+import { localDevice, scanOffline } from "./offlineScan";
 
 const IN_APP = /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\//i;
 
@@ -39,6 +40,7 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
   const [result, setResult] = useState<ScanResult>();
   const [gpsHint, setGpsHint] = useState<string>();
   const sending = useRef(false);
+  const [pending, setPending] = useState(false);
 
   const [attempt, setAttempt] = useState(0);
   // Trình duyệt nhúng trong Zalo/Facebook thường chặn camera; xác định sau khi tải để server và máy khách hiển thị giống nhau
@@ -115,7 +117,9 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
   useEffect(() => {
     if (!token) return;
     let live = true; // bỏ kết quả cũ nếu đã quét mã khác
-    lookupDevice(token).then((d) => live && setDevice(d), () => live && setDevice(null));
+    const local = () => localDevice(token).then((d) => live && setDevice(d), () => live && setDevice(null));
+    if (!navigator.onLine) local();
+    else lookupDevice(token).then((d) => live && setDevice(d), local);
     return () => { live = false; };
   }, [token]);
 
@@ -128,9 +132,14 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
       const c = pos?.coords;
       setGpsHint(hint);
       // Không có GPS vẫn gửi để database ghi log từ chối
-      setResult(await scan(token, action, c?.latitude ?? null, c?.longitude ?? null, c?.accuracy ?? null));
+      const args = [token, action, c?.latitude ?? null, c?.longitude ?? null, c?.accuracy ?? null] as const;
+      if (!navigator.onLine) { setPending(true); setResult(await scanOffline(...args)); }
+      else {
+        try { setPending(false); setResult(await scan(...args)); }
+        catch { setPending(true); setResult(await scanOffline(...args)); } // lỗi mạng giữa chừng: ghi trên máy
+      }
     } catch {
-      setResult({ allowed: false, reason: "Không gửi được, kiểm tra kết nối mạng rồi thử lại.", device: null, device_code: null, at: new Date().toISOString() });
+      setResult({ allowed: false, reason: "Không ghi nhận được lượt quét, thử lại.", device: null, device_code: null, at: new Date().toISOString() });
     } finally {
       sending.current = false;
       setBusy(undefined);
@@ -187,7 +196,7 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
           <p className={`text-lg font-bold mt-2 ${result.allowed ? "text-emerald-800" : "text-danger"}`}>{result.allowed ? "Thành công" : "Bị từ chối"}</p>
           {result.reason && <p className="text-sm text-danger mt-1 wrap-break-word">{result.reason}</p>}
           {!result.allowed && gpsHint && <p className="text-[13px] text-muted mt-1">{gpsHint}</p>}
-          <p className="text-[13px] text-muted mt-2">{fmtDateTime(result.at)} · đã ghi nhật ký</p>
+          <p className="text-[13px] text-muted mt-2">{fmtDateTime(result.at)} · {pending ? "Đã ghi nhận trên máy, chờ đồng bộ" : "đã ghi nhật ký"}</p>
           <button type="button" onClick={reset} className="btn-primary mt-4">Quét mã khác</button>
         </div>
       ) : device === null ? (

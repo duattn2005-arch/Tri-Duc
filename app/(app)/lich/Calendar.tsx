@@ -109,9 +109,9 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = da
       {canEdit && picked && <p className="hidden md:block text-sm text-primary-strong bg-primary-soft rounded-lg px-3 py-2 mb-3">Bấm vào ô (kỹ thuật viên, ngày) để chuyển phiếu đã chọn.</p>}
 
       {/* Chú thích màu theo trạng thái (đã hủy không hiện trên lịch) */}
-      <div className="flex flex-wrap gap-1.5 mb-3" aria-label="Chú thích màu">
+      <div className="flex gap-1.5 mb-3 overflow-x-auto no-scrollbar" aria-label="Chú thích màu">
         {(Object.keys(statusLabel) as TicketStatus[]).filter((k) => k !== "cancelled").map((k) => (
-          <span key={k} className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[13px] font-medium ${statusStyle[k]}`}>{statusLabel[k]}</span>
+          <span key={k} className={`shrink-0 whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded-md border text-[13px] font-medium ${statusStyle[k]}`}>{statusLabel[k]}</span>
         ))}
       </div>
 

@@ -6,7 +6,9 @@ import { getProfile } from "@/lib/auth";
 import { issueRecoveryCode } from "@/lib/recovery";
 import { loginEmail } from "@/lib/phone";
 
-export async function signIn(_: string | null, form: FormData) {
+export type SignInResult = string | { next: string; profile: { id: string; full_name: string; role: string } } | null;
+
+export async function signIn(_: SignInResult, form: FormData): Promise<SignInResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
     email: loginEmail(String(form.get("email") ?? "")),
@@ -14,13 +16,14 @@ export async function signIn(_: string | null, form: FormData) {
   });
   if (error) return "Số điện thoại/email hoặc mật khẩu không đúng";
   // Tài khoản chờ duyệt hoặc bị khóa: không cho giữ phiên
-  const { data: p } = await supabase.from("profiles").select("active").eq("id", data.user.id).maybeSingle();
+  const { data: p } = await supabase.from("profiles").select("active, full_name, role").eq("id", data.user.id).maybeSingle();
   if (!p?.active) {
     await supabase.auth.signOut();
     return "Tài khoản đang chờ quản trị viên duyệt hoặc đã bị khóa";
   }
   const next = String(form.get("next") || "/");
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/");
+  // Client lưu đăng nhập ngoại tuyến rồi mới chuyển trang
+  return { next: next.startsWith("/") && !next.startsWith("//") ? next : "/", profile: { id: data.user.id, full_name: String(p.full_name ?? ""), role: String(p.role ?? "") } };
 }
 
 export async function changePassword(fd: FormData) {
@@ -41,5 +44,5 @@ export async function issueMyRecoveryCode() {
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/dang-nhap");
+  redirect("/dang-nhap?out=1"); // out=1: đăng xuất chủ động -> xóa dữ liệu lưu trên máy
 }
