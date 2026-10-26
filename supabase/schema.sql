@@ -28,6 +28,18 @@ create table if not exists profiles (
   created_at timestamptz not null default now()
 );
 
+-- Quên mật khẩu (miễn phí, không SMS): yêu cầu admin cấp lại + mã khôi phục do người dùng tự giữ
+alter table profiles add column if not exists reset_requested_at timestamptz;
+-- Chỉ lưu hash của mã. RLS bật, KHÔNG có policy -> chỉ server (service role) đọc/ghi được
+create table if not exists account_recovery (
+  user_id uuid primary key references profiles on delete cascade,
+  code_hash text not null,
+  failed integer not null default 0,
+  locked_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+alter table account_recovery enable row level security;
+
 create table if not exists customers (
   id uuid primary key default gen_random_uuid(),
   name text not null,

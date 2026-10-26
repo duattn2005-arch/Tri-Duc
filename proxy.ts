@@ -20,7 +20,7 @@ export async function proxy(request: NextRequest) {
   // getClaims xác thực JWT tại chỗ (khóa ký bất đối xứng), không gọi Auth server mỗi request
   const { data } = await supabase.auth.getClaims();
 
-  const publicPath = ["/dang-nhap", "/dang-ky"].some((p) => request.nextUrl.pathname.startsWith(p));
+  const publicPath = ["/dang-nhap", "/dang-ky", "/quen-mat-khau"].some((p) => request.nextUrl.pathname.startsWith(p));
   if (!data?.claims && !publicPath) {
     const to = request.nextUrl.clone();
     to.pathname = "/dang-nhap";

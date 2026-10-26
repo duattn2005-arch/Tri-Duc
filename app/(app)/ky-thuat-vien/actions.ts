@@ -6,6 +6,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { must, run, str } from "@/lib/action";
 import { roleLabel, type Role } from "@/lib/types";
 import { isPhoneEmail, normalizePhone, phoneEmail } from "@/lib/phone";
+import { tempPassword } from "@/lib/recovery";
 
 const role = (fd: FormData) => {
   const r = String(fd.get("role"));
@@ -31,6 +32,22 @@ export async function createUser(fd: FormData) {
     if (error) throw new Error(/already|registered|exists/i.test(error.message) ? "Email/số điện thoại đã được dùng" : error.message);
     revalidatePath("/ky-thuat-vien");
   });
+}
+
+// Cấp mật khẩu tạm ngẫu nhiên, trả về để admin báo cho người dùng (qua điện thoại/Zalo)
+export async function grantTempPassword(id: string): Promise<{ error?: string; password?: string }> {
+  try {
+    await requireRole("admin");
+    const password = tempPassword();
+    const admin = createServiceClient();
+    const { error } = await admin.auth.admin.updateUserById(id, { password });
+    if (error) return { error: error.message };
+    await admin.from("profiles").update({ reset_requested_at: null }).eq("id", id);
+    revalidatePath("/ky-thuat-vien");
+    return { password };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Có lỗi xảy ra" };
+  }
 }
 
 export async function approveUser(id: string) {

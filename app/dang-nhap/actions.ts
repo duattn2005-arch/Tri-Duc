@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/auth";
+import { issueRecoveryCode } from "@/lib/recovery";
 import { loginEmail } from "@/lib/phone";
 
 export async function signIn(_: string | null, form: FormData) {
@@ -28,6 +30,12 @@ export async function changePassword(fd: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: /same|different/i.test(error.message) ? "Mật khẩu mới phải khác mật khẩu cũ" : "Không đổi được mật khẩu, thử đăng nhập lại" };
+}
+
+// Người đang đăng nhập tự tạo mã khôi phục mới (mã cũ hết hiệu lực)
+export async function issueMyRecoveryCode() {
+  const profile = await getProfile();
+  return issueRecoveryCode(createServiceClient(), profile.id);
 }
 
 export async function signOut() {

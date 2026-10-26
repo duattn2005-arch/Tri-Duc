@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { brand } from "@/config/brand";
+import { RecoveryCode } from "@/components/RecoveryCode";
 import { signUp } from "./actions";
 
 export default function SignUpPage() {
@@ -25,6 +26,7 @@ export default function SignUpPage() {
             <p className="text-sm text-[#505f76] mt-2">
               Tài khoản đang chờ quản trị viên duyệt. Sau khi được duyệt, bạn đăng nhập bằng số điện thoại và mật khẩu vừa tạo.
             </p>
+            {state.code && <div className="mt-4"><RecoveryCode code={state.code} /></div>}
             <Link href="/dang-nhap" className="btn-primary w-full mt-4">Về trang đăng nhập</Link>
           </div>
         ) : (

@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { roleLabel, type Profile, type Role } from "@/lib/types";
 import { isPhoneEmail } from "@/lib/phone";
 import { approveUser, createUser, updateUser } from "./actions";
+import { TempPasswordButton } from "./TempPasswordButton";
 
 const RoleSelect = ({ value = "technician" }: { value?: Role }) => (
   <select name="role" defaultValue={value} className="input">
@@ -29,6 +30,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
   let pq = supabase.from("profiles").select("*").order("role").order("full_name");
   if (vai_tro && vai_tro in roleLabel) pq = pq.eq("role", vai_tro);
   if (vai_tro === "cho_duyet") pq = pq.eq("active", false);
+  if (vai_tro === "cap_lai_mk") pq = pq.not("reset_requested_at", "is", null);
   const [{ data: people }, { data: tickets }, { data: logs }] = await Promise.all([
     pq,
     staff ? supabase.from("tickets").select("technician_id, status, completed_at").not("technician_id", "is", null) : { data: [] },
@@ -73,6 +75,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
           <option value="">Tất cả vai trò</option>
           {Object.entries(roleLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           <option value="cho_duyet">Chờ duyệt / đã khóa</option>
+          <option value="cap_lai_mk">Yêu cầu cấp lại mật khẩu</option>
         </select>
         <button className="btn-outline">Lọc</button>
       </form>
@@ -88,6 +91,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
                   <p className="font-semibold">{p.full_name}</p>
                   <p className="text-xs text-[#64748b]">{roleLabel[p.role]}</p>
                   {!p.active && <Pill className="bg-amber-50 text-amber-800 border-amber-200 mt-1">Chờ duyệt / đã khóa</Pill>}
+                  {p.reset_requested_at && <Pill className="bg-rose-50 text-rose-700 border-rose-200 mt-1">Quên mật khẩu · {fmtDateTime(p.reset_requested_at)}</Pill>}
                 </div>
               </div>
             ),
@@ -106,6 +110,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
           ...(admin ? [{
             header: "Thao tác", cell: (p: Row) => (
               <div className="flex gap-1.5">
+              <TempPasswordButton id={p.id} name={p.full_name} highlight={!!p.reset_requested_at} />
               {!p.active && (
                 <ActionButton action={approveUser.bind(null, p.id)} confirm={`Duyệt tài khoản ${p.full_name} (${p.phone ?? p.email})?`} className="btn-primary px-2.5">
                   <UserCheck className="w-4 h-4" />Duyệt
