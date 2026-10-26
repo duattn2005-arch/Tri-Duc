@@ -30,7 +30,7 @@ export default function ForgotPasswordPage() {
           <button type="button" className={tabCls(tab === "admin")} onClick={() => setTab("admin")}>Không có mã</button>
         </div>
 
-        {tab === "code" && (codeState?.newCode ? (
+        <div className={tab === "code" ? "" : "hidden"}>{codeState?.newCode ? (
           <div className="card p-6 space-y-4 text-center">
             <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" />
             <p className="font-semibold">Đã đặt mật khẩu mới</p>
@@ -47,9 +47,9 @@ export default function ForgotPasswordPage() {
             <label className="block"><span className="label">Nhập lại mật khẩu mới</span><input name="password2" required type="password" minLength={8} autoComplete="new-password" className="input" /></label>
             <button type="submit" disabled={codePending} className="btn-primary w-full">{codePending ? "Đang xử lý..." : "Đặt mật khẩu mới"}</button>
           </form>
-        ))}
+        )}</div>
 
-        {tab === "admin" && (reqState?.requested ? (
+        <div className={tab === "admin" ? "" : "hidden"}>{reqState?.requested ? (
           <div className="card p-6 text-center">
             <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" />
             <p className="font-semibold mt-3">Đã gửi yêu cầu</p>
@@ -66,7 +66,7 @@ export default function ForgotPasswordPage() {
             <label className="block"><span className="label">Số điện thoại đăng nhập</span><input name="phone" required type="tel" inputMode="tel" className="input" placeholder="0903123456" /></label>
             <button type="submit" disabled={reqPending} className="btn-primary w-full">{reqPending ? "Đang gửi..." : "Gửi yêu cầu cấp lại mật khẩu"}</button>
           </form>
-        ))}
+        )}</div>
 
         <p className="text-sm text-center mt-4"><Link href="/dang-nhap" className="text-[#0e7c86] font-semibold hover:underline">← Quay lại đăng nhập</Link></p>
       </div>
