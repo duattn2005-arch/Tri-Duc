@@ -1,5 +1,5 @@
-import { MapPin } from "lucide-react";
-import { FilterPanel } from "@/components/FilterPanel";
+import { Clock, Cpu, MapPin } from "lucide-react";
+import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { DataTable, Pill } from "@/components/ui";
 import { getProfile, isStaff } from "@/lib/auth";
@@ -56,50 +56,67 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
         }
       />
 
-      <FilterPanel active={[f.tu, f.den, staff && f.ktv, f.thiet_bi, f.hanh_dong, f.ket_qua].filter(Boolean).length}>
-        <label className="text-xs text-muted">Từ ngày<input type="date" name="tu" defaultValue={f.tu} className="input mt-0.5" /></label>
-        <label className="text-xs text-muted">Đến ngày<input type="date" name="den" defaultValue={f.den} className="input mt-0.5" /></label>
-        {staff && (
-          <select name="ktv" defaultValue={f.ktv ?? ""} className="input" aria-label="Kỹ thuật viên">
-            <option value="">Tất cả KTV</option>
-            {o.technicians.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
-          </select>
-        )}
-        <select name="thiet_bi" defaultValue={f.thiet_bi ?? ""} className="input" aria-label="Thiết bị">
-          <option value="">Tất cả thiết bị</option>
-          {o.devices.map((d) => <option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}
-        </select>
-        <select name="hanh_dong" defaultValue={f.hanh_dong ?? ""} className="input" aria-label="Thao tác">
-          <option value="">Mọi thao tác</option>
-          <option value="check_in">Check-in</option>
-          <option value="check_out">Check-out</option>
-        </select>
-        <select name="ket_qua" defaultValue={f.ket_qua ?? ""} className="input" aria-label="Kết quả">
-          <option value="">Mọi kết quả</option>
-          <option value="cho_phep">Cho phép</option>
-          <option value="tu_choi">Từ chối</option>
-        </select>
-      </FilterPanel>
+      <ListToolbar
+        active={[f.tu, f.den, staff && f.ktv, f.thiet_bi, f.hanh_dong, f.ket_qua].filter(Boolean).length}
+        filters={
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block"><span className="label">Từ ngày</span><input type="date" name="tu" defaultValue={f.tu} className="input" /></label>
+              <label className="block"><span className="label">Đến ngày</span><input type="date" name="den" defaultValue={f.den} className="input" /></label>
+            </div>
+            {staff && (
+              <label className="block"><span className="label">Kỹ thuật viên</span>
+                <select name="ktv" defaultValue={f.ktv ?? ""} className="input">
+                  <option value="">Tất cả KTV</option>
+                  {o.technicians.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+                </select>
+              </label>
+            )}
+            <label className="block"><span className="label">Thiết bị</span>
+              <select name="thiet_bi" defaultValue={f.thiet_bi ?? ""} className="input">
+                <option value="">Tất cả thiết bị</option>
+                {o.devices.map((d) => <option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}
+              </select>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block"><span className="label">Thao tác</span>
+                <select name="hanh_dong" defaultValue={f.hanh_dong ?? ""} className="input">
+                  <option value="">Tất cả</option>
+                  <option value="check_in">Check-in</option>
+                  <option value="check_out">Check-out</option>
+                </select>
+              </label>
+              <label className="block"><span className="label">Kết quả</span>
+                <select name="ket_qua" defaultValue={f.ket_qua ?? ""} className="input">
+                  <option value="">Tất cả</option>
+                  <option value="cho_phep">Cho phép</option>
+                  <option value="tu_choi">Từ chối</option>
+                </select>
+              </label>
+            </div>
+          </>
+        }
+      />
 
       <DataTable
         rows={logs}
         empty="Không có lượt quét nào"
         columns={[
-          { header: "Thời gian", cell: (l) => <span className="font-mono text-xs">{fmtDateTime(l.created_at)}</span> },
-          { header: "Kỹ thuật viên", cell: (l) => l.technician?.full_name ?? "—" },
-          { header: "Thiết bị", cell: (l) => <>{l.devices ? `${l.devices.code} · ${l.devices.name}` : "Mã không hợp lệ"}{l.tickets && <p className="text-xs text-muted">{l.tickets.code}</p>}</> },
-          { header: "Loại", mobile: "badge", cell: (l) => <span className="text-xs font-semibold text-muted">{actionLabel[l.action]}</span> },
+          { header: "Kỹ thuật viên", cell: (l) => <span className="font-semibold">{l.technician?.full_name ?? "—"}</span> },
+          { header: "Loại", mobile: "badge", cell: (l) => <Pill className={l.action === "check_in" ? "bg-primary-soft text-primary-strong border-primary-line" : "bg-sky-50 text-sky-700 border-sky-200"}>{actionLabel[l.action]}</Pill> },
+          { header: "Thời gian", icon: Clock, cell: (l) => <span className="font-mono text-xs">{fmtDateTime(l.created_at)}</span> },
+          { header: "Thiết bị", icon: Cpu, cell: (l) => <>{l.devices ? `${l.devices.code} · ${l.devices.name}` : <span className="text-danger">Mã không hợp lệ</span>}{l.tickets && <span className="text-subtle"> · {l.tickets.code}</span>}</> },
           {
             header: "Kết quả", mobile: "badge", cell: (l) => (
               <>
                 <Pill className={l.allowed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-danger-soft text-danger border-danger/30"}>{l.allowed ? "Cho phép" : "Từ chối"}</Pill>
-                {l.reason && <p className="text-xs text-danger mt-1">{l.reason}</p>}
+                {l.reason && <p className="text-xs text-danger mt-1 basis-full">{l.reason}</p>}
               </>
             ),
           },
           {
-            header: "GPS", cell: (l) => gps(l)
-              ? <a href={`https://www.google.com/maps?q=${l.lat},${l.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><MapPin className="w-3.5 h-3.5" />{gps(l)}</a>
+            header: "GPS", icon: MapPin, cell: (l) => gps(l)
+              ? <a href={`https://www.google.com/maps?q=${l.lat},${l.lng}`} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">{gps(l)}</a>
               : <span className="text-xs text-subtle">Không có</span>,
           },
         ]}

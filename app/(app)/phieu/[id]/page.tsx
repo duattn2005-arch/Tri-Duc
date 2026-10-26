@@ -11,7 +11,7 @@ import { fmtDateTime } from "@/lib/format";
 import { getOptions } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
 import { statusLabel, techStatuses, ticketSelect, type Ticket, type TicketStatus } from "@/lib/types";
-import { changeStatus, deletePhoto, deleteTicket, updateTicket } from "../actions";
+import { addPart, changeStatus, deletePart, deletePhoto, deleteTicket, updateTicket } from "../actions";
 import { TicketFields } from "../TicketFields";
 
 export default async function TicketDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -23,8 +23,9 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
   if (!data) notFound();
   const t = data as Ticket;
 
-  const [{ data: photos }, { data: logs }, o] = await Promise.all([
+  const [{ data: photos }, { data: parts }, { data: logs }, o] = await Promise.all([
     supabase.from("ticket_photos").select("id, path, created_by").eq("ticket_id", id).order("created_at"),
+    supabase.from("ticket_parts").select("id, name, quantity, note, created_by").eq("ticket_id", id).order("created_at"),
     supabase.from("scan_logs").select("id, action, allowed, reason, created_at, lat, lng, technician:profiles!technician_id(full_name)").eq("ticket_id", id).order("created_at", { ascending: false }),
     staff ? getOptions() : null,
   ]);
@@ -105,6 +106,34 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
                 ))}
               </div>
             ) : <p className="text-sm text-muted">Chưa có ảnh.</p>}
+          </section>
+
+          <section className="card p-4 sm:p-5 order-3">
+            <h2 className="font-semibold mb-3">Linh kiện thay thế ({parts?.length ?? 0})</h2>
+            {parts?.length ? (
+              <ul className="divide-y divide-line text-sm mb-3">
+                {parts.map((p) => (
+                  <li key={p.id} className="flex items-start justify-between gap-2 py-2">
+                    <div>
+                      <p className="font-medium">{p.name} <span className="text-muted font-normal">× {p.quantity}</span></p>
+                      {p.note && <p className="text-xs text-muted">{p.note}</p>}
+                    </div>
+                    {(staff || p.created_by === profile.id) && (
+                      <ActionButton action={deletePart.bind(null, t.id, p.id)} confirm={`Xóa linh kiện ${p.name}?`} className="p-1 text-danger" aria-label="Xóa linh kiện">
+                        <X className="w-4 h-4" />
+                      </ActionButton>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-muted mb-3">Chưa có linh kiện.</p>}
+            {t.status !== "done" && t.status !== "cancelled" && (
+              <ActionForm action={addPart.bind(null, t.id)} submit="Thêm" resetOnSuccess className="grid grid-cols-[1fr_5rem] gap-2 items-end">
+                <Field label="Tên linh kiện"><input name="name" required className="input" /></Field>
+                <Field label="SL"><input name="quantity" type="number" min="0.01" step="any" defaultValue={1} className="input" /></Field>
+                <div className="col-span-2"><Field label="Ghi chú"><input name="note" className="input" /></Field></div>
+              </ActionForm>
+            )}
           </section>
 
           <section className="card p-4 sm:p-5 order-4">

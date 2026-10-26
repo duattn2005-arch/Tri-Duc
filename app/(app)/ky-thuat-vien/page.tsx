@@ -1,5 +1,5 @@
-import { Pencil, UserCheck, UserPlus } from "lucide-react";
-import { FilterPanel } from "@/components/FilterPanel";
+import { BarChart3, MapPin, Pencil, Phone, UserCheck, UserPlus } from "lucide-react";
+import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { DataTable, Pill } from "@/components/ui";
@@ -19,8 +19,8 @@ const RoleSelect = ({ value = "technician" }: { value?: Role }) => (
 
 type Row = Profile & { open: number; doneMonth: number; scansMonth: number; onSite: string | null };
 
-export default async function TechniciansPage({ searchParams }: { searchParams: Promise<{ vai_tro?: string }> }) {
-  const { vai_tro } = await searchParams;
+export default async function TechniciansPage({ searchParams }: { searchParams: Promise<{ vai_tro?: string; q?: string }> }) {
+  const { vai_tro, q } = await searchParams;
   const profile = await getProfile();
   const staff = isStaff(profile.role);
   const admin = profile.role === "admin";
@@ -32,6 +32,8 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
   if (vai_tro && vai_tro in roleLabel) pq = pq.eq("role", vai_tro);
   if (vai_tro === "cho_duyet") pq = pq.eq("active", false);
   if (vai_tro === "cap_lai_mk") pq = pq.not("reset_requested_at", "is", null);
+  const term = q?.replace(/[,()%*]/g, " ").trim();
+  if (term) pq = pq.or(`full_name.ilike.%${term}%,phone.ilike.%${term}%`);
   const [{ data: people }, { data: tickets }, { data: logs }] = await Promise.all([
     pq,
     staff ? supabase.from("tickets").select("technician_id, status, completed_at").not("technician_id", "is", null) : { data: [] },
@@ -57,7 +59,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
         title="Kỹ thuật viên"
         subtitle="Nhân sự, khối lượng công việc và trạng thái hiện trường"
         actions={admin && (
-          <Modal title="Thêm tài khoản" trigger={<><UserPlus className="w-4 h-4" />Thêm tài khoản</>}>
+          <Modal title="Thêm tài khoản" triggerClassName="fab" label="Thêm tài khoản" trigger={<><UserPlus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm tài khoản</span></>}>
             <ActionForm action={createUser} submit="Tạo tài khoản">
               <Field label="Họ tên *"><input name="full_name" required className="input" /></Field>
               <div className="grid sm:grid-cols-2 gap-3">
@@ -71,14 +73,20 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
         )}
       />
 
-      <FilterPanel active={vai_tro ? 1 : 0}>
-        <select name="vai_tro" defaultValue={vai_tro ?? ""} className="input sm:w-48">
-          <option value="">Tất cả vai trò</option>
-          {Object.entries(roleLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          <option value="cho_duyet">Chờ duyệt / đã khóa</option>
-          <option value="cap_lai_mk">Yêu cầu cấp lại mật khẩu</option>
-        </select>
-      </FilterPanel>
+      <ListToolbar
+        search="Tìm tên, số điện thoại..."
+        active={vai_tro ? 1 : 0}
+        filters={
+          <label className="block"><span className="label">Vai trò / tình trạng</span>
+            <select name="vai_tro" defaultValue={vai_tro ?? ""} className="input">
+              <option value="">Tất cả</option>
+              {Object.entries(roleLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              <option value="cho_duyet">Chờ duyệt / đã khóa</option>
+              <option value="cap_lai_mk">Yêu cầu cấp lại mật khẩu</option>
+            </select>
+          </label>
+        }
+      />
 
       <DataTable
         rows={rows}
@@ -89,34 +97,39 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
                 <span className="w-9 h-9 rounded-full bg-primary-soft text-primary-strong flex items-center justify-center text-sm font-bold shrink-0">{p.full_name.split(" ").pop()?.[0]}</span>
                 <div>
                   <p className="font-semibold">{p.full_name}</p>
-                  <p className="text-xs text-muted">{roleLabel[p.role]}</p>
-                  {!p.active && <Pill className="bg-amber-50 text-amber-800 border-amber-200 mt-1">Chờ duyệt / đã khóa</Pill>}
-                  {p.reset_requested_at && <Pill className="bg-danger-soft text-danger border-danger/30 mt-1">Quên mật khẩu · {fmtDateTime(p.reset_requested_at)}</Pill>}
+                  <p className="text-xs text-muted font-normal">{roleLabel[p.role]}</p>
                 </div>
               </div>
             ),
           },
-          { header: "Liên hệ", cell: (p) => <>{p.phone ?? "—"}<p className="text-xs text-muted">{isPhoneEmail(p.email) ? "Đăng nhập bằng SĐT" : p.email}</p></> },
+          {
+            header: "Tình trạng", mobile: "badge", cell: (p) => (
+              <>
+                {!p.active && <Pill className="bg-amber-50 text-amber-800 border-amber-200">Chờ duyệt / đã khóa</Pill>}
+                {p.reset_requested_at && <Pill className="bg-danger-soft text-danger border-danger/30">Quên mật khẩu · {fmtDateTime(p.reset_requested_at)}</Pill>}
+                {p.active && !p.reset_requested_at && <Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Hoạt động</Pill>}
+              </>
+            ),
+          },
+          { header: "Liên hệ", icon: Phone, cell: (p) => <>{p.phone ?? "—"}<span className="text-subtle"> · {isPhoneEmail(p.email) ? "đăng nhập bằng SĐT" : p.email}</span></> },
           ...(staff ? [
-            { header: "Phiếu đang mở", cell: (p: Row) => <span className="font-mono">{p.open}</span> },
-            { header: "Xong tháng này", cell: (p: Row) => <span className="font-mono">{p.doneMonth}</span> },
-            { header: "Lượt quét tháng", cell: (p: Row) => <span className="font-mono">{p.scansMonth}</span> },
+            { header: "Công việc", icon: BarChart3, cell: (p: Row) => <>{p.open} đang mở · {p.doneMonth} xong tháng này · {p.scansMonth} lượt quét</> },
             {
-              header: "Hiện trường", cell: (p: Row) => p.onSite
-                ? <><Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Đang check-in</Pill><p className="text-xs text-muted mt-1">{p.onSite}</p></>
-                : <span className="text-xs text-subtle">—</span>,
+              header: "Hiện trường", icon: MapPin, cell: (p: Row) => p.onSite
+                ? <span className="text-emerald-700 font-medium">Đang check-in · {p.onSite}</span>
+                : <span className="text-subtle">Không ở hiện trường</span>,
             },
           ] : []),
           ...(admin ? [{
             header: "Thao tác", cell: (p: Row) => (
-              <div className="flex gap-1.5">
+              <>
               <TempPasswordButton id={p.id} name={p.full_name} highlight={!!p.reset_requested_at} />
               {!p.active && (
                 <ActionButton action={approveUser.bind(null, p.id)} confirm={`Duyệt tài khoản ${p.full_name} (${p.phone ?? p.email})?`} className="btn-primary px-2.5">
                   <UserCheck className="w-4 h-4" />Duyệt
                 </ActionButton>
               )}
-              <Modal title={`Sửa · ${p.full_name}`} triggerClassName="btn-outline px-2" trigger={<Pencil className="w-4 h-4" aria-label="Sửa" />}>
+              <Modal title={`Sửa · ${p.full_name}`} triggerClassName="btn-outline px-2.5" label="Sửa" trigger={<><Pencil className="w-4 h-4" /><span className="lg:sr-only">Sửa tài khoản</span></>}>
                 <ActionForm action={updateUser.bind(null, p.id)}>
                   <Field label="Họ tên"><input name="full_name" defaultValue={p.full_name} className="input" /></Field>
                   <div className="grid sm:grid-cols-2 gap-3">
@@ -127,7 +140,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
                   <Field label="Đặt lại mật khẩu (để trống nếu không đổi)"><input name="new_password" type="text" minLength={8} autoComplete="off" className="input" placeholder="Mật khẩu mới, tối thiểu 8 ký tự" /></Field>
                 </ActionForm>
               </Modal>
-              </div>
+              </>
             ),
           }] : []),
         ]}

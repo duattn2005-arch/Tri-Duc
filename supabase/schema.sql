@@ -101,6 +101,17 @@ alter table tickets add column if not exists company_signed_at timestamptz;
 create index if not exists tickets_technician_idx on tickets (technician_id);
 create index if not exists tickets_scheduled_idx on tickets (scheduled_start);
 
+-- Linh kiện đã thay/sử dụng cho phiếu
+create table if not exists ticket_parts (
+  id uuid primary key default gen_random_uuid(),
+  ticket_id uuid not null references tickets on delete cascade,
+  name text not null check (length(trim(name)) > 0),
+  quantity numeric not null default 1 check (quantity > 0),
+  note text,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+
 create table if not exists ticket_photos (
   id uuid primary key default gen_random_uuid(),
   ticket_id uuid not null references tickets on delete cascade,
@@ -190,6 +201,12 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function handle_new_user();
 
+-- Phiếu đang ở trạng thái check-in (lượt quét hợp lệ gần nhất của phiếu là check-in)
+create or replace function ticket_checked_in(p_ticket uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select action = 'check_in' from scan_logs where ticket_id = p_ticket and allowed order by created_at desc limit 1), false)
+$$;
+
 -- Phiếu: cập nhật updated_at/completed_at, KTV chỉ sửa cột được phép, thông báo khi giao phiếu
 create or replace function tickets_before_update() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -203,6 +220,17 @@ begin
     end if;
     if new.status in ('new', 'assigned', 'cancelled') and new.status is distinct from old.status then
       raise exception 'Kỹ thuật viên không được chuyển phiếu về trạng thái này';
+    end if;
+    if new.status = 'in_progress' and old.status is distinct from 'in_progress' and not ticket_checked_in(new.id) then
+      raise exception 'Cần quét QR check-in tại thiết bị trước khi bắt đầu sửa';
+    end if;
+    if new.status = 'done' and old.status is distinct from 'done' then
+      if new.signature_path is null then
+        raise exception 'Cần chữ ký khách hàng trước khi hoàn thành phiếu';
+      end if;
+      if ticket_checked_in(new.id) or not exists (select 1 from scan_logs where ticket_id = new.id and allowed and action = 'check_out') then
+        raise exception 'Cần quét QR check-out trước khi hoàn thành phiếu';
+      end if;
     end if;
   end if;
   -- Không ai ký thay: chữ ký KTV chỉ do KTV được giao, chữ ký công ty chỉ do admin/quản lý
@@ -326,6 +354,11 @@ begin
   insert into scan_logs (technician_id, device_id, ticket_id, action, allowed, reason, lat, lng, accuracy)
   values (v_uid, v_device.id, v_ticket, p_action, v_reason is null, v_reason, p_lat, p_lng, p_accuracy);
 
+  -- Check-in hợp lệ: phiếu của thiết bị tự chuyển sang "Đang sửa"
+  if v_reason is null and p_action = 'check_in' and v_ticket is not null then
+    update tickets set status = 'in_progress' where id = v_ticket and status in ('new', 'assigned', 'waiting_parts');
+  end if;
+
   if v_reason is not null then
     select full_name into v_name from profiles where id = v_uid;
     insert into notifications (user_id, title, body, link)
@@ -346,6 +379,7 @@ alter table customers enable row level security;
 alter table devices enable row level security;
 alter table tickets enable row level security;
 alter table ticket_photos enable row level security;
+alter table ticket_parts enable row level security;
 alter table scan_permissions enable row level security;
 alter table scan_logs enable row level security;
 alter table notifications enable row level security;
@@ -389,6 +423,16 @@ drop policy if exists photos_delete on ticket_photos;
 create policy photos_delete on ticket_photos for delete to authenticated
   using (is_staff() or created_by = auth.uid());
 
+drop policy if exists parts_select on ticket_parts;
+create policy parts_select on ticket_parts for select to authenticated
+  using (exists (select 1 from tickets t where t.id = ticket_id));
+drop policy if exists parts_insert on ticket_parts;
+create policy parts_insert on ticket_parts for insert to authenticated
+  with check (exists (select 1 from tickets t where t.id = ticket_id and t.status not in ('done', 'cancelled')));
+drop policy if exists parts_delete on ticket_parts;
+create policy parts_delete on ticket_parts for delete to authenticated
+  using (is_staff() or created_by = auth.uid());
+
 drop policy if exists perms_select on scan_permissions;
 create policy perms_select on scan_permissions for select to authenticated
   using (is_staff() or technician_id = auth.uid());
@@ -419,3 +463,11 @@ create policy ticket_files_insert on storage.objects for insert to authenticated
 drop policy if exists ticket_files_delete on storage.objects;
 create policy ticket_files_delete on storage.objects for delete to authenticated
   using (bucket_id = 'ticket-files' and (public.is_staff() or owner = auth.uid()));
+
+-- Realtime: app tự làm mới khi phiếu/thông báo thay đổi
+do $$ begin
+  alter publication supabase_realtime add table tickets;
+exception when others then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table notifications;
+exception when others then null; end $$;

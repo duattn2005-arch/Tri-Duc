@@ -47,8 +47,11 @@ console.log("rls tickets ok", t1.length, tq.length);
 
 // KTV không được sửa tiêu đề, được đổi trạng thái
 await assert.rejects(as(KTV1, `update tickets set title = 'x' where id = '30000000-0000-0000-0000-000000000002'`));
-await as(KTV1, `update tickets set status = 'done' where id = '30000000-0000-0000-0000-000000000002'`);
-assert.ok((await db.query(`select completed_at from tickets where id = '30000000-0000-0000-0000-000000000002'`)).rows[0].completed_at);
+await assert.rejects(as(KTV1, `update tickets set status = 'in_progress' where id = '30000000-0000-0000-0000-000000000002'`), /check-in/);
+await assert.rejects(as(KTV1, `update tickets set status = 'done' where id = '30000000-0000-0000-0000-000000000002'`), /chữ ký khách/);
+// Linh kiện: KTV thêm vào phiếu mình thấy, không thêm vào phiếu người khác
+await as(KTV1, `insert into ticket_parts (ticket_id, name, quantity) values ('30000000-0000-0000-0000-000000000002', 'Cáp SpO2', 1)`);
+await assert.rejects(as(KTV1, `insert into ticket_parts (ticket_id, name) values ('30000000-0000-0000-0000-000000000003', 'x')`));
 // KTV không được tạo phiếu
 await assert.rejects(as(KTV1, `insert into tickets (title) values ('x')`));
 console.log("ticket guards ok");
@@ -64,6 +67,7 @@ r = await scan(KTV1, "20000000-0000-0000-0000-000000000002", "check_in", null, n
 assert.equal(r.allowed, false); assert.match(r.reason, /GPS/);
 r = await scan(KTV1, "20000000-0000-0000-0000-000000000002", "check_in");
 assert.equal(r.allowed, true);
+assert.equal((await db.query(`select status from tickets where id = '30000000-0000-0000-0000-000000000002'`)).rows[0].status, "in_progress");
 // KTV1 không có quyền với thiết bị của khách khác
 r = await scan(KTV1, "20000000-0000-0000-0000-000000000003", "check_in");
 assert.equal(r.allowed, false); assert.match(r.reason, /quyền/);
@@ -128,7 +132,7 @@ assert.match(nt.code, /^PSC-\d{4}-\d{4}$/); assert.equal(nt.status, "assigned");
 assert.equal((await rowsOf(KTV1, `delete from tickets where id = $1 returning id`, [nt.id])).length, 0);
 assert.equal((await rowsOf(KTV1, `update tickets set status = 'done' where id = $1 returning id`, [nt.id])).length, 0);
 await assert.rejects(as(KTV2, `update tickets set status = 'cancelled' where id = $1`, [nt.id]));
-await as(KTV2, `update tickets set status = 'in_progress', result_note = 'ok', signature_path = $2, signed_by = 'Khách', signed_at = now() where id = $1`, [nt.id, `${nt.id}/chu-ky.png`]);
+await as(KTV2, `update tickets set result_note = 'ok', signature_path = $2, signed_by = 'Khách', signed_at = now() where id = $1`, [nt.id, `${nt.id}/chu-ky.png`]);
 // Ảnh: chỉ thêm vào phiếu mình thấy
 await as(KTV2, `insert into ticket_photos (ticket_id, path) values ($1, $2)`, [nt.id, `${nt.id}/a.jpg`]);
 await assert.rejects(as(KTV1, `insert into ticket_photos (ticket_id, path) values ($1, 'x')`, [nt.id]));
@@ -179,6 +183,9 @@ r = await near("check_out", 10.7560, 106.6670, 500); // gần nhưng sai số l�
 assert.equal(r.allowed, false); assert.match(r.reason, /GPS chưa chính xác/);
 r = await near("check_out", 10.7560, 106.6670, 15); // ~80 m
 assert.equal(r.allowed, true, JSON.stringify(r)); assert.ok(r.distance_m < 100);
+// Đã check-out + có chữ ký khách -> KTV hoàn thành được
+await as(KTV1, `update tickets set status = 'done', signature_path = 'x/chu-ky.png' where id = '30000000-0000-0000-0000-000000000002'`);
+assert.ok((await db.query(`select completed_at from tickets where id = '30000000-0000-0000-0000-000000000002'`)).rows[0].completed_at);
 assert.ok(Math.abs((await db.query(`select distance_m(10.7553, 106.6669, 10.8231, 106.6297) d`)).rows[0].d - 8530) < 200);
 // Khách hàng chưa đặt tọa độ: không kiểm khoảng cách (KTV2 quét theo phiếu ở PK Minh Đức, cách xa vẫn được)
 r = (await as(KTV2, `select perform_scan($1, 'check_in', 21.02, 105.85, 10) as r`, [await tok("20000000-0000-0000-0000-000000000003")])).rows[0].r;

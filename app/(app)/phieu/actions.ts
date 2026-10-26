@@ -117,6 +117,29 @@ export async function deletePhoto(ticketId: string, photoId: string) {
   });
 }
 
+export async function addPart(id: string, fd: FormData) {
+  return run(async () => {
+    await getProfile();
+    const name = str(fd, "name");
+    const quantity = Number(fd.get("quantity") || 1);
+    if (!name) throw new Error("Nhập tên linh kiện");
+    if (!(quantity > 0)) throw new Error("Số lượng phải lớn hơn 0");
+    const supabase = await createClient();
+    must(await supabase.from("ticket_parts").insert({ ticket_id: id, name, quantity, note: str(fd, "note") }));
+    refresh(id);
+  });
+}
+
+export async function deletePart(ticketId: string, partId: string) {
+  return run(async () => {
+    await getProfile();
+    const supabase = await createClient();
+    const rows = must(await supabase.from("ticket_parts").delete().eq("id", partId).select("id"));
+    if (!rows?.length) throw new Error("Bạn không có quyền xóa linh kiện này");
+    refresh(ticketId);
+  });
+}
+
 export type SignKind = "customer" | "technician" | "company";
 
 // Lưu chữ ký điện tử: khách (nhập tên), KTV được giao (tên tự lấy), đại diện công ty (admin/quản lý)

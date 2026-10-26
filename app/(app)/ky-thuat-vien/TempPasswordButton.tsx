@@ -29,7 +29,7 @@ export function TempPasswordButton({ id, name, highlight }: { id: string; name: 
         });
       }}
     >
-      <KeyRound className="w-4 h-4" />{highlight ? "Cấp MK tạm" : <span className="sr-only">Cấp mật khẩu tạm</span>}
+      <KeyRound className="w-4 h-4" />{highlight ? "Cấp MK tạm" : <span className="lg:sr-only">Cấp mật khẩu tạm</span>}
     </button>
   );
 }

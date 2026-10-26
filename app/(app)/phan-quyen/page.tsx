@@ -1,5 +1,5 @@
-import { Ban, Plus, Trash2 } from "lucide-react";
-import { FilterPanel } from "@/components/FilterPanel";
+import { Ban, CalendarRange, Crosshair, Plus, Trash2 } from "lucide-react";
+import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { DataTable, Pill } from "@/components/ui";
@@ -52,8 +52,8 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
         title="Phân quyền quét"
         subtitle={staff ? "KTV chỉ check-in/check-out được khi có quyền còn hạn theo thiết bị, khách hàng hoặc phiếu" : "Quyền quét QR của bạn"}
         actions={staff && (
-          <Modal title="Cấp quyền quét" trigger={<><Plus className="w-4 h-4" />Cấp quyền</>}>
-            <ActionForm action={createPermission} submit="Cấp quyền">
+          <Modal title="Cấp quyền quét" triggerClassName="fab" label="Cấp quyền" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Cấp quyền</span></>}>
+            <ActionForm action={createPermission} submit="Cấp quyền" done="Đã cấp quyền quét">
               <Field label="Kỹ thuật viên *">
                 <select name="technician_id" required className="input">
                   <option value="">— Chọn —</option>
@@ -71,40 +71,49 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
         )}
       />
 
-      <FilterPanel active={[hieu_luc, staff && ktv].filter(Boolean).length}>
-        <select name="hieu_luc" defaultValue={hieu_luc ?? ""} className="input sm:w-44">
-          <option value="">Tất cả</option>
-          <option value="con_han">Còn hạn</option>
-          <option value="het_han">Hết hạn</option>
-        </select>
-        {staff && (
-          <select name="ktv" defaultValue={ktv ?? ""} className="input sm:w-48">
-            <option value="">Tất cả KTV</option>
-            {o.technicians.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
-          </select>
-        )}
-      </FilterPanel>
+      <ListToolbar
+        active={[hieu_luc, staff && ktv].filter(Boolean).length}
+        filters={
+          <>
+            <label className="block"><span className="label">Hiệu lực</span>
+              <select name="hieu_luc" defaultValue={hieu_luc ?? ""} className="input">
+                <option value="">Tất cả</option>
+                <option value="con_han">Còn hạn</option>
+                <option value="het_han">Hết hạn</option>
+              </select>
+            </label>
+            {staff && (
+              <label className="block"><span className="label">Kỹ thuật viên</span>
+                <select name="ktv" defaultValue={ktv ?? ""} className="input">
+                  <option value="">Tất cả KTV</option>
+                  {o.technicians.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+                </select>
+              </label>
+            )}
+          </>
+        }
+      />
 
       <DataTable
         rows={perms}
         empty="Chưa có quyền quét nào"
         columns={[
           { header: "Kỹ thuật viên", cell: (p) => <span className="font-semibold">{p.technician?.full_name}</span> },
-          { header: "Phạm vi", cell: (p) => <><Pill className="bg-primary-soft text-primary-strong border-primary-line">{scopeLabel[p.scope]}</Pill><p className="text-sm mt-1">{target(p)}</p></> },
-          { header: "Thời hạn", cell: (p) => <span className="text-xs font-mono">{fmtDateTime(p.valid_from)} → {fmtDateTime(p.valid_to)}</span> },
-          { header: "Trạng thái", mobile: "badge", cell: (p) => <>{state(p)}{p.note && <p className="text-xs text-muted mt-1">{p.note}</p>}</> },
+          { header: "Trạng thái", mobile: "badge", cell: (p) => state(p) },
+          { header: "Phạm vi", icon: Crosshair, cell: (p) => <><span className="text-subtle">{scopeLabel[p.scope]}:</span> {target(p)}{p.note && <span className="text-subtle"> · {p.note}</span>}</> },
+          { header: "Thời hạn", icon: CalendarRange, cell: (p) => <span className="text-xs font-mono">{fmtDateTime(p.valid_from)} → {fmtDateTime(p.valid_to)}</span> },
           ...(staff ? [{
             header: "Thao tác", cell: (p: Perm) => (
-              <div className="flex gap-1.5">
+              <>
                 {+new Date(p.valid_to) > Date.now() && (
-                  <ActionButton action={revokePermission.bind(null, p.id)} confirm="Thu hồi quyền này ngay?" className="btn-outline px-2">
+                  <ActionButton action={revokePermission.bind(null, p.id)} confirm="Thu hồi quyền này ngay?" done="Đã thu hồi quyền" className="btn-outline px-2.5">
                     <Ban className="w-4 h-4" />Thu hồi
                   </ActionButton>
                 )}
-                <ActionButton action={deletePermission.bind(null, p.id)} confirm="Xóa hẳn quyền này?" className="btn-outline px-2 text-danger">
-                  <Trash2 className="w-4 h-4" aria-label="Xóa" />
+                <ActionButton action={deletePermission.bind(null, p.id)} confirm="Xóa hẳn quyền này?" done="Đã xóa quyền" className="btn-outline px-2.5 text-danger">
+                  <Trash2 className="w-4 h-4" /><span className="lg:sr-only">Xóa</span>
                 </ActionButton>
-              </div>
+              </>
             ),
           }] : []),
         ]}

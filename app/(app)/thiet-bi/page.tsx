@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { MapPin, Pencil, Plus, Printer, QrCode, RefreshCw, Search, Trash2 } from "lucide-react";
+import { Building2, Cpu, MapPin, Navigation, Pencil, Phone, Plus, Printer, QrCode, RefreshCw, Trash2 } from "lucide-react";
 import { GeoInputs } from "./GeoInputs";
+import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { QrImage } from "@/components/QrImage";
@@ -47,48 +48,61 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
   const profile = await getProfile();
   const staff = isStaff(profile.role);
   const supabase = await createClient();
-  const { data: customers } = await supabase.from("customers").select("*").order("name");
-  const tabCls = (on: boolean) => `px-3 py-2.5 border-b-2 text-sm font-medium ${on ? "border-primary text-primary font-semibold" : "border-transparent text-muted hover:text-fg"}`;
-  const tabs = (
-    <nav className="flex gap-2 border-b border-line mb-4">
-      <Link href="/thiet-bi" className={tabCls(tab !== "khach-hang")}>Thiết bị</Link>
-      <Link href="/thiet-bi?tab=khach-hang" className={tabCls(tab === "khach-hang")}>Khách hàng ({customers?.length ?? 0})</Link>
-    </nav>
-  );
+  const term = q?.replace(/[,()%*]/g, " ").trim();
+  const isCustomers = tab === "khach-hang";
 
-  if (tab === "khach-hang") {
+  let cq = supabase.from("customers").select("*").order("name");
+  if (isCustomers && term) cq = cq.or(`name.ilike.%${term}%,address.ilike.%${term}%,contact_name.ilike.%${term}%`);
+  let dq = supabase.from("devices").select("*, customers(name)").order("code");
+  if (!isCustomers && term) dq = dq.or(`code.ilike.%${term}%,name.ilike.%${term}%,serial.ilike.%${term}%`);
+  const [{ data: customers }, { data: devices }] = await Promise.all([cq, isCustomers ? { data: [] } : dq]);
+  const allCustomers = customers ?? [];
+
+  // Nút gạt Thiết bị / Khách hàng
+  const seg = (on: boolean) => `flex-1 text-center py-2 rounded-lg text-sm font-semibold transition ${on ? "bg-surface text-primary shadow-sm" : "text-muted"}`;
+  const tabs = (
+    <div className="flex p-1 bg-soft rounded-xl mb-3 lg:max-w-sm" role="tablist">
+      <Link href="/thiet-bi" className={seg(!isCustomers)} role="tab" aria-selected={!isCustomers}>Thiết bị</Link>
+      <Link href="/thiet-bi?tab=khach-hang" className={seg(isCustomers)} role="tab" aria-selected={isCustomers}>Khách hàng</Link>
+    </div>
+  );
+  // Nhãn chữ của nút thao tác: ẩn trong bảng máy tính (chỉ icon), hiện trong menu ⋯
+  const L = ({ children }: { children: string }) => <span className="lg:sr-only">{children}</span>;
+
+  if (isCustomers) {
     return (
       <>
         <PageHeader
           title="Thiết bị & Mã QR"
-          subtitle="Khách hàng sở hữu thiết bị"
+          subtitle="Khách hàng sở hữu thiết bị và vị trí cho phép check-in"
           actions={staff && (
-            <Modal title="Thêm khách hàng" trigger={<><Plus className="w-4 h-4" />Thêm khách hàng</>}>
-              <ActionForm action={saveCustomer.bind(null, null)}><CustomerFields /></ActionForm>
+            <Modal title="Thêm khách hàng" triggerClassName="fab" label="Thêm khách hàng" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm khách hàng</span></>}>
+              <ActionForm action={saveCustomer.bind(null, null)} done="Đã thêm khách hàng"><CustomerFields /></ActionForm>
             </Modal>
           )}
         />
         {tabs}
+        <ListToolbar search="Tìm tên, địa chỉ, người liên hệ..." />
         <DataTable
-          rows={(customers ?? []) as Customer[]}
+          rows={allCustomers as Customer[]}
           empty="Chưa có khách hàng"
           columns={[
             { header: "Khách hàng", cell: (c) => <span className="font-semibold">{c.name}</span> },
-            { header: "Địa chỉ", cell: (c) => c.address ?? "—" },
-            { header: "Liên hệ", cell: (c) => <>{c.contact_name ?? "—"}<p className="text-xs text-muted">{c.phone}</p></> },
+            { header: "Địa chỉ", icon: MapPin, cell: (c) => c.address ?? "—" },
+            { header: "Liên hệ", icon: Phone, cell: (c) => <>{c.contact_name ?? "—"}{c.phone && <span className="text-subtle"> · {c.phone}</span>}</> },
             {
-              header: "Vị trí check-in", cell: (c) => c.lat != null
-                ? <a href={`https://www.google.com/maps?q=${c.lat},${c.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><MapPin className="w-3.5 h-3.5" />Bán kính {c.radius_m} m</a>
-                : <span className="text-xs text-amber-700">Chưa đặt – không giới hạn</span>,
+              header: "Vị trí check-in", icon: Navigation, cell: (c) => c.lat != null
+                ? <a href={`https://www.google.com/maps?q=${c.lat},${c.lng}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">Bán kính {c.radius_m} m</a>
+                : <span className="text-amber-700">Chưa đặt – không giới hạn</span>,
             },
             ...(staff ? [{
               header: "Thao tác", cell: (c: Customer) => (
-                <div className="flex gap-1.5">
-                  <Modal title="Sửa khách hàng" triggerClassName="btn-outline px-2" trigger={<Pencil className="w-4 h-4" aria-label="Sửa" />}>
+                <>
+                  <Modal title="Sửa khách hàng" triggerClassName="btn-outline px-2.5" label="Sửa" trigger={<><Pencil className="w-4 h-4" /><L>Sửa</L></>}>
                     <ActionForm action={saveCustomer.bind(null, c.id)}><CustomerFields c={c} /></ActionForm>
                   </Modal>
-                  <ActionButton action={deleteCustomer.bind(null, c.id)} confirm={`Xóa khách hàng ${c.name}?`} className="btn-outline px-2 text-danger"><Trash2 className="w-4 h-4" aria-label="Xóa" /></ActionButton>
-                </div>
+                  <ActionButton action={deleteCustomer.bind(null, c.id)} confirm={`Xóa khách hàng ${c.name}?`} done="Đã xóa khách hàng" className="btn-outline px-2.5 text-danger"><Trash2 className="w-4 h-4" /><L>Xóa</L></ActionButton>
+                </>
               ),
             }] : []),
           ]}
@@ -97,11 +111,6 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  let query = supabase.from("devices").select("*, customers(name)").order("code");
-  const term = q?.replace(/[,()%*]/g, " ").trim();
-  if (term) query = query.or(`code.ilike.%${term}%,name.ilike.%${term}%,serial.ilike.%${term}%`);
-  const { data: devices } = await query;
-
   return (
     <>
       <PageHeader
@@ -109,22 +118,16 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
         subtitle="Mỗi thiết bị có một mã QR ngẫu nhiên, dán tem để KTV check-in/check-out"
         actions={staff && (
           <>
-            <button form="print-form" className="btn-outline"><Printer className="w-4 h-4" />In tem đã chọn</button>
-            <Modal title="Thêm thiết bị" trigger={<><Plus className="w-4 h-4" />Thêm thiết bị</>}>
-              <ActionForm action={saveDevice.bind(null, null)}><DeviceFields customers={customers ?? []} /></ActionForm>
+            <button form="print-form" className="btn-outline hidden lg:inline-flex"><Printer className="w-4 h-4" />In tem đã chọn</button>
+            <Modal title="Thêm thiết bị" triggerClassName="fab" label="Thêm thiết bị" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm thiết bị</span></>}>
+              <ActionForm action={saveDevice.bind(null, null)} done="Đã thêm thiết bị"><DeviceFields customers={allCustomers} /></ActionForm>
             </Modal>
           </>
         )}
       />
       {tabs}
       <form id="print-form" action="/thiet-bi/tem" target="_blank" />
-      <form className="card p-3 mb-4 flex gap-2">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-subtle" />
-          <input name="q" defaultValue={q} placeholder="Tìm theo mã, tên, serial..." className="input pl-9" />
-        </div>
-        <button className="btn-outline">Tìm</button>
-      </form>
+      <ListToolbar search="Tìm mã, tên, serial..." />
       <DataTable
         rows={(devices ?? []) as Device[]}
         empty="Chưa có thiết bị"
@@ -132,37 +135,34 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
           {
             header: "Thiết bị", cell: (d) => (
               <div className="flex items-start gap-2.5">
-                {staff && <input type="checkbox" name="ids" value={d.id} form="print-form" className="mt-1 accent-primary" aria-label={`Chọn in tem ${d.code}`} />}
-                <div><span className="font-mono text-xs bg-primary-soft text-primary-strong px-1.5 py-0.5 rounded">{d.code}</span><p className="font-semibold mt-1">{d.name}</p></div>
+                {staff && <input type="checkbox" name="ids" value={d.id} form="print-form" className="hidden lg:block mt-1 accent-primary w-4 h-4" aria-label={`Chọn in tem ${d.code}`} />}
+                <div><span className="font-mono text-[11px] text-primary">{d.code}</span><p className="font-semibold">{d.name}</p></div>
               </div>
             ),
           },
-          { header: "Model / Serial", cell: (d) => <>{d.model ?? "—"}<p className="text-xs font-mono text-muted">{d.serial}</p></> },
-          { header: "Khách hàng / Vị trí", cell: (d) => <>{d.customers?.name ?? "—"}<p className="text-xs text-muted">{d.location}</p></> },
+          { header: "Model / Serial", icon: Cpu, cell: (d) => <>{d.model ?? "—"}{d.serial && <span className="font-mono text-subtle"> · {d.serial}</span>}</> },
+          { header: "Khách hàng / Vị trí", icon: Building2, cell: (d) => <>{d.customers?.name ?? "—"}{d.location && <span className="text-subtle"> · {d.location}</span>}</> },
           {
             header: "Thao tác", cell: (d) => (
-              <div className="flex flex-wrap gap-1.5">
-                <Modal title={`Mã QR · ${d.code}`} triggerClassName="btn-outline px-2" trigger={<QrCode className="w-4 h-4" aria-label="Xem QR" />}>
+              <>
+                <Modal title={`Mã QR · ${d.code}`} triggerClassName="btn-outline px-2.5" label="Xem mã QR" trigger={<><QrCode className="w-4 h-4" /><L>Xem mã QR</L></>}>
                   <div className="flex flex-col items-center gap-3 text-center">
-                    <QrImage token={d.qr_token} size={220} />
+                    <div className="p-3 bg-white rounded-2xl"><QrImage token={d.qr_token} size={220} /></div>
                     <p className="font-semibold">{d.name}</p>
                     {staff && <Link href={`/thiet-bi/tem?ids=${d.id}`} target="_blank" className="btn-primary"><Printer className="w-4 h-4" />In tem</Link>}
                   </div>
                 </Modal>
                 {staff && (
                   <>
-                    <Modal title="Sửa thiết bị" triggerClassName="btn-outline px-2" trigger={<Pencil className="w-4 h-4" aria-label="Sửa" />}>
-                      <ActionForm action={saveDevice.bind(null, d.id)}><DeviceFields d={d} customers={customers ?? []} /></ActionForm>
+                    <Link href={`/thiet-bi/tem?ids=${d.id}`} target="_blank" className="btn-outline px-2.5 lg:hidden"><Printer className="w-4 h-4" />In tem</Link>
+                    <Modal title="Sửa thiết bị" triggerClassName="btn-outline px-2.5" label="Sửa" trigger={<><Pencil className="w-4 h-4" /><L>Sửa</L></>}>
+                      <ActionForm action={saveDevice.bind(null, d.id)}><DeviceFields d={d} customers={allCustomers} /></ActionForm>
                     </Modal>
-                    <ActionButton action={rotateToken.bind(null, d.id)} confirm={`Tạo mã QR mới cho ${d.code}? Tem cũ sẽ không quét được nữa.`} className="btn-outline px-2">
-                      <RefreshCw className="w-4 h-4" aria-label="Tạo lại mã QR" />
-                    </ActionButton>
-                    <ActionButton action={deleteDevice.bind(null, d.id)} confirm={`Xóa thiết bị ${d.code}?`} className="btn-outline px-2 text-danger">
-                      <Trash2 className="w-4 h-4" aria-label="Xóa" />
-                    </ActionButton>
+                    <ActionButton action={rotateToken.bind(null, d.id)} confirm={`Tạo mã QR mới cho ${d.code}? Tem cũ sẽ không quét được nữa.`} done="Đã tạo mã QR mới" className="btn-outline px-2.5"><RefreshCw className="w-4 h-4" /><L>Tạo lại mã QR</L></ActionButton>
+                    <ActionButton action={deleteDevice.bind(null, d.id)} confirm={`Xóa thiết bị ${d.code}?`} done="Đã xóa thiết bị" className="btn-outline px-2.5 text-danger"><Trash2 className="w-4 h-4" /><L>Xóa</L></ActionButton>
                   </>
                 )}
-              </div>
+              </>
             ),
           },
         ]}
