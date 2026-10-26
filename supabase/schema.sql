@@ -154,17 +154,24 @@ language sql stable security definer set search_path = public as $$
   select coalesce(my_role() in ('admin', 'manager'), false)
 $$;
 
--- Tạo profile khi có user mới
+-- Tạo profile khi có user mới.
+-- Vai trò CHỈ lấy từ raw_app_meta_data (chỉ server/admin ghi được); raw_user_meta_data do người đăng ký tự gửi nên không tin.
+-- Tài khoản admin tạo: kích hoạt ngay. Tự đăng ký: KTV chờ duyệt + báo admin.
 create or replace function handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare
+  v_role user_role := coalesce((new.raw_app_meta_data ->> 'role')::user_role, 'technician');
+  v_self boolean := new.raw_app_meta_data ->> 'role' is null;
+  v_name text := coalesce(nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''), split_part(new.email, '@', 1));
 begin
-  insert into profiles (id, email, full_name, role)
-  values (
-    new.id, new.email,
-    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1)),
-    coalesce((new.raw_user_meta_data ->> 'role')::user_role, 'technician')
-  )
+  insert into profiles (id, email, full_name, phone, role, active)
+  values (new.id, new.email, left(v_name, 100), left(nullif(trim(new.raw_user_meta_data ->> 'phone'), ''), 20), v_role, not v_self)
   on conflict (id) do nothing;
+  if v_self then
+    insert into notifications (user_id, title, body, link)
+    select id, 'Tài khoản mới chờ duyệt', v_name || ' (' || new.email || ') đăng ký làm kỹ thuật viên', '/ky-thuat-vien?vai_tro=cho_duyet'
+    from profiles where role = 'admin' and active;
+  end if;
   return new;
 end $$;
 drop trigger if exists on_auth_user_created on auth.users;
@@ -332,30 +339,31 @@ alter table scan_logs enable row level security;
 alter table notifications enable row level security;
 
 drop policy if exists profiles_select on profiles;
-create policy profiles_select on profiles for select to authenticated using (true);
+-- Tài khoản chờ duyệt/bị khóa (my_role() null) chỉ đọc được hồ sơ của chính mình, không thấy dữ liệu khác
+create policy profiles_select on profiles for select to authenticated using (my_role() is not null or id = auth.uid());
 drop policy if exists profiles_update on profiles;
 create policy profiles_update on profiles for update to authenticated
   using (my_role() = 'admin') with check (my_role() = 'admin');
 
 drop policy if exists customers_select on customers;
-create policy customers_select on customers for select to authenticated using (true);
+create policy customers_select on customers for select to authenticated using (my_role() is not null);
 drop policy if exists customers_write on customers;
 create policy customers_write on customers for all to authenticated using (is_staff()) with check (is_staff());
 
 drop policy if exists devices_select on devices;
-create policy devices_select on devices for select to authenticated using (true);
+create policy devices_select on devices for select to authenticated using (my_role() is not null);
 drop policy if exists devices_write on devices;
 create policy devices_write on devices for all to authenticated using (is_staff()) with check (is_staff());
 
 drop policy if exists tickets_select on tickets;
 create policy tickets_select on tickets for select to authenticated
-  using (is_staff() or technician_id = auth.uid());
+  using (is_staff() or (technician_id = auth.uid() and my_role() is not null));
 drop policy if exists tickets_insert on tickets;
 create policy tickets_insert on tickets for insert to authenticated with check (is_staff());
 drop policy if exists tickets_update on tickets;
 create policy tickets_update on tickets for update to authenticated
-  using (is_staff() or technician_id = auth.uid())
-  with check (is_staff() or technician_id = auth.uid());
+  using (is_staff() or (technician_id = auth.uid() and my_role() is not null))
+  with check (is_staff() or (technician_id = auth.uid() and my_role() is not null));
 drop policy if exists tickets_delete on tickets;
 create policy tickets_delete on tickets for delete to authenticated using (is_staff());
 

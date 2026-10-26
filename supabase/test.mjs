@@ -197,4 +197,28 @@ await as(QL, `update tickets set technician_id = $2 where id = $1`, [T1, KTV2]);
 const sigRow = (await db.query(`select tech_signature_path, company_signature_path from tickets where id = $1`, [T1])).rows[0];
 assert.equal(sigRow.tech_signature_path, null); assert.ok(sigRow.company_signature_path);
 console.log("signatures ok");
+
+// Tự đăng ký: gửi role=admin trong user metadata vẫn chỉ thành KTV chờ duyệt
+const NEW = "00000000-0000-0000-0000-0000000000d1";
+await db.query(`insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values ($1, 'moi@gmail.com', '{"full_name":"KTV Mới","phone":"0911","role":"admin"}', '{"provider":"email"}')`, [NEW]);
+const np = (await db.query(`select role, active, full_name, phone from profiles where id = $1`, [NEW])).rows[0];
+assert.deepEqual(np, { role: "technician", active: false, full_name: "KTV Mới", phone: "0911" });
+// Chờ duyệt: chỉ thấy hồ sơ của mình, không thấy khách hàng/thiết bị/hồ sơ khác, không quét được
+assert.deepEqual((await rowsOf(NEW, `select id from profiles`)).map((x) => x.id), [NEW]);
+assert.equal((await rowsOf(NEW, `select id from customers`)).length, 0);
+assert.equal((await rowsOf(NEW, `select id from devices`)).length, 0);
+r = (await as(NEW, `select perform_scan($1, 'check_in', 10.7553, 106.6669, 5) as r`, [await tok("20000000-0000-0000-0000-000000000002")])).rows[0].r;
+assert.equal(r.allowed, false);
+// Admin nhận thông báo; KTV bị khóa không còn thấy phiếu của mình
+assert.ok((await rowsOf(ADMIN, `select title from notifications`)).some((x) => x.title === "Tài khoản mới chờ duyệt"));
+await as(ADMIN, `update profiles set active = false where id = $1`, [KTV2]);
+assert.equal((await rowsOf(KTV2, `select id from tickets`)).length, 0);
+await as(ADMIN, `update profiles set active = true where id = $1`, [KTV2]);
+// Admin duyệt -> dùng được
+await as(ADMIN, `update profiles set active = true where id = $1`, [NEW]);
+assert.ok((await rowsOf(NEW, `select id from devices`)).length > 0);
+// Tài khoản do admin tạo (role trong app_metadata) kích hoạt ngay, không báo chờ duyệt
+await db.query(`insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values ('00000000-0000-0000-0000-0000000000d2', 'ql2@triduc.vn', '{"full_name":"QL 2"}', '{"role":"manager"}')`);
+assert.deepEqual((await db.query(`select role, active from profiles where id = '00000000-0000-0000-0000-0000000000d2'`)).rows[0], { role: "manager", active: true });
+console.log("signup ok");
 console.log("ALL PASSED");

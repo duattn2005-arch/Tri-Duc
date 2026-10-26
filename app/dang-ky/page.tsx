@@ -1,0 +1,46 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useActionState } from "react";
+import { CheckCircle2 } from "lucide-react";
+import { brand } from "@/config/brand";
+import { signUp } from "./actions";
+
+export default function SignUpPage() {
+  const [state, action, pending] = useActionState(signUp, null);
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 bg-[#f7f9fb]">
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-6">
+          <Image src={brand.logo} alt={brand.companyName} title={brand.companyName} width={brand.logoWidth} height={brand.logoHeight} className="mx-auto h-14 w-auto" priority />
+          <h1 className="mt-4 text-base font-bold text-[#0e7c86]">Đăng ký tài khoản kỹ thuật viên</h1>
+          <p className="text-[13px] text-[#505f76] mt-1">Tài khoản dùng được sau khi quản trị viên duyệt</p>
+        </div>
+
+        {state?.ok ? (
+          <div className="card p-6 text-center">
+            <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" />
+            <p className="font-semibold mt-3">Đăng ký thành công</p>
+            <p className="text-sm text-[#505f76] mt-2">
+              Nếu nhận được email xác nhận, hãy bấm vào link trong email. Sau đó chờ quản trị viên duyệt, bạn sẽ đăng nhập được bằng email và mật khẩu vừa tạo.
+            </p>
+            <Link href="/dang-nhap" className="btn-primary w-full mt-4">Về trang đăng nhập</Link>
+          </div>
+        ) : (
+          <form action={action} className="card p-6 space-y-3">
+            {state?.error && <p className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert">{state.error}</p>}
+            <label className="block"><span className="label">Họ và tên *</span><input name="full_name" required autoComplete="name" className="input" /></label>
+            <label className="block"><span className="label">Số điện thoại *</span><input name="phone" required type="tel" autoComplete="tel" inputMode="tel" className="input" placeholder="0903 123 456" /></label>
+            <label className="block"><span className="label">Email *</span><input name="email" required type="email" autoComplete="email" className="input" /></label>
+            <label className="block"><span className="label">Mật khẩu * (tối thiểu 8 ký tự)</span><input name="password" required type="password" minLength={8} autoComplete="new-password" className="input" /></label>
+            <label className="block"><span className="label">Nhập lại mật khẩu *</span><input name="password2" required type="password" minLength={8} autoComplete="new-password" className="input" /></label>
+            <button type="submit" disabled={pending} className="btn-primary w-full">{pending ? "Đang đăng ký..." : "Đăng ký"}</button>
+            <p className="text-sm text-center text-[#505f76]">Đã có tài khoản? <Link href="/dang-nhap" className="text-[#0e7c86] font-semibold hover:underline">Đăng nhập</Link></p>
+          </form>
+        )}
+      </div>
+      <p className="mt-8 text-xs text-[#94a3b8] text-center">© {new Date().getFullYear()} {brand.companyName}</p>
+    </div>
+  );
+}

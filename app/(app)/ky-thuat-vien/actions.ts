@@ -22,9 +22,19 @@ export async function createUser(fd: FormData) {
     if (!email || !full_name) throw new Error("Nhập họ tên và email");
     if (password.length < 8) throw new Error("Mật khẩu tối thiểu 8 ký tự");
     const admin = createServiceClient();
-    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name, role: role(fd) } });
+    // Vai trò đặt trong app_metadata (người dùng không tự sửa được) -> tài khoản kích hoạt ngay
+    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name }, app_metadata: { role: role(fd) } });
     if (error) throw new Error(error.message.includes("already") ? "Email đã được dùng" : error.message);
     must(await admin.from("profiles").update({ phone: str(fd, "phone") }).eq("id", data.user.id));
+    revalidatePath("/ky-thuat-vien");
+  });
+}
+
+export async function approveUser(id: string) {
+  return run(async () => {
+    await requireRole("admin");
+    const supabase = await createClient();
+    must(await supabase.from("profiles").update({ active: true }).eq("id", id));
     revalidatePath("/ky-thuat-vien");
   });
 }

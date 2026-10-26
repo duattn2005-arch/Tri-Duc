@@ -1,12 +1,12 @@
-import { Pencil, UserPlus } from "lucide-react";
+import { Pencil, UserCheck, UserPlus } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { ActionForm, Field, Modal } from "@/components/forms";
+import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { DataTable, Pill } from "@/components/ui";
 import { getProfile, isStaff } from "@/lib/auth";
 import { dayKey, fmtDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { roleLabel, type Profile, type Role } from "@/lib/types";
-import { createUser, updateUser } from "./actions";
+import { approveUser, createUser, updateUser } from "./actions";
 
 const RoleSelect = ({ value = "technician" }: { value?: Role }) => (
   <select name="role" defaultValue={value} className="input">
@@ -27,6 +27,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
 
   let pq = supabase.from("profiles").select("*").order("role").order("full_name");
   if (vai_tro && vai_tro in roleLabel) pq = pq.eq("role", vai_tro);
+  if (vai_tro === "cho_duyet") pq = pq.eq("active", false);
   const [{ data: people }, { data: tickets }, { data: logs }] = await Promise.all([
     pq,
     staff ? supabase.from("tickets").select("technician_id, status, completed_at").not("technician_id", "is", null) : { data: [] },
@@ -70,6 +71,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
         <select name="vai_tro" defaultValue={vai_tro ?? ""} className="input sm:w-48">
           <option value="">Tất cả vai trò</option>
           {Object.entries(roleLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <option value="cho_duyet">Chờ duyệt / đã khóa</option>
         </select>
         <button className="btn-outline">Lọc</button>
       </form>
@@ -81,7 +83,11 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
             header: "Nhân sự", cell: (p) => (
               <div className="flex items-center gap-2.5">
                 <span className="w-9 h-9 rounded-full bg-[#ddfbff] text-[#00626a] flex items-center justify-center text-sm font-bold shrink-0">{p.full_name.split(" ").pop()?.[0]}</span>
-                <div><p className="font-semibold">{p.full_name}</p><p className="text-xs text-[#64748b]">{roleLabel[p.role]}{!p.active && " · Đã khóa"}</p></div>
+                <div>
+                  <p className="font-semibold">{p.full_name}</p>
+                  <p className="text-xs text-[#64748b]">{roleLabel[p.role]}</p>
+                  {!p.active && <Pill className="bg-amber-50 text-amber-800 border-amber-200 mt-1">Chờ duyệt / đã khóa</Pill>}
+                </div>
               </div>
             ),
           },
@@ -98,6 +104,12 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
           ] : []),
           ...(admin ? [{
             header: "Thao tác", cell: (p: Row) => (
+              <div className="flex gap-1.5">
+              {!p.active && (
+                <ActionButton action={approveUser.bind(null, p.id)} confirm={`Duyệt tài khoản ${p.full_name} (${p.email})?`} className="btn-primary px-2.5">
+                  <UserCheck className="w-4 h-4" />Duyệt
+                </ActionButton>
+              )}
               <Modal title={`Sửa · ${p.full_name}`} triggerClassName="btn-outline px-2" trigger={<Pencil className="w-4 h-4" aria-label="Sửa" />}>
                 <ActionForm action={updateUser.bind(null, p.id)}>
                   <Field label="Họ tên"><input name="full_name" defaultValue={p.full_name} className="input" /></Field>
@@ -108,6 +120,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} className="accent-[#0e7c86]" />Đang hoạt động (bỏ chọn để khóa tài khoản)</label>
                 </ActionForm>
               </Modal>
+              </div>
             ),
           }] : []),
         ]}

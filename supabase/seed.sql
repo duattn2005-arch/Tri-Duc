@@ -17,7 +17,7 @@ begin
         confirmation_token, recovery_token, email_change, email_change_token_new)
       values ('00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authenticated', u.email,
         crypt('TriDuc@123', gen_salt('bf')), now(),
-        '{"provider":"email","providers":["email"]}',
+        json_build_object('provider', 'email', 'providers', json_build_array('email'), 'role', u.role),
         json_build_object('full_name', u.full_name, 'role', u.role), now(), now(), '', '', '', '');
       insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
       values (gen_random_uuid(), u.id, u.id::text,
