@@ -15,14 +15,13 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   const profile = await getProfile();
   const staff = isStaff(profile.role);
   const supabase = await createClient();
-  const o = await getOptions();
 
   let query = supabase.from("tickets").select(ticketSelect).order("created_at", { ascending: false }).limit(300);
   const term = q?.replace(/[,()%*]/g, " ").trim();
   if (term) query = query.or(`code.ilike.%${term}%,title.ilike.%${term}%`);
   if (trang_thai && trang_thai in statusLabel) query = query.eq("status", trang_thai);
   if (staff && ktv) query = query.eq("technician_id", ktv);
-  const { data } = await query;
+  const [{ data }, o] = await Promise.all([query, getOptions()]);
   const tickets = (data ?? []) as Ticket[];
 
   return (

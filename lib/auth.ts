@@ -8,9 +8,10 @@ export const getProfile = cache(async (): Promise<Profile> => {
   await connection(); // luôn render theo request, kể cả khi build chưa có biến môi trường
   if (!supabaseConfigured) redirect("/dang-nhap");
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/dang-nhap");
-  const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+  const { data: auth } = await supabase.auth.getClaims();
+  const uid = auth?.claims?.sub;
+  if (!uid) redirect("/dang-nhap");
+  const { data } = await supabase.from("profiles").select("*").eq("id", uid).single();
   if (!data || !data.active) redirect("/dang-nhap?loi=khoa");
   return data as Profile;
 });

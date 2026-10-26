@@ -19,7 +19,6 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
   const profile = await getProfile();
   const staff = isStaff(profile.role);
   const supabase = await createClient();
-  const o = await getOptions();
   const isDate = (v?: string) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
   let query = supabase
@@ -34,7 +33,7 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
   if (f.ket_qua === "cho_phep") query = query.eq("allowed", true);
   if (f.ket_qua === "tu_choi") query = query.eq("allowed", false);
   if (f.hanh_dong === "check_in" || f.hanh_dong === "check_out") query = query.eq("action", f.hanh_dong);
-  const { data } = await query;
+  const [{ data }, o] = await Promise.all([query, getOptions()]);
   const logs = (data ?? []) as unknown as Log[];
   const gps = (l: Log) => (l.lat != null && l.lng != null ? `${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}` : "");
 

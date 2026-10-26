@@ -17,9 +17,10 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await supabase.auth.getUser();
+  // getClaims xác thực JWT tại chỗ (khóa ký bất đối xứng), không gọi Auth server mỗi request
+  const { data } = await supabase.auth.getClaims();
 
-  if (!user && !request.nextUrl.pathname.startsWith("/dang-nhap")) {
+  if (!data?.claims &&!request.nextUrl.pathname.startsWith("/dang-nhap")) {
     const to = request.nextUrl.clone();
     to.pathname = "/dang-nhap";
     to.search = `?next=${encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search)}`;
