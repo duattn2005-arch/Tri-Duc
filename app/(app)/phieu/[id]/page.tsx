@@ -1,0 +1,147 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, Pencil, Trash2, X } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
+import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
+import { PhotoUpload } from "@/components/PhotoUpload";
+import { SignaturePad } from "@/components/SignaturePad";
+import { Pill, PriorityBadge, StatusBadge } from "@/components/ui";
+import { getProfile, isStaff } from "@/lib/auth";
+import { fmtDateTime } from "@/lib/format";
+import { getOptions } from "@/lib/options";
+import { createClient } from "@/lib/supabase/server";
+import { statusLabel, techStatuses, ticketSelect, type Ticket, type TicketStatus } from "@/lib/types";
+import { changeStatus, deletePhoto, deleteTicket, updateTicket } from "../actions";
+import { TicketFields } from "../TicketFields";
+
+export default async function TicketDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const profile = await getProfile();
+  const staff = isStaff(profile.role);
+  const supabase = await createClient();
+  const { data } = await supabase.from("tickets").select(ticketSelect).eq("id", id).maybeSingle();
+  if (!data) notFound();
+  const t = data as Ticket;
+
+  const [{ data: photos }, { data: logs }, o] = await Promise.all([
+    supabase.from("ticket_photos").select("id, path, created_by").eq("ticket_id", id).order("created_at"),
+    supabase.from("scan_logs").select("id, action, allowed, reason, created_at, lat, lng, technician:profiles!technician_id(full_name)").eq("ticket_id", id).order("created_at", { ascending: false }),
+    staff ? getOptions() : null,
+  ]);
+  const paths = [...(photos ?? []).map((p) => p.path), ...(t.signature_path ? [t.signature_path] : [])];
+  const { data: signed } = paths.length ? await supabase.storage.from("ticket-files").createSignedUrls(paths, 3600) : { data: [] };
+  const url = (p: string) => signed?.find((s) => s.path === p)?.signedUrl ?? undefined;
+
+  const statuses = (staff ? Object.keys(statusLabel) : [t.status, ...techStatuses.filter((s) => s !== t.status)]) as TicketStatus[];
+  const info: [string, React.ReactNode][] = [
+    ["Thiết bị", t.devices ? `${t.devices.code} · ${t.devices.name}` : "—"],
+    ["Khách hàng", t.customers?.name ?? "—"],
+    ["Kỹ thuật viên", t.technician?.full_name ?? "Chưa phân công"],
+    ["Lịch hẹn", `${fmtDateTime(t.scheduled_start)} → ${fmtDateTime(t.scheduled_end)}`],
+    ["Ngày tạo", fmtDateTime(t.created_at)],
+    ["Hoàn thành", fmtDateTime(t.completed_at)],
+  ];
+
+  return (
+    <>
+      <Link href="/phieu" className="inline-flex items-center gap-1 text-sm text-[#505f76] hover:text-[#0e7c86] mb-3"><ArrowLeft className="w-4 h-4" />Danh sách phiếu</Link>
+      <PageHeader
+        title={t.title}
+        subtitle={t.code}
+        actions={staff && o && (
+          <>
+            <Modal title="Sửa phiếu" triggerClassName="btn-outline" trigger={<><Pencil className="w-4 h-4" />Sửa</>}>
+              <ActionForm action={updateTicket.bind(null, t.id)}><TicketFields o={o} t={t} /></ActionForm>
+            </Modal>
+            <ActionButton action={deleteTicket.bind(null, t.id)} confirm={`Xóa phiếu ${t.code}? Ảnh và chữ ký cũng bị xóa.`} className="btn-outline text-rose-700">
+              <Trash2 className="w-4 h-4" />Xóa
+            </ActionButton>
+          </>
+        )}
+      />
+
+      <div className="grid lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 space-y-4">
+          <section className="card p-5">
+            <div className="flex flex-wrap gap-2 mb-4"><StatusBadge s={t.status} /><PriorityBadge p={t.priority} /></div>
+            <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+              {info.map(([k, v]) => (
+                <div key={k}><dt className="text-xs text-[#64748b]">{k}</dt><dd className="font-medium mt-0.5">{v}</dd></div>
+              ))}
+            </dl>
+            {t.description && <p className="mt-4 pt-4 border-t border-[#f1f5f9] text-sm whitespace-pre-line">{t.description}</p>}
+          </section>
+
+          <section className="card p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-semibold">Ảnh hiện trường ({photos?.length ?? 0})</h2>
+              <PhotoUpload ticketId={t.id} />
+            </div>
+            {photos?.length ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {photos.map((p) => (
+                  <div key={p.id} className="relative group aspect-square rounded-lg overflow-hidden bg-[#f1f5f9]">
+                    <a href={url(p.path)} target="_blank" rel="noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url(p.path)} alt="Ảnh phiếu" className="w-full h-full object-cover" />
+                    </a>
+                    {(staff || p.created_by === profile.id) && (
+                      <ActionButton action={deletePhoto.bind(null, t.id, p.id)} confirm="Xóa ảnh này?" className="absolute top-1.5 right-1.5 p-1 rounded-full bg-white/90 text-rose-600 shadow">
+                        <X className="w-3.5 h-3.5" />
+                      </ActionButton>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : <p className="text-sm text-[#64748b]">Chưa có ảnh.</p>}
+          </section>
+
+          <section className="card p-5">
+            <h2 className="font-semibold mb-3">Chữ ký khách hàng</h2>
+            {t.signature_path && (
+              <div className="mb-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={url(t.signature_path)} alt="Chữ ký khách hàng" className="h-32 border border-[#e2e8f0] rounded-lg bg-white" />
+                <p className="text-xs text-[#64748b] mt-1">{t.signed_by} · {fmtDateTime(t.signed_at)}</p>
+              </div>
+            )}
+            <SignaturePad ticketId={t.id} />
+          </section>
+        </div>
+
+        <div className="space-y-4">
+          <section className="card p-5">
+            <h2 className="font-semibold mb-3">Cập nhật trạng thái</h2>
+            <ActionForm action={changeStatus.bind(null, t.id)} submit="Cập nhật">
+              <Field label="Trạng thái">
+                <select name="status" defaultValue={t.status} className="input">
+                  {statuses.map((s) => <option key={s} value={s}>{statusLabel[s]}</option>)}
+                </select>
+              </Field>
+              <Field label="Kết quả / ghi chú"><textarea name="result_note" rows={3} defaultValue={t.result_note ?? ""} className="input" /></Field>
+            </ActionForm>
+          </section>
+
+          <section className="card p-5">
+            <h2 className="font-semibold mb-3">Lượt quét QR</h2>
+            {logs?.length ? (
+              <ul className="space-y-2.5 text-sm">
+                {logs.map((l) => (
+                  <li key={l.id} className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-medium">{(l.technician as unknown as { full_name: string } | null)?.full_name}</p>
+                      <p className="text-xs text-[#64748b]">{fmtDateTime(l.created_at)}{l.reason && ` · ${l.reason}`}</p>
+                    </div>
+                    <Pill className={l.allowed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"}>
+                      {l.action === "check_in" ? "Check-in" : "Check-out"}{!l.allowed && " ✕"}
+                    </Pill>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-[#64748b]">Chưa có lượt quét.</p>}
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,82 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { saveSignature } from "@/app/(app)/phieu/actions";
+
+export function SignaturePad({ ticketId }: { ticketId: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef(false);
+  const [dirty, setDirty] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    const c = canvas.current!;
+    // Vẽ theo độ phân giải thật của màn hình để nét không mờ
+    const ratio = window.devicePixelRatio || 1;
+    c.width = c.offsetWidth * ratio;
+    c.height = c.offsetHeight * ratio;
+    const ctx = c.getContext("2d")!;
+    ctx.scale(ratio, ratio);
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#191c1e";
+  }, []);
+
+  const pos = (e: React.PointerEvent) => {
+    const r = canvas.current!.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top] as const;
+  };
+
+  function clear() {
+    const c = canvas.current!;
+    c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
+    setDirty(false);
+  }
+
+  async function save() {
+    setError(undefined);
+    if (!dirty) return setError("Khách chưa ký");
+    if (!name.trim()) return setError("Nhập tên người ký");
+    setBusy(true);
+    const blob = await new Promise<Blob | null>((res) => canvas.current!.toBlob(res, "image/png"));
+    const path = `${ticketId}/chu-ky-${Date.now()}.png`;
+    const { error: upErr } = await createClient().storage.from("ticket-files").upload(path, blob!, { contentType: "image/png" });
+    const res = upErr ? { error: `Tải chữ ký lỗi: ${upErr.message}` } : await saveSignature(ticketId, path, name);
+    if (res?.error) setError(res.error);
+    setBusy(false);
+  }
+
+  return (
+    <div className="space-y-2">
+      <canvas
+        ref={canvas}
+        className="w-full h-44 rounded-lg border border-dashed border-[#94a3b8] bg-[#f8fafc] touch-none cursor-crosshair"
+        aria-label="Khung ký tên của khách hàng"
+        onPointerDown={(e) => {
+          drawing.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const ctx = canvas.current!.getContext("2d")!;
+          ctx.beginPath();
+          ctx.moveTo(...pos(e));
+        }}
+        onPointerMove={(e) => {
+          if (!drawing.current) return;
+          const ctx = canvas.current!.getContext("2d")!;
+          ctx.lineTo(...pos(e));
+          ctx.stroke();
+          setDirty(true);
+        }}
+        onPointerUp={() => (drawing.current = false)}
+      />
+      <input value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder="Họ tên người ký (đại diện khách hàng)" />
+      {error && <p className="text-xs text-rose-700" role="alert">{error}</p>}
+      <div className="flex gap-2">
+        <button type="button" onClick={clear} className="btn-outline">Ký lại</button>
+        <button type="button" onClick={save} disabled={busy} className="btn-primary">{busy ? "Đang lưu..." : "Lưu chữ ký"}</button>
+      </div>
+    </div>
+  );
+}

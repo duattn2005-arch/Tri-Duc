@@ -1,0 +1,23 @@
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { createClient, supabaseConfigured } from "./supabase/server";
+import type { Profile, Role } from "./types";
+
+export const getProfile = cache(async (): Promise<Profile> => {
+  if (!supabaseConfigured) redirect("/dang-nhap");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/dang-nhap");
+  const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+  if (!data || !data.active) redirect("/dang-nhap?loi=khoa");
+  return data as Profile;
+});
+
+export const isStaff = (role: Role) => role === "admin" || role === "manager";
+
+// Dùng trong server action: ném lỗi nếu không đủ quyền
+export async function requireRole(...roles: Role[]) {
+  const profile = await getProfile();
+  if (!roles.includes(profile.role)) throw new Error("Bạn không có quyền thực hiện thao tác này");
+  return profile;
+}

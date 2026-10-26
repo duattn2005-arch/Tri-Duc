@@ -1,0 +1,350 @@
+-- TriDuc KTV: schema + RLS. Chạy trong Supabase SQL Editor (chạy lại được).
+create extension if not exists pgcrypto;
+
+do $$ begin
+  create type user_role as enum ('admin', 'manager', 'technician');
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create type ticket_status as enum ('new', 'assigned', 'in_progress', 'waiting_parts', 'done', 'cancelled');
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create type ticket_priority as enum ('low', 'normal', 'high', 'urgent');
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create type scan_scope as enum ('device', 'customer', 'ticket');
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create type scan_action as enum ('check_in', 'check_out');
+exception when duplicate_object then null; end $$;
+
+-- ===== Bảng =====
+create table if not exists profiles (
+  id uuid primary key references auth.users on delete cascade,
+  full_name text not null default '',
+  email text,
+  phone text,
+  role user_role not null default 'technician',
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists customers (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  address text,
+  contact_name text,
+  phone text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists devices (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  name text not null,
+  model text,
+  serial text,
+  customer_id uuid references customers on delete set null,
+  location text,
+  qr_token text not null unique default encode(gen_random_bytes(18), 'hex'),
+  created_at timestamptz not null default now()
+);
+
+create sequence if not exists ticket_seq;
+create table if not exists tickets (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('PSC-' || to_char(now(), 'YYMM') || '-' || lpad(nextval('ticket_seq')::text, 4, '0')),
+  title text not null,
+  description text,
+  device_id uuid references devices on delete set null,
+  customer_id uuid references customers on delete set null,
+  technician_id uuid references profiles on delete set null,
+  status ticket_status not null default 'new',
+  priority ticket_priority not null default 'normal',
+  scheduled_start timestamptz,
+  scheduled_end timestamptz,
+  result_note text,
+  signature_path text,
+  signed_by text,
+  signed_at timestamptz,
+  completed_at timestamptz,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists tickets_technician_idx on tickets (technician_id);
+create index if not exists tickets_scheduled_idx on tickets (scheduled_start);
+
+create table if not exists ticket_photos (
+  id uuid primary key default gen_random_uuid(),
+  ticket_id uuid not null references tickets on delete cascade,
+  path text not null,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists scan_permissions (
+  id uuid primary key default gen_random_uuid(),
+  technician_id uuid not null references profiles on delete cascade,
+  scope scan_scope not null,
+  device_id uuid references devices on delete cascade,
+  customer_id uuid references customers on delete cascade,
+  ticket_id uuid references tickets on delete cascade,
+  valid_from timestamptz not null default now(),
+  valid_to timestamptz not null,
+  note text,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  check (valid_to > valid_from),
+  check (
+    (scope = 'device' and device_id is not null) or
+    (scope = 'customer' and customer_id is not null) or
+    (scope = 'ticket' and ticket_id is not null)
+  )
+);
+
+create table if not exists scan_logs (
+  id uuid primary key default gen_random_uuid(),
+  technician_id uuid references profiles on delete set null,
+  device_id uuid references devices on delete set null,
+  ticket_id uuid references tickets on delete set null,
+  action scan_action not null,
+  allowed boolean not null,
+  reason text,
+  lat double precision,
+  lng double precision,
+  accuracy double precision,
+  created_at timestamptz not null default now()
+);
+create index if not exists scan_logs_created_idx on scan_logs (created_at desc);
+
+create table if not exists notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles on delete cascade,
+  title text not null,
+  body text,
+  link text,
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists notifications_user_idx on notifications (user_id, created_at desc);
+
+-- ===== Hàm tiện ích =====
+create or replace function my_role() returns user_role
+language sql stable security definer set search_path = public as $$
+  select role from profiles where id = auth.uid() and active
+$$;
+
+create or replace function is_staff() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(my_role() in ('admin', 'manager'), false)
+$$;
+
+-- Tạo profile khi có user mới
+create or replace function handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into profiles (id, email, full_name, role)
+  values (
+    new.id, new.email,
+    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1)),
+    coalesce((new.raw_user_meta_data ->> 'role')::user_role, 'technician')
+  )
+  on conflict (id) do nothing;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function handle_new_user();
+
+-- Phiếu: cập nhật updated_at/completed_at, KTV chỉ sửa cột được phép, thông báo khi giao phiếu
+create or replace function tickets_before_update() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_staff() then
+    if new.title is distinct from old.title or new.description is distinct from old.description
+      or new.device_id is distinct from old.device_id or new.customer_id is distinct from old.customer_id
+      or new.technician_id is distinct from old.technician_id or new.priority is distinct from old.priority
+      or new.scheduled_start is distinct from old.scheduled_start or new.scheduled_end is distinct from old.scheduled_end then
+      raise exception 'Kỹ thuật viên chỉ được cập nhật trạng thái, kết quả, ảnh và chữ ký';
+    end if;
+    if new.status in ('new', 'assigned', 'cancelled') and new.status is distinct from old.status then
+      raise exception 'Kỹ thuật viên không được chuyển phiếu về trạng thái này';
+    end if;
+  end if;
+  new.updated_at := now();
+  if new.status = 'done' and old.status is distinct from 'done' then new.completed_at := now(); end if;
+  if new.status <> 'done' then new.completed_at := null; end if;
+  if new.technician_id is not null and old.technician_id is null and new.status = 'new' then new.status := 'assigned'; end if;
+  return new;
+end $$;
+drop trigger if exists tickets_before_update on tickets;
+create trigger tickets_before_update before update on tickets
+  for each row execute function tickets_before_update();
+
+create or replace function tickets_before_insert() returns trigger
+language plpgsql as $$
+begin
+  if new.technician_id is not null and new.status = 'new' then new.status := 'assigned'; end if;
+  return new;
+end $$;
+drop trigger if exists tickets_before_insert on tickets;
+create trigger tickets_before_insert before insert on tickets
+  for each row execute function tickets_before_insert();
+
+create or replace function notify_ticket_assigned() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.technician_id is not null and (tg_op = 'INSERT' or new.technician_id is distinct from old.technician_id) then
+    insert into notifications (user_id, title, body, link)
+    values (new.technician_id, 'Bạn được giao phiếu ' || new.code, new.title, '/phieu/' || new.id);
+  end if;
+  return new;
+end $$;
+drop trigger if exists tickets_notify_assigned on tickets;
+create trigger tickets_notify_assigned after insert or update of technician_id on tickets
+  for each row execute function notify_ticket_assigned();
+
+-- Quét QR: kiểm quyền + ghi log (cả khi bị từ chối) + thông báo khi từ chối
+create or replace function perform_scan(p_token text, p_action scan_action, p_lat double precision, p_lng double precision, p_accuracy double precision)
+returns json
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_role user_role := my_role();
+  v_device devices%rowtype;
+  v_ticket uuid;
+  v_reason text;
+  v_last scan_action;
+  v_name text;
+begin
+  if v_uid is null then raise exception 'Chưa đăng nhập'; end if;
+  select * into v_device from devices where qr_token = p_token;
+
+  if v_device.id is null then
+    v_reason := 'Mã QR không hợp lệ hoặc đã bị thay';
+  elsif v_role is distinct from 'technician' then
+    v_reason := 'Chỉ kỹ thuật viên được check-in/check-out';
+  elsif p_lat is null or p_lng is null then
+    v_reason := 'Không lấy được vị trí GPS';
+  elsif not exists (
+    select 1 from scan_permissions sp
+    left join tickets t on t.id = sp.ticket_id
+    where sp.technician_id = v_uid
+      and now() between sp.valid_from and sp.valid_to
+      and ((sp.scope = 'device' and sp.device_id = v_device.id)
+        or (sp.scope = 'customer' and sp.customer_id = v_device.customer_id)
+        or (sp.scope = 'ticket' and t.device_id = v_device.id and t.status not in ('done', 'cancelled')))
+  ) then
+    v_reason := 'Không có quyền quét còn hạn cho thiết bị này';
+  else
+    select action into v_last from scan_logs
+      where technician_id = v_uid and device_id = v_device.id and allowed
+      order by created_at desc limit 1;
+    if p_action = 'check_out' and v_last is distinct from 'check_in' then
+      v_reason := 'Chưa check-in thiết bị này';
+    elsif p_action = 'check_in' and v_last = 'check_in' then
+      v_reason := 'Đã check-in, cần check-out trước';
+    end if;
+  end if;
+
+  if v_device.id is not null then
+    select id into v_ticket from tickets
+      where device_id = v_device.id and technician_id = v_uid and status not in ('done', 'cancelled')
+      order by created_at desc limit 1;
+  end if;
+
+  insert into scan_logs (technician_id, device_id, ticket_id, action, allowed, reason, lat, lng, accuracy)
+  values (v_uid, v_device.id, v_ticket, p_action, v_reason is null, v_reason, p_lat, p_lng, p_accuracy);
+
+  if v_reason is not null then
+    select full_name into v_name from profiles where id = v_uid;
+    insert into notifications (user_id, title, body, link)
+    select id, 'Lượt quét bị từ chối',
+      coalesce(v_name, 'Người dùng') || ' – ' || coalesce(v_device.name, 'mã không xác định') || ': ' || v_reason,
+      '/lich-su-quet?ket_qua=tu_choi'
+    from profiles where role in ('admin', 'manager') and active;
+  end if;
+
+  return json_build_object('allowed', v_reason is null, 'reason', v_reason,
+    'device', v_device.name, 'device_code', v_device.code, 'ticket_id', v_ticket);
+end $$;
+grant execute on function perform_scan to authenticated;
+
+-- ===== RLS =====
+alter table profiles enable row level security;
+alter table customers enable row level security;
+alter table devices enable row level security;
+alter table tickets enable row level security;
+alter table ticket_photos enable row level security;
+alter table scan_permissions enable row level security;
+alter table scan_logs enable row level security;
+alter table notifications enable row level security;
+
+drop policy if exists profiles_select on profiles;
+create policy profiles_select on profiles for select to authenticated using (true);
+drop policy if exists profiles_update on profiles;
+create policy profiles_update on profiles for update to authenticated
+  using (my_role() = 'admin') with check (my_role() = 'admin');
+
+drop policy if exists customers_select on customers;
+create policy customers_select on customers for select to authenticated using (true);
+drop policy if exists customers_write on customers;
+create policy customers_write on customers for all to authenticated using (is_staff()) with check (is_staff());
+
+drop policy if exists devices_select on devices;
+create policy devices_select on devices for select to authenticated using (true);
+drop policy if exists devices_write on devices;
+create policy devices_write on devices for all to authenticated using (is_staff()) with check (is_staff());
+
+drop policy if exists tickets_select on tickets;
+create policy tickets_select on tickets for select to authenticated
+  using (is_staff() or technician_id = auth.uid());
+drop policy if exists tickets_insert on tickets;
+create policy tickets_insert on tickets for insert to authenticated with check (is_staff());
+drop policy if exists tickets_update on tickets;
+create policy tickets_update on tickets for update to authenticated
+  using (is_staff() or technician_id = auth.uid())
+  with check (is_staff() or technician_id = auth.uid());
+drop policy if exists tickets_delete on tickets;
+create policy tickets_delete on tickets for delete to authenticated using (is_staff());
+
+drop policy if exists photos_select on ticket_photos;
+create policy photos_select on ticket_photos for select to authenticated
+  using (exists (select 1 from tickets t where t.id = ticket_id));
+drop policy if exists photos_insert on ticket_photos;
+create policy photos_insert on ticket_photos for insert to authenticated
+  with check (exists (select 1 from tickets t where t.id = ticket_id));
+drop policy if exists photos_delete on ticket_photos;
+create policy photos_delete on ticket_photos for delete to authenticated
+  using (is_staff() or created_by = auth.uid());
+
+drop policy if exists perms_select on scan_permissions;
+create policy perms_select on scan_permissions for select to authenticated
+  using (is_staff() or technician_id = auth.uid());
+drop policy if exists perms_write on scan_permissions;
+create policy perms_write on scan_permissions for all to authenticated using (is_staff()) with check (is_staff());
+
+-- scan_logs chỉ ghi qua perform_scan
+drop policy if exists logs_select on scan_logs;
+create policy logs_select on scan_logs for select to authenticated
+  using (is_staff() or technician_id = auth.uid());
+
+drop policy if exists notif_select on notifications;
+create policy notif_select on notifications for select to authenticated using (user_id = auth.uid());
+drop policy if exists notif_update on notifications;
+create policy notif_update on notifications for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- ===== Storage: ảnh phiếu + chữ ký, thư mục đầu = id phiếu =====
+insert into storage.buckets (id, name, public) values ('ticket-files', 'ticket-files', false)
+  on conflict (id) do nothing;
+
+drop policy if exists ticket_files_select on storage.objects;
+create policy ticket_files_select on storage.objects for select to authenticated
+  using (bucket_id = 'ticket-files' and exists (select 1 from public.tickets t where t.id::text = (storage.foldername(name))[1]));
+drop policy if exists ticket_files_insert on storage.objects;
+create policy ticket_files_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'ticket-files' and exists (select 1 from public.tickets t where t.id::text = (storage.foldername(name))[1]));
+drop policy if exists ticket_files_delete on storage.objects;
+create policy ticket_files_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'ticket-files' and (public.is_staff() or owner = auth.uid()));

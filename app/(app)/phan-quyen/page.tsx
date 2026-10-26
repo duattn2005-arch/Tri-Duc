@@ -1,10 +1,114 @@
+import { Ban, Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
+import { DataTable, Pill } from "@/components/ui";
+import { getProfile, isStaff } from "@/lib/auth";
+import { fmtDateTime, toLocalInput } from "@/lib/format";
+import { getOptions } from "@/lib/options";
+import { createClient } from "@/lib/supabase/server";
+import { scopeLabel, type ScanScope } from "@/lib/types";
+import { createPermission, deletePermission, revokePermission } from "./actions";
+import { ScopeFields } from "./ScopeFields";
 
-export default function Page() {
+type Perm = {
+  id: string; scope: ScanScope; valid_from: string; valid_to: string; note: string | null;
+  technician: { full_name: string } | null; devices: { code: string; name: string } | null;
+  customers: { name: string } | null; tickets: { code: string; title: string } | null;
+};
+
+export default async function PermissionsPage({ searchParams }: { searchParams: Promise<{ hieu_luc?: string; ktv?: string }> }) {
+  const { hieu_luc, ktv } = await searchParams;
+  const profile = await getProfile();
+  const staff = isStaff(profile.role);
+  const supabase = await createClient();
+  const now = new Date().toISOString();
+
+  let query = supabase
+    .from("scan_permissions")
+    .select("id, scope, valid_from, valid_to, note, technician:profiles!technician_id(full_name), devices(code, name), customers(name), tickets(code, title)")
+    .order("valid_to", { ascending: false });
+  if (hieu_luc === "con_han") query = query.lte("valid_from", now).gt("valid_to", now);
+  if (hieu_luc === "het_han") query = query.lte("valid_to", now);
+  if (staff && ktv) query = query.eq("technician_id", ktv);
+  const [{ data }, o, { data: tickets }] = await Promise.all([
+    query,
+    getOptions(),
+    staff ? supabase.from("tickets").select("id, code, title").not("status", "in", "(done,cancelled)").order("created_at", { ascending: false }) : { data: [] },
+  ]);
+  const perms = (data ?? []) as unknown as Perm[];
+
+  const state = (p: Perm) =>
+    +new Date(p.valid_to) <= Date.now() ? <Pill className="bg-slate-100 text-slate-600 border-slate-200">Hết hạn</Pill>
+      : +new Date(p.valid_from) > Date.now() ? <Pill className="bg-amber-50 text-amber-800 border-amber-200">Chưa hiệu lực</Pill>
+        : <Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Còn hạn</Pill>;
+  const target = (p: Perm) =>
+    p.scope === "device" ? `${p.devices?.code} · ${p.devices?.name}` : p.scope === "customer" ? p.customers?.name : `${p.tickets?.code} · ${p.tickets?.title}`;
+  const in7days = new Date(Date.now() + 7 * 864e5).toISOString();
+
   return (
     <>
-      <PageHeader title="Phân quyền quét" subtitle="Cấp quyền quét theo thiết bị, khách hàng, phiếu" />
-      <div className="card p-8 text-center text-sm text-[#505f76]">Đang xây dựng</div>
+      <PageHeader
+        title="Phân quyền quét"
+        subtitle={staff ? "KTV chỉ check-in/check-out được khi có quyền còn hạn theo thiết bị, khách hàng hoặc phiếu" : "Quyền quét QR của bạn"}
+        actions={staff && (
+          <Modal title="Cấp quyền quét" trigger={<><Plus className="w-4 h-4" />Cấp quyền</>}>
+            <ActionForm action={createPermission} submit="Cấp quyền">
+              <Field label="Kỹ thuật viên *">
+                <select name="technician_id" required className="input">
+                  <option value="">— Chọn —</option>
+                  {o.technicians.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+                </select>
+              </Field>
+              <ScopeFields o={o} tickets={tickets ?? []} />
+              <div className="grid sm:grid-cols-2 gap-3">
+                <Field label="Hiệu lực từ"><input type="datetime-local" name="valid_from" defaultValue={toLocalInput(now)} className="input" /></Field>
+                <Field label="Đến *"><input type="datetime-local" name="valid_to" required defaultValue={toLocalInput(in7days)} className="input" /></Field>
+              </div>
+              <Field label="Ghi chú"><input name="note" className="input" /></Field>
+            </ActionForm>
+          </Modal>
+        )}
+      />
+
+      <form className="card p-3 mb-4 grid gap-2 sm:grid-cols-[auto_auto_auto] sm:justify-start">
+        <select name="hieu_luc" defaultValue={hieu_luc ?? ""} className="input sm:w-44">
+          <option value="">Tất cả</option>
+          <option value="con_han">Còn hạn</option>
+          <option value="het_han">Hết hạn</option>
+        </select>
+        {staff && (
+          <select name="ktv" defaultValue={ktv ?? ""} className="input sm:w-48">
+            <option value="">Tất cả KTV</option>
+            {o.technicians.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+          </select>
+        )}
+        <button className="btn-outline">Lọc</button>
+      </form>
+
+      <DataTable
+        rows={perms}
+        empty="Chưa có quyền quét nào"
+        columns={[
+          { header: "Kỹ thuật viên", cell: (p) => <span className="font-semibold">{p.technician?.full_name}</span> },
+          { header: "Phạm vi", cell: (p) => <><Pill className="bg-[#ddfbff] text-[#00626a] border-[#98f0fb]">{scopeLabel[p.scope]}</Pill><p className="text-sm mt-1">{target(p)}</p></> },
+          { header: "Thời hạn", cell: (p) => <span className="text-xs font-mono">{fmtDateTime(p.valid_from)} → {fmtDateTime(p.valid_to)}</span> },
+          { header: "Trạng thái", cell: (p) => <>{state(p)}{p.note && <p className="text-xs text-[#64748b] mt-1">{p.note}</p>}</> },
+          ...(staff ? [{
+            header: "Thao tác", cell: (p: Perm) => (
+              <div className="flex gap-1.5">
+                {+new Date(p.valid_to) > Date.now() && (
+                  <ActionButton action={revokePermission.bind(null, p.id)} confirm="Thu hồi quyền này ngay?" className="btn-outline px-2">
+                    <Ban className="w-4 h-4" />Thu hồi
+                  </ActionButton>
+                )}
+                <ActionButton action={deletePermission.bind(null, p.id)} confirm="Xóa hẳn quyền này?" className="btn-outline px-2 text-rose-700">
+                  <Trash2 className="w-4 h-4" aria-label="Xóa" />
+                </ActionButton>
+              </div>
+            ),
+          }] : []),
+        ]}
+      />
     </>
   );
 }
