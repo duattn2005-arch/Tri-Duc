@@ -27,13 +27,13 @@ const fmtDuration = (ms: number) => {
 // Một dòng "nhãn: giá trị" trong bảng thông tin
 const Row = ({ k, v }: { k: string; v: React.ReactNode }) => (
   <tr>
-    <td className="w-[34%] py-1.5 pr-3 align-top text-[#505f76]">{k}</td>
-    <td className="py-1.5 align-top font-medium">{v || "—"}</td>
+    <td className="w-[34%] py-[3px] pr-3 align-top text-[#505f76]">{k}</td>
+    <td className="py-[3px] align-top font-medium">{v || "—"}</td>
   </tr>
 );
 
 const Section = ({ n, title, children }: { n: string; title: string; children: React.ReactNode }) => (
-  <section className="mt-5 break-inside-avoid">
+  <section className="mt-4 break-inside-avoid">
     <h2 className="text-[13px] font-bold uppercase tracking-wide text-[#0e7c86] border-b-2 border-[#0e7c86] pb-1 mb-2">{n}. {title}</h2>
     {children}
   </section>
@@ -70,7 +70,7 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <style>{`@page { size: A4; margin: 12mm 14mm; }`}</style>
+      <style>{`@page { size: A4; margin: 12mm 14mm; } @media print { body { background: #fff !important; } }`}</style>
       <div className="w-[210mm] mx-auto mb-4 flex items-center justify-between print:hidden px-1">
         <Link href={`/phieu/${t.id}`} className="btn-outline"><ArrowLeft className="w-4 h-4" />Quay lại phiếu</Link>
         <div className="flex items-center gap-3">
@@ -82,7 +82,7 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
       <article className="w-[210mm] min-h-[297mm] mx-auto bg-white shadow-lg print:shadow-none px-[14mm] py-[12mm] print:p-0 print:w-auto print:min-h-0 text-[12.5px] leading-snug text-[#191c1e]">
         {/* Đầu trang: logo + thông tin công ty */}
         <header className="flex items-center gap-5 border-b-2 border-[#0e7c86] pb-3">
-          <BrandLogo height={58} />
+          <BrandLogo height={50} />
           <div className="flex-1 min-w-0">
             <p className="text-[15px] font-bold uppercase text-[#283891] leading-tight">{brand.companyName}</p>
             {contact.map((c) => <p key={c} className="text-[11px] text-[#505f76]">{c}</p>)}
@@ -93,18 +93,22 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
           </div>
         </header>
 
-        <div className="text-center mt-5">
+        <div className="text-center mt-4">
           <h1 className="text-[19px] font-bold uppercase tracking-wide">Biên bản sửa chữa thiết bị y tế</h1>
           <p className="text-[12px] text-[#505f76] mt-1 italic">Kiêm phiếu bàn giao thiết bị sau sửa chữa</p>
         </div>
 
         <Section n="I" title="Thông tin khách hàng">
-          <table className="w-full"><tbody>
-            <Row k="Đơn vị" v={t.customers?.name} />
-            <Row k="Địa chỉ" v={t.customers?.address} />
-            <Row k="Người liên hệ" v={t.customers?.contact_name} />
-            <Row k="Điện thoại" v={t.customers?.phone} />
-          </tbody></table>
+          <div className="grid grid-cols-2 gap-x-6">
+            <table className="w-full"><tbody>
+              <Row k="Đơn vị" v={t.customers?.name} />
+              <Row k="Địa chỉ" v={t.customers?.address} />
+            </tbody></table>
+            <table className="w-full"><tbody>
+              <Row k="Người liên hệ" v={t.customers?.contact_name} />
+              <Row k="Điện thoại" v={t.customers?.phone} />
+            </tbody></table>
+          </div>
         </Section>
 
         <Section n="II" title="Thông tin thiết bị">
@@ -188,9 +192,9 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
               <div key={s.role}>
                 <p className="font-bold uppercase text-[12px]">{s.role}</p>
                 <p className="text-[10.5px] italic text-[#64748b]">(Ký, ghi rõ họ tên)</p>
-                <div className="h-24 flex items-center justify-center">
+                <div className="h-20 flex items-center justify-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {s.img && <img src={s.img} alt="Chữ ký khách hàng" className="max-h-24 max-w-full" />}
+                  {s.img && <img src={s.img} alt="Chữ ký khách hàng" className="max-h-20 max-w-full" />}
                 </div>
                 <p className="font-semibold">{s.name ?? ""}</p>
                 {s.date && <p className="text-[10.5px] text-[#64748b]">Ký lúc {fmtDateTime(s.date)}</p>}
@@ -199,7 +203,7 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
           </div>
         </Section>
 
-        <footer className="mt-8 pt-2 border-t border-[#e2e8f0] text-[10px] text-[#94a3b8] flex justify-between">
+        <footer className="mt-6 pt-2 border-t border-[#e2e8f0] text-[10px] text-[#94a3b8] flex justify-between">
           <span>{brand.companyName}</span>
           <span>In từ hệ thống {brand.appName} lúc {fmtDateTime(new Date().toISOString())} · {profile.full_name}</span>
         </footer>
