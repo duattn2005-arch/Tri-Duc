@@ -16,6 +16,8 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const today = dayKey(new Date());
+  // Kỳ dài hơn 1 tuần (tháng/quý/năm/khoảng ngày): danh sách theo ngày, chỉ các ngày có lịch
+  const long = days.length > 7;
 
   const drop = (ticketId: string | undefined, techId: string, day: string) => {
     if (!canEdit || !ticketId) return;
@@ -58,7 +60,7 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
         </section>
       )}
 
-      <div className="card overflow-x-auto hidden md:block">
+      <div className={`card overflow-x-auto hidden ${long ? "" : "md:block"}`}>
         <table className="w-full min-w-[900px] table-fixed text-sm">
           <thead className="bg-soft border-b border-line">
             <tr>
@@ -96,16 +98,18 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
         </table>
       </div>
 
-      {/* Điện thoại: danh sách theo ngày, không cần kéo ngang */}
-      <div className="md:hidden space-y-3">
+      {/* Điện thoại (hoặc kỳ dài): danh sách theo ngày, không cần kéo ngang */}
+      <div className={`space-y-3 ${long ? "md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3 md:space-y-0 md:items-start" : "md:hidden"}`}>
+        {long && !tickets.some((t) => techs.some((p) => p.id === t.technician_id)) && <p className="card p-4 text-sm text-muted md:col-span-full">Không có lịch hẹn nào trong khoảng thời gian này.</p>}
         {days.map((d) => {
           const date = new Date(`${d}T00:00:00Z`);
           const list = tickets.filter((t) => t.scheduled_start && dayKey(t.scheduled_start) === d && techs.some((p) => p.id === t.technician_id))
             .sort((a, b) => a.scheduled_start!.localeCompare(b.scheduled_start!));
+          if (long && !list.length) return null;
           return (
             <section key={d} className={`card p-3 ${d === today ? "border-primary ring-1 ring-primary/30" : ""}`}>
               <h3 className={`text-sm font-semibold mb-2 ${d === today ? "text-primary" : ""}`}>
-                {weekday[date.getUTCDay()] === "CN" ? "Chủ nhật" : `Thứ ${date.getUTCDay() + 1}`} · {d.slice(8)}/{d.slice(5, 7)}{d === today && " · Hôm nay"}
+                {weekday[date.getUTCDay()] === "CN" ? "Chủ nhật" : `Thứ ${date.getUTCDay() + 1}`} · {d.slice(8)}/{d.slice(5, 7)}{long && `/${d.slice(0, 4)}`}{d === today && " · Hôm nay"}
               </h3>
               {list.length ? (
                 <ul className="space-y-2">
@@ -126,7 +130,7 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
             </section>
           );
         })}
-        {canEdit && <p className="text-[13px] text-center text-muted">Phân công, dời lịch bằng kéo thả trên máy tính, hoặc sửa giờ trong từng phiếu.</p>}
+        {canEdit && <p className={`text-[13px] text-center text-muted ${long ? "md:col-span-full" : ""}`}>Phân công, dời lịch bằng kéo thả trên máy tính, hoặc sửa giờ trong từng phiếu.</p>}
       </div>
     </div>
   );

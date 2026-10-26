@@ -43,7 +43,9 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         : k === "qua_han" ? counts.filter((t) => isOpen(t.status) && t.scheduled_end && +new Date(t.scheduled_end) < Date.now()).length
           : counts.filter((t) => t.status === k).length;
 
-  const chips: [string, string][] = [["", "Tất cả"], ["mo", "Đang mở"], ["qua_han", "Quá hạn"], ...Object.entries(statusLabel)];
+  // 3 chip hay dùng trên 1 hàng; trạng thái chi tiết chọn trong Bộ lọc (đang chọn thì hiện thêm chip của nó)
+  const chips: [string, string][] = [["", "Tất cả"], ["mo", "Đang mở"], ["qua_han", "Quá hạn"]];
+  if (trang_thai && trang_thai in statusLabel) chips.push([trang_thai, statusLabel[trang_thai as TicketStatus]]);
   const href = (patch: Partial<SP>) => {
     const next = new URLSearchParams(Object.entries({ ...sp, ...patch }).filter(([, v]) => v) as [string, string][]);
     return `/phieu${next.size ? `?${next}` : ""}`;
@@ -69,7 +71,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         }
       />
 
-      {/* Chip trạng thái: xuống dòng khi hẹp (không cuộn ngang, không bị cắt), có số đếm */}
+      {/* Chip trạng thái: có số đếm, xuống dòng khi hẹp */}
       <nav className="flex flex-wrap gap-2 mb-3" aria-label="Lọc theo trạng thái">
         {chips.map(([k, label]) => {
           const on = (trang_thai ?? "") === k;
@@ -77,7 +79,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           const red = k === "qua_han" && n > 0;
           return (
             <Link key={k} href={href({ trang_thai: k })} scroll={false}
-              className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[15px] lg:text-sm font-medium border transition active:scale-95 ${
+              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium border transition active:scale-95 ${
                 on ? (red ? "bg-danger border-danger text-white" : "bg-primary border-primary text-white") : red ? "bg-surface border-danger/40 text-danger" : "bg-surface border-line text-muted"
               }`}>
               {label}
@@ -89,9 +91,17 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
 
       <ListToolbar
         search="Tìm mã phiếu, tiêu đề..."
-        active={(staff && ktv ? 1 : 0) + (uu_tien ? 1 : 0)}
+        active={(staff && ktv ? 1 : 0) + (uu_tien ? 1 : 0) + (trang_thai && trang_thai in statusLabel ? 1 : 0)}
         filters={
           <>
+            <label className="block"><span className="label">Trạng thái</span>
+              <select name="trang_thai" defaultValue={trang_thai ?? ""} className="input">
+                <option value="">Tất cả</option>
+                <option value="mo">Đang mở</option>
+                <option value="qua_han">Quá hạn</option>
+                {Object.entries(statusLabel).map(([k, v]) => <option key={k} value={k}>{v} ({count(k)})</option>)}
+              </select>
+            </label>
             {staff && (
               <label className="block"><span className="label">Kỹ thuật viên</span>
                 <select name="ktv" defaultValue={ktv ?? ""} className="input">
