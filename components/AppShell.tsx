@@ -15,7 +15,8 @@ import { ThemeToggle } from "./ThemeToggle";
 import { PullToRefresh } from "./PullToRefresh";
 import { Realtime } from "./Realtime";
 
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+// So theo đoạn đường dẫn: "/lich" không được khớp "/lich-su-quet"
+const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 
 const Badge = ({ n, dot = false }: { n: number; dot?: boolean }) =>
   n <= 0 ? null : dot
