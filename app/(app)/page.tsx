@@ -47,14 +47,14 @@ export default async function DashboardPage() {
     <>
       <PageHeader title={`Xin chào, ${profile.full_name}`} subtitle={staff ? "Tình hình vận hành đội kỹ thuật" : "Công việc của bạn"} />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-3 sm:mb-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-3 sm:mb-4 stagger">
         <Kpi label="Đang mở" value={open.length} icon={ClipboardList} hint={`${open.filter((x) => x.status === "in_progress").length} đang sửa`} />
         <Kpi label="Quá hạn" value={overdue.length} icon={AlertTriangle} tone={overdue.length ? "rose" : "emerald"} hint="Quá giờ hẹn hoàn thành" />
         <Kpi label="Xong tháng này" value={doneMonth.length} icon={CheckCircle2} tone="emerald" hint={avgHours != null ? `TB ${avgHours.toFixed(1)} giờ/phiếu` : "Chưa có phiếu xong"} />
         <Kpi label="Quét hôm nay" value={todayLogs.filter((x) => x.allowed).length} icon={ScanLine} tone="sky" hint={<span className={todayLogs.some((x) => !x.allowed) ? "text-rose-700" : ""}>{todayLogs.filter((x) => !x.allowed).length} bị từ chối</span>} />
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-3 sm:gap-4">
+      <div className="grid lg:grid-cols-3 gap-3 sm:gap-4 stagger">
         <section className="card p-4 sm:p-5 lg:col-span-2 order-2 lg:order-none">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-semibold flex items-center gap-2"><Wrench className="w-4 h-4 text-[#0e7c86]" />Phiếu cần ưu tiên</h2>

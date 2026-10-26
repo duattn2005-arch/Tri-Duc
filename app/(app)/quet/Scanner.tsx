@@ -159,7 +159,7 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
       </div>
 
       {result ? (
-        <div className={`card p-5 text-center border-2 ${result.allowed ? "border-emerald-300 bg-emerald-50" : "border-rose-300 bg-rose-50"}`} role="status">
+        <div className={`animate-sheet card p-5 text-center border-2 ${result.allowed ? "border-emerald-300 bg-emerald-50" : "border-rose-300 bg-rose-50"}`} role="status">
           {result.allowed ? <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" /> : <XCircle className="w-12 h-12 mx-auto text-rose-600" />}
           <p className={`text-lg font-bold mt-2 ${result.allowed ? "text-emerald-800" : "text-rose-800"}`}>{result.allowed ? "Thành công" : "Bị từ chối"}</p>
           {result.reason && <p className="text-sm text-rose-800 mt-1">{result.reason}</p>}

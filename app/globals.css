@@ -12,9 +12,53 @@
 
 body {
   font-family: var(--font-sans);
-  background-color: #f7f9fb;
+  /* Nền có quầng màu chủ đạo rất nhẹ ở trên cho cảm giác "app" */
+  background:
+    radial-gradient(900px 360px at 85% -120px, rgba(14, 124, 134, 0.10), transparent 70%),
+    radial-gradient(700px 300px at 0% -80px, rgba(152, 240, 251, 0.18), transparent 70%),
+    #f7f9fb;
+  background-attachment: fixed;
   color: #191c1e;
   margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ===== Hiệu ứng: chỉ chạy khi người dùng không bật "Giảm chuyển động" ===== */
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-up { from { opacity: 0; transform: translateY(32px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes slide-in-left { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes shimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
+@keyframes qr-ring {
+  0% { box-shadow: 0 0 0 0 rgba(14, 124, 134, 0.45), 0 10px 24px -6px rgba(14, 124, 134, 0.6); }
+  70% { box-shadow: 0 0 0 14px rgba(14, 124, 134, 0), 0 10px 24px -6px rgba(14, 124, 134, 0.6); }
+  100% { box-shadow: 0 0 0 0 rgba(14, 124, 134, 0), 0 10px 24px -6px rgba(14, 124, 134, 0.6); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-page-in { animation: page-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .animate-fade { animation: fade-in 0.2s ease both; }
+  .animate-sheet { animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .animate-drawer { animation: slide-in-left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .animate-toast { animation: toast-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .animate-qr-ring { animation: qr-ring 2.6s ease-out infinite; }
+  /* Các phần tử con hiện lần lượt */
+  .stagger > * { animation: page-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .stagger > *:nth-child(2) { animation-delay: 40ms; }
+  .stagger > *:nth-child(3) { animation-delay: 80ms; }
+  .stagger > *:nth-child(4) { animation-delay: 120ms; }
+  .stagger > *:nth-child(5) { animation-delay: 160ms; }
+  .stagger > *:nth-child(6) { animation-delay: 200ms; }
+  .stagger > *:nth-child(7) { animation-delay: 240ms; }
+  .stagger > *:nth-child(n + 8) { animation-delay: 280ms; }
+}
+
+/* Khung chờ có vệt sáng chạy ngang */
+.skeleton {
+  background: linear-gradient(90deg, #eceef0 0%, #f6f8fa 40%, #eceef0 80%) #eceef0;
+  background-size: 800px 100%;
+  animation: shimmer 1.3s linear infinite;
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -28,9 +72,11 @@ body {
 }
 
 @layer components {
-  .card { @apply bg-white border border-[#e2e8f0] rounded-xl shadow-xs; }
-  .btn-primary { @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#0e7c86] hover:bg-[#00626a] text-white rounded-lg text-sm font-semibold shadow-xs transition disabled:opacity-50; }
-  .btn-outline { @apply inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-[#f1f5f9] text-[#505f76] border border-[#cbd5e1] rounded-lg text-sm font-semibold shadow-xs transition disabled:opacity-50; }
-  .input { @apply w-full px-3 py-2 bg-white border border-[#cbd5e1] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0e7c86]; }
+  .card { @apply bg-white border border-[#e2e8f0]/80 rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.04),0_1px_3px_rgba(16,24,40,0.06)]; }
+  /* Thẻ bấm được: nổi lên khi rê chuột, lún khi nhấn */
+  .card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-8px_rgba(14,124,134,0.25)] hover:border-[#98f0fb] active:scale-[0.99]; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-gradient-to-b from-[#139aa5] to-[#0e7c86] hover:from-[#0e7c86] hover:to-[#00626a] text-white rounded-xl text-sm font-semibold shadow-[0_4px_14px_-4px_rgba(14,124,134,0.55)] hover:shadow-[0_6px_18px_-4px_rgba(14,124,134,0.65)] transition duration-200 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100; }
+  .btn-outline { @apply inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-[#f4fdfe] hover:border-[#0e7c86]/40 hover:text-[#00626a] text-[#505f76] border border-[#cbd5e1] rounded-xl text-sm font-semibold shadow-xs transition duration-200 active:scale-[0.97] disabled:opacity-50; }
+  .input { @apply w-full px-3 py-2 bg-white border border-[#cbd5e1] rounded-xl text-sm transition duration-200 hover:border-[#94a3b8] focus:outline-none focus:border-[#0e7c86] focus:ring-4 focus:ring-[#0e7c86]/15; }
   .label { @apply block text-xs font-semibold text-[#505f76] mb-1; }
 }

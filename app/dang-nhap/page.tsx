@@ -11,8 +11,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     ? "Chưa cấu hình Supabase: thêm NEXT_PUBLIC_SUPABASE_URL và NEXT_PUBLIC_SUPABASE_ANON_KEY."
     : loi === "khoa" ? "Tài khoản đang chờ quản trị viên duyệt hoặc đã bị khóa." : undefined;
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 bg-[#f7f9fb]">
-      <div className="w-full max-w-sm">
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 ">
+      <div className="w-full max-w-sm animate-page-in">
         <div className="text-center mb-6">
           <Image src={brand.logo} alt={brand.companyName} title={brand.companyName} width={brand.logoWidth} height={brand.logoHeight} className="mx-auto h-16 w-auto" priority />
           <h1 className="mt-5 text-base font-bold text-[#0e7c86] leading-snug">{brand.companyName}</h1>
