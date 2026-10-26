@@ -37,3 +37,4 @@ admin, quản lý (manager), kỹ thuật viên (technician). Kiểm quyền 2 l
 - [x] (6) Responsive (DataTable: bảng→thẻ), PWA (app/manifest.ts, public/sw.js), README.md
 - Sidebar: chỉ logo (cao 56px, padding gọn); tên đầy đủ chỉ ở đăng nhập, footer, tooltip logo.
 - Việc người dùng cần làm: tạo Supabase, chạy schema.sql + seed.sql, điền 3 biến env (local + Vercel).
+- Biên bản sửa chữa A4: app/(print)/in/phieu/[id] (in/lưu PDF); thông tin công ty (address, phone, email, website, taxCode) trong config/brand.ts, đang để trống.
