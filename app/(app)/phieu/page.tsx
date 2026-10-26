@@ -69,8 +69,8 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         }
       />
 
-      {/* Chip trạng thái: cuộn ngang, có số đếm */}
-      <nav className="no-scrollbar flex gap-2 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-1 mb-3" aria-label="Lọc theo trạng thái">
+      {/* Chip trạng thái: xuống dòng khi hẹp (không cuộn ngang, không bị cắt), có số đếm */}
+      <nav className="flex flex-wrap gap-2 mb-3" aria-label="Lọc theo trạng thái">
         {chips.map(([k, label]) => {
           const on = (trang_thai ?? "") === k;
           const n = count(k);

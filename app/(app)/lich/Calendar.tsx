@@ -51,7 +51,7 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
         <section className="card p-3 mb-4">
           <h2 className="text-sm font-semibold mb-2">Chưa lên lịch ({unscheduled.length}) <span className="font-normal text-muted hidden md:inline">· kéo vào lịch để phân công</span></h2>
           {unscheduled.length ? (
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
               {unscheduled.map((t) => <div key={t.id} className="w-44 shrink-0"><Card t={t} /></div>)}
             </div>
           ) : <p className="text-[13px] text-muted">Tất cả phiếu đang mở đã có lịch.</p>}

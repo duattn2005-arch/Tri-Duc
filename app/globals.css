@@ -200,3 +200,7 @@ body {
 /* Nút trong menu "⋯": dàn hàng dọc, đủ rộng, chữ hiện đầy đủ */
 .menu-items > * { width: 100%; justify-content: flex-start; }
 .menu-items .sr-only-menu { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; }
+
+/* Vùng cuộn ngang không hiện thanh cuộn (vẫn vuốt được) */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
