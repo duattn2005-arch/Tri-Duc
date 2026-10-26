@@ -35,5 +35,5 @@ admin, quản lý (manager), kỹ thuật viên (technician). Kiểm quyền 2 l
 - [x] (4) QR + phân quyền + log — thiet-bi (+tem), quet (Scanner, jsQR), phan-quyen, lich-su-quet (xuất Excel)
 - [x] (5) Tổng quan + KTV + lịch (kéo thả) + thông báo
 - [x] (6) Responsive (DataTable: bảng→thẻ), PWA (app/manifest.ts, public/sw.js), README.md
-- Sidebar: logo 40px + "TRÍ ĐỨC" + "Quản lý kỹ thuật viên"; tên đầy đủ chỉ ở đăng nhập, footer, tooltip logo.
+- Sidebar: chỉ logo (cao 56px, padding gọn); tên đầy đủ chỉ ở đăng nhập, footer, tooltip logo.
 - Việc người dùng cần làm: tạo Supabase, chạy schema.sql + seed.sql, điền 3 biến env (local + Vercel).

@@ -14,11 +14,9 @@ const Badge = ({ n }: { n: number }) =>
   n > 0 ? <span className="ml-auto min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">{n > 99 ? "99+" : n}</span> : null;
 
 const SidebarBrand = () => (
-  <div className="p-5 border-b border-[#e2e8f0] text-center">
-    <div className="flex justify-center"><BrandLogo height={40} /></div>
-    <p className="mt-2 text-base font-bold text-[#0e7c86] whitespace-nowrap">{brand.shortName}</p>
-    <p className="text-[13px] text-[#64748b] whitespace-nowrap not-italic">{brand.appSubtitle}</p>
-  </div>
+  <Link href="/" className="flex justify-center px-4 py-3 border-b border-[#e2e8f0]" aria-label="Trang chủ">
+    <BrandLogo height={56} />
+  </Link>
 );
 
 export function AppShell({ children, userSlot, unread = 0 }: { children: React.ReactNode; userSlot?: React.ReactNode; unread?: number }) {
