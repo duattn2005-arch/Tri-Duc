@@ -105,4 +105,65 @@ await db.exec(`grant all on storage.objects to authenticated; grant usage on sch
 await as(KTV1, `insert into storage.objects (bucket_id, name, owner) values ('ticket-files', '30000000-0000-0000-0000-000000000001/a.jpg', $1)`, [KTV1]);
 await assert.rejects(as(KTV1, `insert into storage.objects (bucket_id, name, owner) values ('ticket-files', '30000000-0000-0000-0000-000000000003/a.jpg', $1)`, [KTV1]));
 console.log("storage ok");
+
+// Các thao tác ghi mà server action thực hiện, theo từng vai trò
+const ADMIN = "00000000-0000-0000-0000-0000000000a1", KTV2 = "00000000-0000-0000-0000-0000000000c2";
+const rowsOf = async (uid, sql, params) => (await as(uid, sql, params)).rows;
+
+// Thiết bị / khách hàng: quản lý được, KTV bị chặn (RLS lọc mất dòng hoặc báo lỗi)
+await as(QL, `insert into customers (name) values ('KH test')`);
+const dev = (await as(QL, `insert into devices (code, name) values ('TB-T1', 'Máy test') returning id, qr_token`)).rows[0];
+assert.match(dev.qr_token, /^[a-f0-9]{36}$/);
+await assert.rejects(as(KTV1, `insert into devices (code, name) values ('TB-T2', 'x')`));
+await assert.rejects(as(KTV1, `insert into customers (name) values ('x')`));
+assert.equal((await rowsOf(KTV1, `update devices set name = 'hack' where id = $1 returning id`, [dev.id])).length, 0);
+assert.equal((await rowsOf(KTV1, `delete from devices where id = $1 returning id`, [dev.id])).length, 0);
+await as(QL, `update devices set qr_token = 'abc123abc123abc123' where id = $1`, [dev.id]);
+await as(QL, `delete from devices where id = $1`, [dev.id]);
+console.log("devices/customers ok");
+
+// Phiếu: quản lý tạo (mã tự sinh, tự chuyển 'assigned'), KTV không xóa được, không thấy phiếu người khác
+const nt = (await as(QL, `insert into tickets (title, technician_id) values ('Phiếu test', $1) returning id, code, status, created_by`, [KTV2])).rows[0];
+assert.match(nt.code, /^PSC-\d{4}-\d{4}$/); assert.equal(nt.status, "assigned"); assert.equal(nt.created_by, QL);
+assert.equal((await rowsOf(KTV1, `delete from tickets where id = $1 returning id`, [nt.id])).length, 0);
+assert.equal((await rowsOf(KTV1, `update tickets set status = 'done' where id = $1 returning id`, [nt.id])).length, 0);
+await assert.rejects(as(KTV2, `update tickets set status = 'cancelled' where id = $1`, [nt.id]));
+await as(KTV2, `update tickets set status = 'in_progress', result_note = 'ok', signature_path = $2, signed_by = 'Khách', signed_at = now() where id = $1`, [nt.id, `${nt.id}/chu-ky.png`]);
+// Ảnh: chỉ thêm vào phiếu mình thấy
+await as(KTV2, `insert into ticket_photos (ticket_id, path) values ($1, $2)`, [nt.id, `${nt.id}/a.jpg`]);
+await assert.rejects(as(KTV1, `insert into ticket_photos (ticket_id, path) values ($1, 'x')`, [nt.id]));
+assert.equal((await rowsOf(KTV1, `select id from ticket_photos where ticket_id = $1`, [nt.id])).length, 0);
+await as(QL, `delete from tickets where id = $1`, [nt.id]);
+console.log("tickets/photos ok");
+
+// Phân quyền quét: quản lý cấp, KTV chỉ thấy quyền của mình, không tự cấp được
+await as(QL, `insert into scan_permissions (technician_id, scope, device_id, valid_to) values ($1, 'device', '20000000-0000-0000-0000-000000000006', now() + interval '1 day')`, [KTV3]);
+await assert.rejects(as(KTV1, `insert into scan_permissions (technician_id, scope, device_id, valid_to) values ($1, 'device', '20000000-0000-0000-0000-000000000006', now() + interval '1 day')`, [KTV1]));
+await assert.rejects(as(QL, `insert into scan_permissions (technician_id, scope, valid_to) values ($1, 'device', now() + interval '1 day')`, [KTV3]));
+assert.ok((await rowsOf(KTV3, `select technician_id from scan_permissions`)).every((x) => x.technician_id === KTV3));
+r = await scan(KTV3, "20000000-0000-0000-0000-000000000006", "check_in");
+assert.equal(r.allowed, true, JSON.stringify(r));
+// Thu hồi -> quét bị chặn ngay
+await as(QL, `update scan_permissions set valid_to = now() where technician_id = $1 and device_id = '20000000-0000-0000-0000-000000000006'`, [KTV3]);
+r = await scan(KTV3, "20000000-0000-0000-0000-000000000006", "check_out");
+assert.equal(r.allowed, false);
+console.log("permissions ok");
+
+// Hồ sơ: chỉ admin sửa được
+assert.equal((await rowsOf(QL, `update profiles set role = 'admin' where id = $1 returning id`, [QL])).length, 0);
+assert.equal((await rowsOf(KTV1, `update profiles set role = 'admin' where id = $1 returning id`, [KTV1])).length, 0);
+assert.equal((await rowsOf(ADMIN, `update profiles set phone = '0900' where id = $1 returning id`, [KTV1])).length, 1);
+// Tài khoản bị khóa mất quyền: KTV1 bị khóa thì không check-in được
+await as(ADMIN, `update profiles set active = false where id = $1`, [KTV1]);
+r = await scan(KTV1, "20000000-0000-0000-0000-000000000002", "check_out");
+assert.equal(r.allowed, false);
+await as(ADMIN, `update profiles set active = true where id = $1`, [KTV1]);
+console.log("profiles ok");
+
+// Thông báo: chỉ đọc/đánh dấu của mình
+const qlN = (await rowsOf(QL, `select id from notifications limit 1`))[0].id;
+assert.equal((await rowsOf(KTV1, `update notifications set read_at = now() where id = $1 returning id`, [qlN])).length, 0);
+assert.equal((await rowsOf(QL, `update notifications set read_at = now() where id = $1 returning id`, [qlN])).length, 1);
+await assert.rejects(as(QL, `insert into notifications (user_id, title) values ($1, 'x')`, [KTV1]));
+console.log("notifications ok");
 console.log("ALL PASSED");
