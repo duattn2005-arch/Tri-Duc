@@ -14,7 +14,7 @@
 | Quét QR | Quét bằng camera điện thoại, check-in/check-out kèm giờ + GPS. Khách hàng có đặt tọa độ (Thiết bị & Mã QR → Khách hàng → Sửa → "Lấy vị trí hiện tại") thì KTV phải đứng trong bán kính cho phép (mặc định 600 m), GPS sai số > 200 m bị yêu cầu quét lại |
 | Phân quyền quét | Cấp quyền cho KTV theo thiết bị / khách hàng / phiếu, có thời hạn; thu hồi ngay |
 | Lịch sử quét | Lọc theo ngày, KTV, thiết bị, thao tác, kết quả; xuất Excel (.xlsx) |
-| Kỹ thuật viên | Danh sách nhân sự, khối lượng việc, trạng thái hiện trường; admin tạo tài khoản, đổi vai trò, khóa tài khoản. KTV **tự đăng ký** ở `/dang-ky` → chờ admin bấm **Duyệt** (admin nhận thông báo). Nên tắt *Confirm email* trong Supabase (Authentication → Sign In / Providers → Email) vì gói miễn phí không gửi email xác nhận ra ngoài |
+| Kỹ thuật viên | Danh sách nhân sự, khối lượng việc, trạng thái hiện trường; admin tạo tài khoản, đổi vai trò, khóa tài khoản. KTV **tự đăng ký bằng số điện thoại** ở `/dang-ky` → chờ admin bấm **Duyệt** (admin nhận thông báo). Đăng nhập bằng SĐT hoặc email. Quên mật khẩu: admin đặt lại trong *Sửa tài khoản*; người dùng tự đổi bằng biểu tượng 🔑 cạnh tên |
 | Lịch làm việc | Lịch tuần theo KTV; kéo thả phiếu để phân công/đổi ngày (trên điện thoại: chạm phiếu rồi chạm ô) |
 | Thông báo | Báo khi được giao phiếu và khi có lượt quét bị từ chối |
 
