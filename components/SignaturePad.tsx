@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PenLine } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { saveSignature, type SignKind } from "@/app/(app)/phieu/actions";
 
 // kind = customer thì hỏi tên người ký; KTV/công ty lấy tên từ tài khoản đang đăng nhập
-export function SignaturePad({ ticketId, kind = "customer", signerName }: { ticketId: string; kind?: SignKind; signerName?: string }) {
+function Pad({ ticketId, kind = "customer", signerName }: { ticketId: string; kind?: SignKind; signerName?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const [dirty, setDirty] = useState(false);
@@ -81,5 +82,13 @@ export function SignaturePad({ ticketId, kind = "customer", signerName }: { tick
         <button type="button" onClick={save} disabled={busy} className="btn-primary">{busy ? "Đang lưu..." : "Lưu chữ ký"}</button>
       </div>
     </div>
+  );
+}
+
+// Thu gọn: chỉ mở khung ký khi bấm, đỡ chiếm màn hình điện thoại
+export function SignaturePad(props: { ticketId: string; kind?: SignKind; signerName?: string }) {
+  const [open, setOpen] = useState(false);
+  return open ? <Pad {...props} /> : (
+    <button type="button" onClick={() => setOpen(true)} className="btn-outline"><PenLine className="w-4 h-4" />Ký tên</button>
   );
 }

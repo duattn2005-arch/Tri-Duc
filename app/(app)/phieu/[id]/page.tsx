@@ -75,9 +75,9 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
         <div className="contents lg:block lg:col-span-2 lg:space-y-4">
           <section className="card p-4 sm:p-5 order-1">
             <div className="flex flex-wrap gap-2 mb-4"><StatusBadge s={t.status} /><PriorityBadge p={t.priority} /></div>
-            <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            <dl className="grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-3 text-sm">
               {info.map(([k, v]) => (
-                <div key={k}><dt className="text-xs text-[#64748b]">{k}</dt><dd className="font-medium mt-0.5">{v}</dd></div>
+                <div key={k} className={k === "Lịch hẹn" ? "col-span-2" : ""}><dt className="text-xs text-[#64748b]">{k}</dt><dd className="font-medium mt-0.5">{v}</dd></div>
               ))}
             </dl>
             {t.description && <p className="mt-4 pt-4 border-t border-[#f1f5f9] text-sm whitespace-pre-line">{t.description}</p>}
