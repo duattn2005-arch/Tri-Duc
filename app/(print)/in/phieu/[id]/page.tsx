@@ -90,7 +90,8 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
       <style>{`@page { size: A4; margin: 0; }
         @media print {
           body { background: #fff !important; }
-          .sheet { padding: 12mm 14mm !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+          .sheet { padding: 12mm 14mm 16mm !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+          .sheet-footer { position: fixed; left: 14mm; right: 14mm; bottom: 6mm; margin: 0 !important; }
         }`}</style>
       <div className="w-[210mm] mx-auto mb-4 flex items-center justify-between print:hidden px-1">
         <Link href={`/phieu/${t.id}`} className="btn-outline"><ArrowLeft className="w-4 h-4" />Quay lại phiếu</Link>
@@ -105,7 +106,7 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
         <header className="border-b-2 border-[#0e7c86] pb-3">
           <div className="grid grid-cols-2 gap-6 items-start">
             <div className="text-center">
-              <div className="flex justify-center"><BrandLogo height={42} /></div>
+              <div className="flex justify-center"><BrandLogo height={38} /></div>
               <p className="mt-1 text-[12.5px] font-bold uppercase text-[#283891] leading-tight">{brand.companyName}</p>
               {contact.map((c) => <p key={c} className="text-[10.5px] text-[#505f76] leading-tight">{c}</p>)}
             </div>
@@ -231,7 +232,7 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
           )}
         </Section>
 
-        <footer className="mt-6 pt-2 border-t border-[#e2e8f0] text-[10px] text-[#94a3b8] flex justify-between">
+        <footer className="sheet-footer mt-6 pt-2 border-t border-[#e2e8f0] text-[10px] text-[#94a3b8] flex justify-between">
           <span>{brand.companyName}</span>
           <span>In từ hệ thống {brand.appName} lúc {fmtDateTime(new Date().toISOString())} · {profile.full_name}</span>
         </footer>
