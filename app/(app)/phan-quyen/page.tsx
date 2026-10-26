@@ -1,4 +1,5 @@
 import { Ban, Plus, Trash2 } from "lucide-react";
+import { FilterPanel } from "@/components/FilterPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { DataTable, Pill } from "@/components/ui";
@@ -70,7 +71,7 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
         )}
       />
 
-      <form className="card p-3 mb-4 grid gap-2 sm:grid-cols-[auto_auto_auto] sm:justify-start">
+      <FilterPanel active={[hieu_luc, staff && ktv].filter(Boolean).length}>
         <select name="hieu_luc" defaultValue={hieu_luc ?? ""} className="input sm:w-44">
           <option value="">Tất cả</option>
           <option value="con_han">Còn hạn</option>
@@ -82,8 +83,7 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
             {o.technicians.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
           </select>
         )}
-        <button className="btn-outline">Lọc</button>
-      </form>
+      </FilterPanel>
 
       <DataTable
         rows={perms}
@@ -92,7 +92,7 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
           { header: "Kỹ thuật viên", cell: (p) => <span className="font-semibold">{p.technician?.full_name}</span> },
           { header: "Phạm vi", cell: (p) => <><Pill className="bg-[#ddfbff] text-[#00626a] border-[#98f0fb]">{scopeLabel[p.scope]}</Pill><p className="text-sm mt-1">{target(p)}</p></> },
           { header: "Thời hạn", cell: (p) => <span className="text-xs font-mono">{fmtDateTime(p.valid_from)} → {fmtDateTime(p.valid_to)}</span> },
-          { header: "Trạng thái", cell: (p) => <>{state(p)}{p.note && <p className="text-xs text-[#64748b] mt-1">{p.note}</p>}</> },
+          { header: "Trạng thái", mobile: "badge", cell: (p) => <>{state(p)}{p.note && <p className="text-xs text-[#64748b] mt-1">{p.note}</p>}</> },
           ...(staff ? [{
             header: "Thao tác", cell: (p: Perm) => (
               <div className="flex gap-1.5">

@@ -58,7 +58,7 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
         </section>
       )}
 
-      <div className="card overflow-x-auto">
+      <div className="card overflow-x-auto hidden md:block">
         <table className="w-full min-w-[900px] table-fixed text-sm">
           <thead className="bg-[#f8fafc] border-b border-[#e2e8f0]">
             <tr>
@@ -94,6 +94,39 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
             ))}
           </tbody>
         </table>
+      </div>
+
+      {/* Điện thoại: danh sách theo ngày, không cần kéo ngang */}
+      <div className="md:hidden space-y-3">
+        {days.map((d) => {
+          const date = new Date(`${d}T00:00:00Z`);
+          const list = tickets.filter((t) => t.scheduled_start && dayKey(t.scheduled_start) === d && techs.some((p) => p.id === t.technician_id))
+            .sort((a, b) => a.scheduled_start!.localeCompare(b.scheduled_start!));
+          return (
+            <section key={d} className={`card p-3 ${d === today ? "border-[#0e7c86] ring-1 ring-[#0e7c86]/30" : ""}`}>
+              <h3 className={`text-sm font-semibold mb-2 ${d === today ? "text-[#0e7c86]" : ""}`}>
+                {weekday[date.getUTCDay()] === "CN" ? "Chủ nhật" : `Thứ ${date.getUTCDay() + 1}`} · {d.slice(8)}/{d.slice(5, 7)}{d === today && " · Hôm nay"}
+              </h3>
+              {list.length ? (
+                <ul className="space-y-2">
+                  {list.map((t) => (
+                    <li key={t.id}>
+                      <Link href={`/phieu/${t.id}`} className="flex gap-3 rounded-lg border border-[#e2e8f0] p-2.5">
+                        <span className="font-mono text-xs text-[#0e7c86] w-11 shrink-0 pt-0.5">{fmtTime(t.scheduled_start)}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium truncate">{t.title}</span>
+                          <span className="block text-xs text-[#64748b]">{techs.find((p) => p.id === t.technician_id)?.full_name} · {statusLabel[t.status]}</span>
+                        </span>
+                        <span className={`w-2 h-2 rounded-full border mt-1.5 shrink-0 ${priorityStyle[t.priority]}`} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="text-xs text-[#94a3b8]">Không có lịch</p>}
+            </section>
+          );
+        })}
+        {canEdit && <p className="text-xs text-center text-[#64748b]">Phân công, dời lịch bằng kéo thả trên máy tính, hoặc sửa giờ trong từng phiếu.</p>}
       </div>
     </div>
   );

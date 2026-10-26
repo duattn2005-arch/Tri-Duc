@@ -29,7 +29,8 @@ export default async function DashboardPage() {
   const open = tickets.filter((x) => x.status !== "done" && x.status !== "cancelled");
   const overdue = open.filter((x) => x.scheduled_end && +new Date(x.scheduled_end) < now);
   const doneMonth = tickets.filter((x) => x.completed_at && dayKey(x.completed_at).startsWith(month));
-  const avgHours = doneMonth.length ? doneMonth.reduce((s, x) => s + (+new Date(x.completed_at!) - +new Date(x.created_at)), 0) / doneMonth.length / 36e5 : null;
+  const durations = doneMonth.map((x) => +new Date(x.completed_at!) - +new Date(x.scheduled_start ?? x.created_at)).filter((d) => d > 0);
+  const avgHours = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length / 36e5 : null;
   const todayLogs = logs.filter((x) => dayKey(x.created_at) === today);
   const todayTickets = tickets.filter((x) => x.scheduled_start && dayKey(x.scheduled_start) === today).sort((a, b) => a.scheduled_start!.localeCompare(b.scheduled_start!));
   const priorityList = [...open].sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority]).slice(0, 6);
@@ -46,15 +47,15 @@ export default async function DashboardPage() {
     <>
       <PageHeader title={`Xin chào, ${profile.full_name}`} subtitle={staff ? "Tình hình vận hành đội kỹ thuật" : "Công việc của bạn"} />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <Kpi label="Phiếu đang mở" value={open.length} icon={ClipboardList} hint={`${open.filter((x) => x.status === "in_progress").length} đang sửa`} />
-        <Kpi label="Quá hạn" value={overdue.length} icon={AlertTriangle} tone={overdue.length ? "rose" : "emerald"} hint="Quá giờ kết thúc dự kiến" />
-        <Kpi label="Hoàn thành tháng này" value={doneMonth.length} icon={CheckCircle2} tone="emerald" hint={avgHours != null ? `TB ${avgHours.toFixed(1)} giờ/phiếu` : "Chưa có phiếu hoàn thành"} />
-        <Kpi label="Lượt quét hôm nay" value={todayLogs.filter((x) => x.allowed).length} icon={ScanLine} tone="sky" hint={<span className={todayLogs.some((x) => !x.allowed) ? "text-rose-700" : ""}>{todayLogs.filter((x) => !x.allowed).length} lượt bị từ chối</span>} />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-3 sm:mb-4">
+        <Kpi label="Đang mở" value={open.length} icon={ClipboardList} hint={`${open.filter((x) => x.status === "in_progress").length} đang sửa`} />
+        <Kpi label="Quá hạn" value={overdue.length} icon={AlertTriangle} tone={overdue.length ? "rose" : "emerald"} hint="Quá giờ hẹn hoàn thành" />
+        <Kpi label="Xong tháng này" value={doneMonth.length} icon={CheckCircle2} tone="emerald" hint={avgHours != null ? `TB ${avgHours.toFixed(1)} giờ/phiếu` : "Chưa có phiếu xong"} />
+        <Kpi label="Quét hôm nay" value={todayLogs.filter((x) => x.allowed).length} icon={ScanLine} tone="sky" hint={<span className={todayLogs.some((x) => !x.allowed) ? "text-rose-700" : ""}>{todayLogs.filter((x) => !x.allowed).length} bị từ chối</span>} />
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-4">
-        <section className="card p-5 lg:col-span-2">
+      <div className="grid lg:grid-cols-3 gap-3 sm:gap-4">
+        <section className="card p-4 sm:p-5 lg:col-span-2 order-2 lg:order-none">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-semibold flex items-center gap-2"><Wrench className="w-4 h-4 text-[#0e7c86]" />Phiếu cần ưu tiên</h2>
             <Link href="/phieu" className="text-xs text-[#0e7c86] hover:underline">Xem tất cả</Link>
@@ -76,7 +77,7 @@ export default async function DashboardPage() {
           ) : <p className="text-sm text-[#64748b]">Không có phiếu đang mở.</p>}
         </section>
 
-        <section className="card p-5">
+        <section className="card p-4 sm:p-5 order-1 lg:order-none">
           <h2 className="font-semibold flex items-center gap-2 mb-3"><Clock className="w-4 h-4 text-[#0e7c86]" />Lịch hôm nay</h2>
           {todayTickets.length ? (
             <ul className="space-y-2.5">
@@ -92,7 +93,7 @@ export default async function DashboardPage() {
           ) : <p className="text-sm text-[#64748b]">Không có lịch hôm nay.</p>}
         </section>
 
-        <section className="card p-5">
+        <section className="card p-4 sm:p-5 order-3 lg:order-none">
           <h2 className="font-semibold mb-3">Phân bố trạng thái phiếu</h2>
           <ul className="space-y-2">
             {byStatus.map(({ s, n }) => (
@@ -104,7 +105,7 @@ export default async function DashboardPage() {
           </ul>
         </section>
 
-        <section className="card p-5">
+        <section className="card p-4 sm:p-5 order-3 lg:order-none">
           <h2 className="font-semibold flex items-center gap-2 mb-3"><Timer className="w-4 h-4 text-[#0e7c86]" />{staff ? "KTV đang tại hiện trường" : "Trạng thái của bạn"}</h2>
           {onSite.length ? (
             <ul className="space-y-2.5">
@@ -118,7 +119,7 @@ export default async function DashboardPage() {
           ) : <p className="text-sm text-[#64748b]">Không có ai đang check-in.</p>}
         </section>
 
-        <section className="card p-5">
+        <section className="card p-4 sm:p-5 order-3 lg:order-none">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-semibold">Lượt quét gần đây</h2>
             <Link href="/lich-su-quet" className="text-xs text-[#0e7c86] hover:underline">Xem tất cả</Link>

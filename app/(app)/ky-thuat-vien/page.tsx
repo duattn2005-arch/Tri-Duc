@@ -1,4 +1,5 @@
 import { Pencil, UserCheck, UserPlus } from "lucide-react";
+import { FilterPanel } from "@/components/FilterPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { DataTable, Pill } from "@/components/ui";
@@ -70,15 +71,14 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
         )}
       />
 
-      <form className="card p-3 mb-4 flex gap-2">
+      <FilterPanel active={vai_tro ? 1 : 0}>
         <select name="vai_tro" defaultValue={vai_tro ?? ""} className="input sm:w-48">
           <option value="">Tất cả vai trò</option>
           {Object.entries(roleLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           <option value="cho_duyet">Chờ duyệt / đã khóa</option>
           <option value="cap_lai_mk">Yêu cầu cấp lại mật khẩu</option>
         </select>
-        <button className="btn-outline">Lọc</button>
-      </form>
+      </FilterPanel>
 
       <DataTable
         rows={rows}

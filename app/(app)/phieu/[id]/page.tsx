@@ -70,9 +70,10 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
         )}
       />
 
-      <div className="grid lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 space-y-4">
-          <section className="card p-5">
+      {/* Điện thoại: 1 cột theo thứ tự order (trạng thái lên ngay sau thông tin); máy tính: 2 cột */}
+      <div className="flex flex-col gap-3 sm:gap-4 lg:grid lg:grid-cols-3 lg:items-start">
+        <div className="contents lg:block lg:col-span-2 lg:space-y-4">
+          <section className="card p-4 sm:p-5 order-1">
             <div className="flex flex-wrap gap-2 mb-4"><StatusBadge s={t.status} /><PriorityBadge p={t.priority} /></div>
             <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
               {info.map(([k, v]) => (
@@ -82,7 +83,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
             {t.description && <p className="mt-4 pt-4 border-t border-[#f1f5f9] text-sm whitespace-pre-line">{t.description}</p>}
           </section>
 
-          <section className="card p-5">
+          <section className="card p-4 sm:p-5 order-3">
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-semibold">Ảnh hiện trường ({photos?.length ?? 0})</h2>
               <PhotoUpload ticketId={t.id} />
@@ -106,7 +107,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
             ) : <p className="text-sm text-[#64748b]">Chưa có ảnh.</p>}
           </section>
 
-          <section className="card p-5">
+          <section className="card p-4 sm:p-5 order-4">
             <h2 className="font-semibold mb-1">Chữ ký điện tử</h2>
             <p className="text-xs text-[#64748b] mb-4">Chữ ký được in vào biên bản sửa chữa kèm tên và thời điểm ký.</p>
             <div className="space-y-5 divide-y divide-[#f1f5f9]">
@@ -134,8 +135,8 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
           </section>
         </div>
 
-        <div className="space-y-4">
-          <section className="card p-5">
+        <div className="contents lg:block lg:space-y-4">
+          <section className="card p-4 sm:p-5 order-2">
             <h2 className="font-semibold mb-3">Cập nhật trạng thái</h2>
             <ActionForm action={changeStatus.bind(null, t.id)} submit="Cập nhật">
               <Field label="Trạng thái">
@@ -147,7 +148,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
             </ActionForm>
           </section>
 
-          <section className="card p-5">
+          <section className="card p-4 sm:p-5 order-5">
             <h2 className="font-semibold mb-3">Lượt quét QR</h2>
             {logs?.length ? (
               <ul className="space-y-2.5 text-sm">

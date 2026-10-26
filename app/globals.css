@@ -22,6 +22,11 @@ body {
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
+/* Các ô lọc trong FilterPanel nằm cùng hàng trên máy tính */
+@media (min-width: 768px) {
+  .filter-items > * { width: auto; flex: 0 1 12rem; }
+}
+
 @layer components {
   .card { @apply bg-white border border-[#e2e8f0] rounded-xl shadow-xs; }
   .btn-primary { @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#0e7c86] hover:bg-[#00626a] text-white rounded-lg text-sm font-semibold shadow-xs transition disabled:opacity-50; }

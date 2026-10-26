@@ -1,4 +1,5 @@
 import { MapPin } from "lucide-react";
+import { FilterPanel } from "@/components/FilterPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { DataTable, Pill } from "@/components/ui";
 import { getProfile, isStaff } from "@/lib/auth";
@@ -55,31 +56,30 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
         }
       />
 
-      <form className="card p-3 mb-4 grid gap-2 grid-cols-2 lg:grid-cols-[auto_auto_1fr_1fr_auto_auto_auto]">
+      <FilterPanel active={[f.tu, f.den, staff && f.ktv, f.thiet_bi, f.hanh_dong, f.ket_qua].filter(Boolean).length}>
         <label className="text-xs text-[#505f76]">Từ ngày<input type="date" name="tu" defaultValue={f.tu} className="input mt-0.5" /></label>
         <label className="text-xs text-[#505f76]">Đến ngày<input type="date" name="den" defaultValue={f.den} className="input mt-0.5" /></label>
         {staff && (
-          <select name="ktv" defaultValue={f.ktv ?? ""} className="input self-end" aria-label="Kỹ thuật viên">
+          <select name="ktv" defaultValue={f.ktv ?? ""} className="input" aria-label="Kỹ thuật viên">
             <option value="">Tất cả KTV</option>
             {o.technicians.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
           </select>
         )}
-        <select name="thiet_bi" defaultValue={f.thiet_bi ?? ""} className="input self-end" aria-label="Thiết bị">
+        <select name="thiet_bi" defaultValue={f.thiet_bi ?? ""} className="input" aria-label="Thiết bị">
           <option value="">Tất cả thiết bị</option>
           {o.devices.map((d) => <option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}
         </select>
-        <select name="hanh_dong" defaultValue={f.hanh_dong ?? ""} className="input self-end" aria-label="Thao tác">
+        <select name="hanh_dong" defaultValue={f.hanh_dong ?? ""} className="input" aria-label="Thao tác">
           <option value="">Mọi thao tác</option>
           <option value="check_in">Check-in</option>
           <option value="check_out">Check-out</option>
         </select>
-        <select name="ket_qua" defaultValue={f.ket_qua ?? ""} className="input self-end" aria-label="Kết quả">
+        <select name="ket_qua" defaultValue={f.ket_qua ?? ""} className="input" aria-label="Kết quả">
           <option value="">Mọi kết quả</option>
           <option value="cho_phep">Cho phép</option>
           <option value="tu_choi">Từ chối</option>
         </select>
-        <button className="btn-outline self-end">Lọc</button>
-      </form>
+      </FilterPanel>
 
       <DataTable
         rows={logs}
@@ -88,9 +88,9 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
           { header: "Thời gian", cell: (l) => <span className="font-mono text-xs">{fmtDateTime(l.created_at)}</span> },
           { header: "Kỹ thuật viên", cell: (l) => l.technician?.full_name ?? "—" },
           { header: "Thiết bị", cell: (l) => <>{l.devices ? `${l.devices.code} · ${l.devices.name}` : "Mã không hợp lệ"}{l.tickets && <p className="text-xs text-[#64748b]">{l.tickets.code}</p>}</> },
-          { header: "Thao tác", cell: (l) => actionLabel[l.action] },
+          { header: "Loại", mobile: "badge", cell: (l) => <span className="text-xs font-semibold text-[#505f76]">{actionLabel[l.action]}</span> },
           {
-            header: "Kết quả", cell: (l) => (
+            header: "Kết quả", mobile: "badge", cell: (l) => (
               <>
                 <Pill className={l.allowed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"}>{l.allowed ? "Cho phép" : "Từ chối"}</Pill>
                 {l.reason && <p className="text-xs text-rose-700 mt-1">{l.reason}</p>}
