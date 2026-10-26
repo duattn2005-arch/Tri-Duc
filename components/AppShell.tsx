@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react";
 import { navItems, bottomNav } from "@/config/nav";
 import { brand } from "@/config/brand";
 import { BrandLogo } from "./BrandLogo";
+import { InstallApp } from "./InstallApp";
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
@@ -48,6 +49,7 @@ export function AppShell({ children, userSlot, unread = 0 }: { children: React.R
       <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white border-r border-[#e2e8f0] h-screen sticky top-0 print:hidden">
         <SidebarBrand />
         {nav}
+        <div className="px-3 pb-2"><InstallApp /></div>
         {userSlot && <div className="border-t border-[#f1f5f9] p-3">{userSlot}</div>}
       </aside>
 
@@ -71,7 +73,8 @@ export function AppShell({ children, userSlot, unread = 0 }: { children: React.R
               </button>
             </div>
             {nav}
-            {userSlot && <div className="border-t border-[#f1f5f9] p-3">{userSlot}</div>}
+            <div className="px-3 pb-2"><InstallApp /></div>
+        {userSlot && <div className="border-t border-[#f1f5f9] p-3">{userSlot}</div>}
           </aside>
         </div>
       )}

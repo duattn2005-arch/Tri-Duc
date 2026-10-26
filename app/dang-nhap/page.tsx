@@ -3,6 +3,7 @@ import Link from "next/link";
 import { brand } from "@/config/brand";
 import { supabaseConfigured } from "@/lib/supabase/server";
 import { LoginForm } from "./LoginForm";
+import { InstallApp } from "@/components/InstallApp";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; loi?: string; da_xac_nhan?: string }> }) {
   const { next, loi, da_xac_nhan } = await searchParams;
@@ -21,6 +22,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-3">Đã xác nhận email. Bạn đăng nhập được sau khi quản trị viên duyệt tài khoản.</p>
         )}
         <LoginForm next={next ?? "/"} notice={notice} />
+        <InstallApp className="mt-3" />
         <p className="mt-4 text-sm text-center">
           <Link href="/quen-mat-khau" className="text-[#0e7c86] font-semibold hover:underline">Quên mật khẩu?</Link>
         </p>
