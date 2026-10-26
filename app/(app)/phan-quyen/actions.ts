@@ -32,7 +32,10 @@ export async function revokePermission(id: string) {
   return run(async () => {
     await requireRole("admin", "manager");
     const supabase = await createClient();
-    must(await supabase.from("scan_permissions").update({ valid_to: new Date().toISOString() }).eq("id", id).gt("valid_to", new Date().toISOString()));
+    const now = new Date();
+    // Quyền chưa tới hiệu lực: kéo valid_from về trước, tránh vi phạm check (valid_to > valid_from)
+    must(await supabase.from("scan_permissions").update({ valid_from: new Date(+now - 1000).toISOString(), valid_to: now.toISOString() }).eq("id", id).gt("valid_from", now.toISOString()));
+    must(await supabase.from("scan_permissions").update({ valid_to: now.toISOString() }).eq("id", id).gt("valid_to", now.toISOString()));
     revalidatePath("/phan-quyen");
   });
 }

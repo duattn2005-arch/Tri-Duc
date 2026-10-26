@@ -9,7 +9,7 @@ export function TempPasswordButton({ id, name, highlight }: { id: string; name: 
   const [pending, start] = useTransition();
   if (pw)
     return (
-      <div className="text-xs rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1.5">
+      <div className="text-[13px] break-words rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1.5">
         Mật khẩu tạm của {name}: <b className="font-mono text-sm select-all">{pw}</b>
         <p className="text-muted">Báo cho người dùng, đăng nhập xong nên đổi mật khẩu.</p>
       </div>
@@ -29,7 +29,7 @@ export function TempPasswordButton({ id, name, highlight }: { id: string; name: 
         });
       }}
     >
-      <KeyRound className="w-4 h-4" />{highlight ? "Cấp MK tạm" : <span className="lg:sr-only">Cấp mật khẩu tạm</span>}
+      <KeyRound className="w-4 h-4" />{highlight ? "Cấp mật khẩu tạm" : <span className="lg:sr-only">Cấp mật khẩu tạm</span>}
     </button>
   );
 }

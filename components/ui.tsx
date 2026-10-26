@@ -8,7 +8,7 @@ import { priorityLabel, priorityStyle, statusLabel, statusStyle, type Priority, 
 
 // Badge thống nhất toàn app: chấm màu + chữ
 export const Pill = ({ className, children }: { className: string; children: React.ReactNode }) => (
-  <span className={`inline-flex items-center gap-1 h-6 px-2 rounded-full border text-[11px] font-semibold whitespace-nowrap before:w-1.5 before:h-1.5 before:rounded-full before:bg-current before:opacity-80 ${className}`}>{children}</span>
+  <span className={`inline-flex items-center gap-1 min-h-6 px-2 py-0.5 rounded-full border text-xs leading-tight font-semibold before:w-1.5 before:h-1.5 before:rounded-full before:bg-current before:opacity-80 ${className}`}>{children}</span>
 );
 export const StatusBadge = ({ s }: { s: TicketStatus }) => <Pill className={statusStyle[s]}>{statusLabel[s]}</Pill>;
 export const PriorityBadge = ({ p }: { p: Priority }) => <Pill className={priorityStyle[p]}>{priorityLabel[p]}</Pill>;
@@ -28,7 +28,7 @@ export function Kpi({ label, value, hint, icon: Icon, tone = "teal", href }: { l
       </div>
       <p className={`text-[28px] font-bold mt-2 leading-none tabular-nums ${tone === "red" && value ? "text-danger" : ""}`}>{typeof value === "number" ? <CountUp value={value} /> : value}</p>
       <p className="text-[13px] font-medium text-fg mt-1.5 leading-tight">{label}</p>
-      {hint && <p className="text-[11px] text-muted mt-0.5 truncate">{hint}</p>}
+      {hint && <p className="text-xs text-muted mt-0.5">{hint}</p>}
     </>
   );
   return href
@@ -61,7 +61,7 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
           <thead className="bg-soft border-b border-line">
             <tr>
               {columns.map((c) => (
-                <th key={c.header} className={`px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-muted ${c.className ?? ""}`}>{c.header}</th>
+                <th key={c.header} className={`px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted ${c.className ?? ""}`}>{c.header}</th>
               ))}
             </tr>
           </thead>
@@ -93,7 +93,7 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
                     return (
                       <div key={c.header} className="flex items-start gap-2 min-w-0">
                         {Icon && <Icon className="w-4 h-4 mt-0.5 shrink-0 text-subtle" aria-label={c.header} />}
-                        <div className="min-w-0 flex-1 truncate">{c.cell(r)}</div>
+                        <div className="min-w-0 flex-1">{c.cell(r)}</div>
                       </div>
                     );
                   })}

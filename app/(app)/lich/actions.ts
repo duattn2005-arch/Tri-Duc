@@ -12,7 +12,7 @@ export async function moveTicket(id: string, technicianId: string, day: string) 
     await requireRole("admin", "manager");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("Ngày không hợp lệ");
     const supabase = await createClient();
-    const t = must(await supabase.from("tickets").select("scheduled_start, scheduled_end, status").eq("id", id).single());
+    const t = must(await supabase.from("tickets").select("scheduled_start, scheduled_end, status").eq("id", id).maybeSingle());
     if (!t) throw new Error("Không tìm thấy phiếu");
     if (t.status === "done" || t.status === "cancelled") throw new Error("Phiếu đã đóng, không thể dời lịch");
     const time = t.scheduled_start ? toLocalInput(t.scheduled_start).slice(11) : "08:00";

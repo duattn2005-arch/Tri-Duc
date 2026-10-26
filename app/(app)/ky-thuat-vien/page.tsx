@@ -49,7 +49,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
       open: mine.filter((t) => t.status !== "done" && t.status !== "cancelled").length,
       doneMonth: mine.filter((t) => t.completed_at && dayKey(t.completed_at).startsWith(month)).length,
       scansMonth: myLogs.filter((l) => l.allowed).length,
-      onSite: last?.action === "check_in" ? `${(last.devices as unknown as { name: string } | null)?.name ?? ""} · ${fmtDateTime(last.created_at)}` : null,
+      onSite: last?.action === "check_in" ? `${(last.devices as unknown as { name: string } | null)?.name ?? "thiết bị"} · ${fmtDateTime(last.created_at)}` : null,
     };
   });
 
@@ -63,7 +63,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
             <ActionForm action={createUser} submit="Tạo tài khoản">
               <Field label="Họ tên *"><input name="full_name" required className="input" /></Field>
               <div className="grid sm:grid-cols-2 gap-3">
-                <Field label="Email (không bắt buộc)"><input name="email" type="email" className="input" placeholder="Bỏ trống: đăng nhập bằng SĐT" /></Field>
+                <Field label="Email (không bắt buộc)"><input name="email" type="email" className="input" placeholder="Bỏ trống nếu đăng nhập bằng số điện thoại" /></Field>
                 <Field label="Mật khẩu *"><input name="password" type="text" required minLength={8} className="input" /></Field>
                 <Field label="Số điện thoại *"><input name="phone" required type="tel" className="input" placeholder="0903123456" /></Field>
                 <Field label="Vai trò"><RoleSelect /></Field>
@@ -81,7 +81,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
             <select name="vai_tro" defaultValue={vai_tro ?? ""} className="input">
               <option value="">Tất cả</option>
               {Object.entries(roleLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              <option value="cho_duyet">Chờ duyệt / đã khóa</option>
+              <option value="cho_duyet">Chờ duyệt / Đã khóa</option>
               <option value="cap_lai_mk">Yêu cầu cấp lại mật khẩu</option>
             </select>
           </label>
@@ -94,10 +94,10 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
           {
             header: "Nhân sự", cell: (p) => (
               <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-full bg-primary-soft text-primary-strong flex items-center justify-center text-sm font-bold shrink-0">{p.full_name.split(" ").pop()?.[0]}</span>
-                <div>
-                  <p className="font-semibold">{p.full_name}</p>
-                  <p className="text-xs text-muted font-normal">{roleLabel[p.role]}</p>
+                <span className="w-9 h-9 rounded-full bg-primary-soft text-primary-strong flex items-center justify-center text-sm font-bold shrink-0">{p.full_name.trim().split(" ").pop()?.[0]?.toUpperCase() || "?"}</span>
+                <div className="min-w-0">
+                  <p className="font-semibold break-words">{p.full_name || "—"}</p>
+                  <p className="text-[13px] text-muted font-normal">{roleLabel[p.role]}</p>
                 </div>
               </div>
             ),
@@ -105,13 +105,13 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
           {
             header: "Tình trạng", mobile: "badge", cell: (p) => (
               <>
-                {!p.active && <Pill className="bg-amber-50 text-amber-800 border-amber-200">Chờ duyệt / đã khóa</Pill>}
+                {!p.active && <Pill className="bg-amber-50 text-amber-800 border-amber-200">Chờ duyệt / Đã khóa</Pill>}
                 {p.reset_requested_at && <Pill className="bg-danger-soft text-danger border-danger/30">Quên mật khẩu · {fmtDateTime(p.reset_requested_at)}</Pill>}
                 {p.active && !p.reset_requested_at && <Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Hoạt động</Pill>}
               </>
             ),
           },
-          { header: "Liên hệ", icon: Phone, cell: (p) => <>{p.phone ?? "—"}<span className="text-subtle"> · {isPhoneEmail(p.email) ? "đăng nhập bằng SĐT" : p.email}</span></> },
+          { header: "Liên hệ", icon: Phone, cell: (p) => <>{p.phone ?? "—"}<span className="text-subtle"> · {isPhoneEmail(p.email) ? "đăng nhập bằng SĐT" : p.email || "—"}</span></> },
           ...(staff ? [
             { header: "Công việc", icon: BarChart3, cell: (p: Row) => <>{p.open} đang mở · {p.doneMonth} xong tháng này · {p.scansMonth} lượt quét</> },
             {
@@ -125,15 +125,15 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
               <>
               <TempPasswordButton id={p.id} name={p.full_name} highlight={!!p.reset_requested_at} />
               {!p.active && (
-                <ActionButton action={approveUser.bind(null, p.id)} confirm={`Duyệt tài khoản ${p.full_name} (${p.phone ?? p.email})?`} className="btn-primary px-2.5">
-                  <UserCheck className="w-4 h-4" />Duyệt
+                <ActionButton action={approveUser.bind(null, p.id)} confirm={`Duyệt / mở khóa tài khoản ${p.full_name}${p.phone ? ` (${p.phone})` : ""}?`} className="btn-primary px-2.5">
+                  <UserCheck className="w-4 h-4" />Duyệt / Mở khóa
                 </ActionButton>
               )}
               <Modal title={`Sửa · ${p.full_name}`} triggerClassName="btn-outline px-2.5" label="Sửa" trigger={<><Pencil className="w-4 h-4" /><span className="lg:sr-only">Sửa tài khoản</span></>}>
                 <ActionForm action={updateUser.bind(null, p.id)}>
-                  <Field label="Họ tên"><input name="full_name" defaultValue={p.full_name} className="input" /></Field>
+                  <Field label="Họ tên"><input name="full_name" required defaultValue={p.full_name} className="input" /></Field>
                   <div className="grid sm:grid-cols-2 gap-3">
-                    <Field label="Điện thoại"><input name="phone" defaultValue={p.phone ?? ""} className="input" /></Field>
+                    <Field label="Điện thoại"><input name="phone" type="tel" defaultValue={p.phone ?? ""} className="input" placeholder="0903123456" /></Field>
                     <Field label="Vai trò"><RoleSelect value={p.role} /></Field>
                   </div>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} className="accent-primary" />Đang hoạt động (bỏ chọn để khóa tài khoản)</label>

@@ -60,7 +60,7 @@ export function FilterSheet({ active = 0, children }: { active?: number; childre
     <>
       <button type="button" onClick={() => setOpen(true)} className={`btn-outline relative shrink-0 px-3 ${active ? "border-primary text-primary" : ""}`} aria-label="Bộ lọc">
         <SlidersHorizontal className="w-4.5 h-4.5" /><span className="hidden sm:inline">Lọc</span>
-        {active > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-primary text-white text-[11px] font-bold flex items-center justify-center">{active}</span>}
+        {active > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center">{active}</span>}
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Bộ lọc">
         <form

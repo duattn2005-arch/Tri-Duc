@@ -100,24 +100,24 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
 
       <DataTable
         rows={logs}
-        empty="Không có lượt quét nào"
+        empty={[f.tu, f.den, f.ktv, f.thiet_bi, f.hanh_dong, f.ket_qua].some(Boolean) ? "Không có lượt quét nào khớp bộ lọc. Bấm Lọc → Xóa lọc để xem tất cả." : "Chưa có lượt quét nào. Lượt check-in/check-out bằng mã QR sẽ hiện ở đây."}
         columns={[
           { header: "Kỹ thuật viên", cell: (l) => <span className="font-semibold">{l.technician?.full_name ?? "—"}</span> },
           { header: "Loại", mobile: "badge", cell: (l) => <Pill className={l.action === "check_in" ? "bg-primary-soft text-primary-strong border-primary-line" : "bg-sky-50 text-sky-700 border-sky-200"}>{actionLabel[l.action]}</Pill> },
-          { header: "Thời gian", icon: Clock, cell: (l) => <span className="font-mono text-xs">{fmtDateTime(l.created_at)}</span> },
-          { header: "Thiết bị", icon: Cpu, cell: (l) => <>{l.devices ? `${l.devices.code} · ${l.devices.name}` : <span className="text-danger">Mã không hợp lệ</span>}{l.tickets && <span className="text-subtle"> · {l.tickets.code}</span>}</> },
+          { header: "Thời gian", icon: Clock, cell: (l) => <span className="font-mono text-[13px]">{fmtDateTime(l.created_at)}</span> },
+          { header: "Thiết bị", icon: Cpu, cell: (l) => <span className="wrap-break-word">{l.devices ? `${l.devices.code} · ${l.devices.name}` : <span className="text-danger">Không xác định thiết bị (mã QR sai hoặc thiết bị đã xóa)</span>}{l.tickets && <span className="text-subtle"> · Phiếu {l.tickets.code}</span>}</span> },
           {
             header: "Kết quả", mobile: "badge", cell: (l) => (
               <>
                 <Pill className={l.allowed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-danger-soft text-danger border-danger/30"}>{l.allowed ? "Cho phép" : "Từ chối"}</Pill>
-                {l.reason && <p className="text-xs text-danger mt-1 basis-full">{l.reason}</p>}
+                {l.reason && <p className="text-[13px] text-danger mt-1 basis-full wrap-break-word">{l.reason}</p>}
               </>
             ),
           },
           {
             header: "GPS", icon: MapPin, cell: (l) => gps(l)
-              ? <a href={`https://www.google.com/maps?q=${l.lat},${l.lng}`} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">{gps(l)}</a>
-              : <span className="text-xs text-subtle">Không có</span>,
+              ? <a href={`https://www.google.com/maps?q=${l.lat},${l.lng}`} target="_blank" rel="noreferrer" className="text-[13px] text-primary hover:underline">{gps(l)}</a>
+              : <span className="text-[13px] text-subtle">Không có GPS</span>,
           },
         ]}
       />

@@ -77,11 +77,11 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           const red = k === "qua_han" && n > 0;
           return (
             <Link key={k} href={href({ trang_thai: k })} scroll={false}
-              className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-medium border transition active:scale-95 ${
+              className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[15px] lg:text-sm font-medium border transition active:scale-95 ${
                 on ? (red ? "bg-danger border-danger text-white" : "bg-primary border-primary text-white") : red ? "bg-surface border-danger/40 text-danger" : "bg-surface border-line text-muted"
               }`}>
               {label}
-              <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center ${on ? "bg-white/25" : red ? "bg-danger-soft" : "bg-soft"}`}>{n}</span>
+              <span className={`min-w-5 h-5 px-1.5 rounded-full text-[13px] font-bold flex items-center justify-center ${on ? "bg-white/25" : red ? "bg-danger-soft" : "bg-soft"}`}>{n}</span>
             </Link>
           );
         })}
@@ -95,7 +95,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
             {staff && (
               <label className="block"><span className="label">Kỹ thuật viên</span>
                 <select name="ktv" defaultValue={ktv ?? ""} className="input">
-                  <option value="">Tất cả KTV</option>
+                  <option value="">Tất cả kỹ thuật viên</option>
                   {o.technicians.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
                 </select>
               </label>
@@ -115,17 +115,19 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         <DataTable
           rows={tickets}
           href={(t) => `/phieu/${t.id}`}
-          empty="Không có phiếu nào"
+          empty={q || trang_thai || ktv || uu_tien
+            ? "Không có phiếu nào khớp bộ lọc. Thử đổi từ khóa hoặc bỏ bớt điều kiện lọc."
+            : staff ? "Chưa có phiếu nào. Bấm “Tạo phiếu” để bắt đầu." : "Chưa có phiếu nào được giao cho bạn."}
           columns={[
-            { header: "Phiếu", cell: (t) => (<div><span className="font-mono text-[11px] text-primary">{t.code}</span><p className="font-semibold">{t.title}</p></div>) },
+            { header: "Phiếu", cell: (t) => (<div className="min-w-0"><span className="font-mono text-[13px] text-primary">{t.code}</span><p className="font-semibold break-words">{t.title}</p></div>) },
             { header: "Trạng thái", mobile: "badge", cell: (t) => <StatusBadge s={t.status} /> },
             { header: "Ưu tiên", mobile: "badge", cell: (t) => <PriorityBadge p={t.priority} /> },
-            { header: "Thiết bị", icon: Cpu, cell: (t) => <>{t.devices?.name ?? "—"}<span className="text-subtle">{t.customers?.name && ` · ${t.customers.name}`}</span></> },
-            { header: "KTV", icon: UserRound, cell: (t) => t.technician?.full_name ?? <span className="text-subtle">Chưa phân công</span> },
+            { header: "Thiết bị", icon: Cpu, cell: (t) => <span className="break-words">{t.devices?.name ?? "—"}<span className="text-subtle">{t.customers?.name && ` · ${t.customers.name}`}</span></span> },
+            { header: "Kỹ thuật viên", icon: UserRound, cell: (t) => t.technician?.full_name ?? <span className="text-subtle">Chưa phân công</span> },
             {
               header: "Lịch hẹn", icon: CalendarClock, cell: (t) => {
                 const late = isOpen(t.status) && t.scheduled_end && +new Date(t.scheduled_end) < Date.now();
-                return <span className={`font-mono text-xs ${late ? "text-danger font-semibold" : ""}`}>{fmtDateTime(t.scheduled_start)}{late && " · Quá hạn"}</span>;
+                return <span className={`font-mono text-[13px] ${late ? "text-danger font-semibold" : ""}`}>{t.scheduled_start ? fmtDateTime(t.scheduled_start) : "Chưa hẹn lịch"}{late && " · Quá hạn"}</span>;
               },
             },
           ]}

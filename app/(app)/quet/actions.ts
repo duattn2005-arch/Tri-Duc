@@ -24,7 +24,7 @@ export async function scan(token: string, action: "check_in" | "check_out", lat:
   const { data, error } = await supabase.rpc("perform_scan", {
     p_token: token.slice(0, 128), p_action: action, p_lat: lat, p_lng: lng, p_accuracy: accuracy,
   });
-  if (error) return { allowed: false, reason: error.message, device: null, device_code: null, at: new Date().toISOString() };
+  if (error) return { allowed: false, reason: error.code === "P0001" ? error.message : "Không ghi nhận được lượt quét, thử lại sau ít phút.", device: null, device_code: null, at: new Date().toISOString() };
   revalidatePath("/lich-su-quet");
   revalidatePath("/");
   return { ...(data as Omit<ScanResult, "at">), at: new Date().toISOString() };

@@ -20,7 +20,7 @@ const isActive = (path: string, href: string) => (href === "/" ? path === "/" : 
 const Badge = ({ n, dot = false }: { n: number; dot?: boolean }) =>
   n <= 0 ? null : dot
     ? <span className="absolute top-1 right-1/2 translate-x-4 w-2.5 h-2.5 rounded-full bg-danger ring-2 ring-surface" />
-    : <span className="ml-auto min-w-5 h-5 px-1 rounded-full bg-danger text-white text-[10px] font-bold flex items-center justify-center">{n > 99 ? "99+" : n}</span>;
+    : <span className="ml-auto min-w-5 h-5 px-1 rounded-full bg-danger text-white text-xs font-bold flex items-center justify-center">{n > 99 ? "99+" : n}</span>;
 
 type User = { id: string; name: string; role: string };
 
@@ -38,7 +38,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
   return (
     <div className="min-h-dvh md:flex">
       {/* Rail (tablet) / sidebar (máy tính) */}
-      <aside className="hidden md:flex md:flex-col md:w-[84px] lg:w-64 shrink-0 bg-surface border-r border-line h-dvh sticky top-0 print:hidden">
+      <aside className="hidden md:flex md:flex-col md:w-[84px] lg:w-64 shrink-0 glass border-r border-line h-dvh sticky top-0 print:hidden">
         <Link href="/" className="flex justify-center items-center h-16 lg:h-20 border-b border-line px-3" aria-label="Trang chủ" title={brand.companyName}>
           <Image src="/icon-192.png" alt={brand.shortName} width={36} height={36} className="lg:hidden rounded-lg" />
           <span className="hidden lg:block"><BrandLogo height={52} /></span>
@@ -51,7 +51,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
                 key={href}
                 href={href}
                 title={label}
-                className={`relative flex flex-col lg:flex-row items-center gap-1 lg:gap-3 px-1 lg:px-3 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium transition active:scale-95 ${on ? "text-primary-strong font-semibold" : "text-muted hover:bg-soft hover:text-fg"}`}
+                className={`relative flex flex-col lg:flex-row items-center gap-1 lg:gap-3 px-1 lg:px-3 py-2 lg:py-2.5 rounded-xl text-xs lg:text-sm font-medium transition active:scale-95 ${on ? "text-primary-strong font-semibold" : "text-muted hover:bg-soft hover:text-fg"}`}
               >
                 {on && <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-primary-soft" />}
                 <Icon className={`relative w-5 h-5 ${on ? "text-primary" : ""}`} />
@@ -67,8 +67,8 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
         <button type="button" onClick={() => setMenu(true)} className="flex items-center justify-center lg:justify-start gap-2.5 border-t border-line p-3 hover:bg-soft transition text-left" aria-label="Tài khoản">
           <Avatar name={user.name} />
           <span className="hidden lg:block min-w-0">
-            <span className="block text-sm font-semibold truncate">{user.name}</span>
-            <span className="block text-[11px] text-muted">{user.role}</span>
+            <span className="block text-sm font-semibold leading-snug">{user.name}</span>
+            <span className="block text-xs text-muted">{user.role}</span>
           </span>
         </button>
       </aside>
@@ -83,9 +83,9 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
         </header>
 
         <PullToRefresh>
-          <main className="flex-1 px-4 md:px-6 lg:px-8 pt-4 md:pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-8">{children}</main>
+          <main className="flex-1 px-4 md:px-6 lg:px-8 pt-4 md:pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] has-[.fab]:pb-[calc(160px+env(safe-area-inset-bottom))] md:pb-8 md:has-[.fab]:pb-24 lg:has-[.fab]:pb-8">{children}</main>
         </PullToRefresh>
-        <footer className="hidden lg:block px-8 pb-6 text-[11px] text-subtle print:hidden">© {new Date().getFullYear()} {brand.companyName}</footer>
+        <footer className="hidden lg:block px-8 pb-6 text-xs text-subtle print:hidden">© {new Date().getFullYear()} {brand.companyName}</footer>
       </div>
 
       {/* Thanh điều hướng dưới (điện thoại), Quét QR ở giữa */}
@@ -100,11 +100,11 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
                 <motion.span whileTap={{ scale: 0.88 }} className="animate-qr-ring w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center ring-4 ring-bg">
                   <Icon className="w-6 h-6" />
                 </motion.span>
-                <span className="text-[10px] font-semibold text-primary mt-0.5">{item.short}</span>
+                <span className="text-xs leading-tight text-center font-semibold text-primary mt-0.5">{item.short}</span>
               </Link>
             );
           return (
-            <Link key={href} href={href} className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${on ? "text-primary font-semibold" : "text-muted"}`}>
+            <Link key={href} href={href} className={`relative flex flex-col items-center justify-center gap-0.5 px-0.5 text-xs leading-tight text-center font-medium ${on ? "text-primary font-semibold" : "text-muted"}`}>
               <motion.span whileTap={{ scale: 0.85 }} className="relative px-4 py-1 rounded-full">
                 {on && <motion.span layoutId="bottom-active" className="absolute inset-0 rounded-full bg-primary-soft" />}
                 <Icon className="relative w-5 h-5" />
@@ -121,7 +121,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
         <div className="flex items-center gap-3 mb-4">
           <Avatar name={user.name} size={44} />
           <div className="min-w-0">
-            <p className="font-semibold truncate">{user.name}</p>
+            <p className="font-semibold leading-snug">{user.name}</p>
             <p className="text-xs text-muted">{user.role}</p>
           </div>
         </div>

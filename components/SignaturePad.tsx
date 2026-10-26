@@ -46,7 +46,7 @@ function Pad({ ticketId, kind = "customer", signerName }: { ticketId: string; ki
     const blob = await new Promise<Blob | null>((res) => canvas.current!.toBlob(res, "image/png"));
     const path = `${ticketId}/chu-ky-${kind}-${Date.now()}.png`;
     const { error: upErr } = await createClient().storage.from("ticket-files").upload(path, blob!, { contentType: "image/png" });
-    const res = upErr ? { error: `Tải chữ ký lỗi: ${upErr.message}` } : await saveSignature(ticketId, kind, path, name);
+    const res = upErr ? { error: "Không tải được chữ ký lên, kiểm tra mạng rồi thử lại" } : await saveSignature(ticketId, kind, path, name);
     if (res?.error) setError(res.error);
     setBusy(false);
   }

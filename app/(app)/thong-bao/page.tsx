@@ -17,7 +17,7 @@ export default async function NotificationsPage() {
     <>
       <PageHeader
         title="Thông báo"
-        subtitle={unread ? `${unread} thông báo chưa đọc` : "Đã đọc hết"}
+        subtitle={unread ? `${unread} thông báo chưa đọc` : list.length ? "Bạn đã đọc hết thông báo" : undefined}
         actions={unread > 0 && (
           <form action={markAllRead}><button className="btn-outline"><CheckCheck className="w-4 h-4" />Đánh dấu đã đọc hết</button></form>
         )}
@@ -32,9 +32,9 @@ export default async function NotificationsPage() {
                   <button className={`w-full text-left flex gap-3 px-4 py-3.5 hover:bg-soft ${n.read_at ? "" : "bg-primary-soft/40"}`}>
                     <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${Icon === ShieldX ? "bg-danger-soft text-danger" : "bg-primary-soft text-primary"}`}><Icon className="w-4.5 h-4.5" /></span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block text-sm ${n.read_at ? "font-medium" : "font-bold"}`}>{n.title}</span>
-                      {n.body && <span className="block text-sm text-muted">{n.body}</span>}
-                      <span className="block text-xs text-subtle mt-0.5">{fmtDateTime(n.created_at)}</span>
+                      <span className={`block text-[15px] lg:text-sm break-words ${n.read_at ? "font-medium" : "font-bold"}`}>{n.title}</span>
+                      {n.body && <span className="block text-[15px] lg:text-sm text-muted break-words whitespace-pre-line">{n.body}</span>}
+                      <span className="block text-[13px] text-subtle mt-0.5">{fmtDateTime(n.created_at)}</span>
                     </span>
                     {!n.read_at && <span className="w-2 h-2 rounded-full bg-danger mt-2 shrink-0" aria-label="Chưa đọc" />}
                   </button>

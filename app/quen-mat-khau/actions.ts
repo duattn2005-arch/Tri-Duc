@@ -30,7 +30,7 @@ export async function recoverWithCode(_: RecoverState, form: FormData): Promise<
   const { admin, user } = await findUser(phone);
   if (!user) return wrong;
   const { data: rec } = await admin.from("account_recovery").select("*").eq("user_id", user.id).maybeSingle();
-  if (!rec) return { error: "Tài khoản này chưa có mã khôi phục. Hãy dùng cách 2: gửi yêu cầu cho quản trị viên" };
+  if (!rec) return { error: "Tài khoản này chưa có mã khôi phục. Hãy chọn mục “Không có mã” để gửi yêu cầu cho quản trị viên" };
   if (rec.locked_until && new Date(rec.locked_until) > new Date())
     return { error: `Nhập sai quá nhiều lần, thử lại sau ${LOCK_MIN} phút hoặc gửi yêu cầu cho quản trị viên` };
 

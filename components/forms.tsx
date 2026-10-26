@@ -54,11 +54,12 @@ export function ActionForm({ action, children, submit = "Lưu", className = "spa
 }
 
 // Nút gọi action một lần, có hỏi xác nhận
-export function ActionButton({ action, children, confirm: ask, className = "btn-outline", done = "Đã cập nhật" }: { action: () => Promise<ActionResult>; children: React.ReactNode; confirm?: string; className?: string; done?: string }) {
+export function ActionButton({ action, children, confirm: ask, className = "btn-outline", done = "Đã cập nhật", "aria-label": ariaLabel }: { action: () => Promise<ActionResult>; children: React.ReactNode; confirm?: string; className?: string; done?: string; "aria-label"?: string }) {
   const [pending, start] = useTransition();
   return (
     <button
       type="button"
+      aria-label={ariaLabel}
       disabled={pending}
       className={`${className} ${pending ? "opacity-60" : ""}`}
       onClick={() => {

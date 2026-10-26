@@ -18,8 +18,21 @@
   --c-line-strong: #cbd5e1;
   --c-fg: #191c1e;
   --c-muted: #505f76;
-  --c-subtle: #94a3b8;
+  --c-subtle: #5f6f84; /* ≥4.5:1 trên nền ngà/teal nhạt (WCAG AA) */
   --c-brand: #283891;
+  /* Nền app: mesh gradient + khối tròn mờ, thẻ kính */
+  --bg-mesh:
+    radial-gradient(at 0% 0%, #fdfbf5 0, transparent 55%),
+    radial-gradient(at 100% 0%, #e3f6f5 0, transparent 50%),
+    radial-gradient(at 100% 100%, #e3eefc 0, transparent 55%),
+    radial-gradient(at 0% 100%, #eaf7f4 0, transparent 50%),
+    #f6f9f9;
+  --blob-1: rgba(14, 124, 134, 0.22);
+  --blob-2: rgba(59, 130, 246, 0.18);
+  --blob-3: rgba(250, 236, 200, 0.5);
+  --glass: rgba(255, 255, 255, 0.85);
+  --glass-line: rgba(15, 23, 42, 0.08);
+  --glass-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -12px rgba(15, 60, 70, 0.18);
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -36,14 +49,29 @@
   --c-line-strong: #34454f;
   --c-fg: #e7eef1;
   --c-muted: #9fb1bd;
-  --c-subtle: #6c808c;
+  --c-subtle: #8a9ead; /* ≥4.5:1 trên thẻ tối */
   --c-brand: #8fa2ff;
+  --bg-mesh:
+    radial-gradient(at 0% 0%, #10242b 0, transparent 55%),
+    radial-gradient(at 100% 0%, #0b2a30 0, transparent 50%),
+    radial-gradient(at 100% 100%, #0e1d33 0, transparent 55%),
+    radial-gradient(at 0% 100%, #0a2224 0, transparent 50%),
+    #0a1216;
+  --blob-1: rgba(38, 165, 176, 0.2);
+  --blob-2: rgba(59, 100, 200, 0.18);
+  --blob-3: rgba(20, 90, 110, 0.25);
+  --glass: rgba(18, 27, 32, 0.8);
+  --glass-line: rgba(255, 255, 255, 0.07);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px -12px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 
 @theme {
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  /* Chữ nhỏ nhất toàn app 13px */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
   --color-primary: var(--c-primary);
   --color-primary-strong: var(--c-primary-strong);
   --color-primary-soft: var(--c-primary-soft);
@@ -81,7 +109,9 @@
     --c-bg: #fff; --c-surface: #fff; --c-soft: #f1f5f9; --c-line: #e2e8f0; --c-line-strong: #cbd5e1;
     --c-fg: #191c1e; --c-muted: #505f76; --c-subtle: #94a3b8; --c-primary: #0e7c86; --c-primary-strong: #00626a;
     --c-primary-soft: #ddfbff; --c-primary-line: #98f0fb; --c-brand: #283891; color-scheme: light;
+    --glass: #fff; --glass-line: #e2e8f0; --glass-shadow: none;
   }
+  .app-bg { display: none; }
 }
 
 body {
@@ -89,8 +119,22 @@ body {
   background-color: var(--c-bg);
   color: var(--c-fg);
   margin: 0;
+  font-size: 0.9375rem; /* 15px trên điện thoại */
+  overflow-wrap: break-word; /* chữ dài tự xuống dòng, không ngắt giữa từ khi còn chỗ */
   -webkit-tap-highlight-color: transparent;
 }
+@media (min-width: 640px) { body { font-size: 0.875rem; } }
+/* Nội dung chính (text-sm) 15px trên điện thoại */
+@media (max-width: 639.98px) { :root { --text-sm: 0.9375rem; } }
+
+/* Lớp nền cố định (div, không dùng background-attachment: fixed vì iOS giật) */
+.app-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: var(--bg-mesh); }
+.app-bg > i { position: absolute; border-radius: 9999px; filter: blur(80px); will-change: transform; }
+.app-bg > i:nth-child(1) { width: 55vmax; height: 55vmax; left: -15vmax; top: -15vmax; background: var(--blob-1); --dx: 8vmax; --dy: 6vmax; animation: blob-drift 28s ease-in-out infinite alternate; }
+.app-bg > i:nth-child(2) { width: 50vmax; height: 50vmax; right: -18vmax; bottom: -18vmax; background: var(--blob-2); --dx: -7vmax; --dy: -8vmax; animation: blob-drift 36s ease-in-out infinite alternate; }
+.app-bg > i:nth-child(3) { width: 35vmax; height: 35vmax; right: 10vmax; top: 15vh; background: var(--blob-3); --dx: -10vmax; --dy: 10vmax; animation: blob-drift 24s ease-in-out infinite alternate; }
+@keyframes blob-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(var(--dx), var(--dy), 0) scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .app-bg > i { animation: none; } }
 
 /* ===== Hiệu ứng: chỉ chạy khi người dùng không bật "Giảm chuyển động" ===== */
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -132,7 +176,16 @@ body {
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
 @layer components {
-  .card { @apply bg-surface border border-line rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.05)]; }
+  .card {
+    @apply rounded-xl border;
+    background-color: var(--glass); border-color: var(--glass-line); box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  /* Thẻ/menu nổi dạng kính (sheet, menu ⋯, thanh điều hướng) */
+  .glass { background-color: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); }
+  /* Dải nổi bật teal cho trang Tổng quan: chữ trắng (tương phản ≥4.5:1 trên #0E7C86) */
+  .hero-teal { @apply relative overflow-hidden rounded-xl text-white p-4 sm:p-5 bg-[linear-gradient(135deg,#0b6f78_0%,#0e7c86_45%,#1d6fa5_100%)] shadow-[0_12px_32px_-14px_rgba(14,124,134,0.7)]; }
+  .hero-teal .text-muted, .hero-teal .text-subtle { color: rgba(255, 255, 255, 0.85); }
   /* Thẻ bấm được: nổi khi rê chuột, lún khi nhấn */
   .card-hover { @apply transition duration-200 hover:shadow-[0_8px_24px_-10px_rgba(14,124,134,0.35)] hover:border-primary-line active:scale-[0.985]; }
   .btn-primary { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-4 py-2 bg-primary hover:bg-primary-strong text-white rounded-xl text-sm font-semibold shadow-[0_4px_14px_-6px_rgba(14,124,134,0.6)] transition duration-150 active:scale-[0.96] disabled:opacity-50 disabled:active:scale-100; }

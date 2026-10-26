@@ -19,7 +19,7 @@ export function PhotoUpload({ ticketId }: { ticketId: string }) {
       if (file.size > 10 * 1024 * 1024) { setError("Ảnh tối đa 10MB"); continue; }
       const path = `${ticketId}/${crypto.randomUUID()}.${file.name.split(".").pop()?.toLowerCase() || "jpg"}`;
       const { error: upErr } = await supabase.storage.from("ticket-files").upload(path, file, { contentType: file.type });
-      if (upErr) { setError(`Tải ảnh lỗi: ${upErr.message}`); continue; }
+      if (upErr) { setError("Không tải được ảnh lên, kiểm tra mạng rồi thử lại"); continue; }
       const res = await addPhoto(ticketId, path);
       if (res?.error) setError(res.error);
     }

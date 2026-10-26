@@ -28,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="antialiased min-h-screen">
+        <div className="app-bg" aria-hidden><i /><i /><i /></div>
         <Providers>{children}</Providers>
         <RegisterSW />
       </body>

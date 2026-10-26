@@ -34,9 +34,9 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         title="Lịch làm việc"
-        subtitle={staff ? "Kéo thả phiếu để phân công KTV và đổi ngày" : "Lịch được phân công cho bạn"}
+        subtitle={staff ? "Kéo thả phiếu để phân công kỹ thuật viên và đổi ngày" : "Lịch được phân công cho bạn"}
         actions={
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Link href={`/lich?tuan=${addDays(monday, -7)}`} className="btn-outline px-2" aria-label="Tuần trước"><ChevronLeft className="w-4 h-4" /></Link>
             <Link href="/lich" className="btn-outline">Tuần này</Link>
             <Link href={`/lich?tuan=${addDays(monday, 7)}`} className="btn-outline px-2" aria-label="Tuần sau"><ChevronRight className="w-4 h-4" /></Link>

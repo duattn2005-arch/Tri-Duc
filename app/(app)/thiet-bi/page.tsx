@@ -14,7 +14,7 @@ import { deleteCustomer, deleteDevice, rotateToken, saveCustomer, saveDevice } f
 function DeviceFields({ d, customers }: { d?: Device; customers: { id: string; name: string }[] }) {
   return (
     <div className="grid sm:grid-cols-2 gap-3">
-      <Field label="Mã thiết bị *"><input name="code" required defaultValue={d?.code} className="input font-mono" placeholder="TB-0007" /></Field>
+      <Field label="Mã thiết bị *"><input name="code" required defaultValue={d?.code} className="input font-mono" placeholder="VD: TB-0007" /></Field>
       <Field label="Tên thiết bị *"><input name="name" required defaultValue={d?.name} className="input" /></Field>
       <Field label="Model"><input name="model" defaultValue={d?.model ?? ""} className="input" /></Field>
       <Field label="Số serial"><input name="serial" defaultValue={d?.serial ?? ""} className="input font-mono" /></Field>
@@ -82,14 +82,14 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
           )}
         />
         {tabs}
-        <ListToolbar search="Tìm tên, địa chỉ, người liên hệ..." />
+        <ListToolbar key="kh" search="Tìm tên, địa chỉ, người liên hệ..." />
         <DataTable
           rows={allCustomers as Customer[]}
-          empty="Chưa có khách hàng"
+          empty={term ? "Không có khách hàng khớp từ khóa. Thử từ khác hoặc xóa ô tìm." : "Chưa có khách hàng. Bấm Thêm khách hàng để tạo mới."}
           columns={[
-            { header: "Khách hàng", cell: (c) => <span className="font-semibold">{c.name}</span> },
-            { header: "Địa chỉ", icon: MapPin, cell: (c) => c.address ?? "—" },
-            { header: "Liên hệ", icon: Phone, cell: (c) => <>{c.contact_name ?? "—"}{c.phone && <span className="text-subtle"> · {c.phone}</span>}</> },
+            { header: "Khách hàng", cell: (c) => <span className="font-semibold wrap-break-word">{c.name}</span> },
+            { header: "Địa chỉ", icon: MapPin, cell: (c) => <span className="wrap-break-word">{c.address ?? "—"}</span> },
+            { header: "Liên hệ", icon: Phone, cell: (c) => <span className="wrap-break-word">{c.contact_name ?? "—"}{c.phone && <span className="text-subtle"> · {c.phone}</span>}</span> },
             {
               header: "Vị trí check-in", icon: Navigation, cell: (c) => c.lat != null
                 ? <a href={`https://www.google.com/maps?q=${c.lat},${c.lng}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">Bán kính {c.radius_m} m</a>
@@ -127,28 +127,28 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
       />
       {tabs}
       <form id="print-form" action="/thiet-bi/tem" target="_blank" />
-      <ListToolbar search="Tìm mã, tên, serial..." />
+      <ListToolbar key="tb" search="Tìm mã, tên, serial..." />
       <DataTable
         rows={(devices ?? []) as Device[]}
-        empty="Chưa có thiết bị"
+        empty={term ? "Không có thiết bị khớp từ khóa. Thử từ khác hoặc xóa ô tìm." : "Chưa có thiết bị. Bấm Thêm thiết bị để tạo mới và in tem QR."}
         columns={[
           {
             header: "Thiết bị", cell: (d) => (
               <div className="flex items-start gap-2.5">
                 {staff && <input type="checkbox" name="ids" value={d.id} form="print-form" className="hidden lg:block mt-1 accent-primary w-4 h-4" aria-label={`Chọn in tem ${d.code}`} />}
-                <div><span className="font-mono text-[11px] text-primary">{d.code}</span><p className="font-semibold">{d.name}</p></div>
+                <div className="min-w-0"><span className="font-mono text-[13px] text-primary wrap-anywhere">{d.code}</span><p className="font-semibold wrap-break-word">{d.name}</p></div>
               </div>
             ),
           },
-          { header: "Model / Serial", icon: Cpu, cell: (d) => <>{d.model ?? "—"}{d.serial && <span className="font-mono text-subtle"> · {d.serial}</span>}</> },
-          { header: "Khách hàng / Vị trí", icon: Building2, cell: (d) => <>{d.customers?.name ?? "—"}{d.location && <span className="text-subtle"> · {d.location}</span>}</> },
+          { header: "Model / Serial", icon: Cpu, cell: (d) => <span className="wrap-break-word">{d.model ?? "—"}{d.serial && <span className="font-mono text-subtle wrap-anywhere"> · {d.serial}</span>}</span> },
+          { header: "Khách hàng / Vị trí", icon: Building2, cell: (d) => <span className="wrap-break-word">{d.customers?.name ?? "—"}{d.location && <span className="text-subtle"> · {d.location}</span>}</span> },
           {
             header: "Thao tác", cell: (d) => (
               <>
                 <Modal title={`Mã QR · ${d.code}`} triggerClassName="btn-outline px-2.5" label="Xem mã QR" trigger={<><QrCode className="w-4 h-4" /><L>Xem mã QR</L></>}>
                   <div className="flex flex-col items-center gap-3 text-center">
                     <div className="p-3 bg-white rounded-2xl"><QrImage token={d.qr_token} size={220} /></div>
-                    <p className="font-semibold">{d.name}</p>
+                    <p className="font-semibold wrap-break-word">{d.name}</p>
                     {staff && <Link href={`/thiet-bi/tem?ids=${d.id}`} target="_blank" className="btn-primary"><Printer className="w-4 h-4" />In tem</Link>}
                   </div>
                 </Modal>

@@ -18,7 +18,7 @@ export type Ticket = {
 // Chuỗi select dùng chung cho danh sách phiếu
 export const ticketSelect = "*, devices(code, name), customers(name), technician:profiles!technician_id(full_name)";
 
-export const roleLabel: Record<Role, string> = { admin: "Quản trị", manager: "Quản lý", technician: "Kỹ thuật viên" };
+export const roleLabel: Record<Role, string> = { admin: "Quản trị viên", manager: "Quản lý", technician: "Kỹ thuật viên" };
 
 export const statusLabel: Record<TicketStatus, string> = {
   new: "Mới", assigned: "Đã phân công", in_progress: "Đang sửa", waiting_parts: "Chờ linh kiện", done: "Hoàn thành", cancelled: "Đã hủy",

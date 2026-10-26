@@ -43,7 +43,7 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
       : +new Date(p.valid_from) > Date.now() ? <Pill className="bg-amber-50 text-amber-800 border-amber-200">Chưa hiệu lực</Pill>
         : <Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Còn hạn</Pill>;
   const target = (p: Perm) =>
-    p.scope === "device" ? `${p.devices?.code} · ${p.devices?.name}` : p.scope === "customer" ? p.customers?.name : `${p.tickets?.code} · ${p.tickets?.title}`;
+    (p.scope === "device" ? p.devices && `${p.devices.code} · ${p.devices.name}` : p.scope === "customer" ? p.customers?.name : p.tickets && `${p.tickets.code} · ${p.tickets.title}`) || "—";
   const in7days = new Date(Date.now() + 7 * 864e5).toISOString();
 
   return (
@@ -65,7 +65,7 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
                 <Field label="Hiệu lực từ"><input type="datetime-local" name="valid_from" defaultValue={toLocalInput(now)} className="input" /></Field>
                 <Field label="Đến *"><input type="datetime-local" name="valid_to" required defaultValue={toLocalInput(in7days)} className="input" /></Field>
               </div>
-              <Field label="Ghi chú"><input name="note" className="input" /></Field>
+              <Field label="Ghi chú"><input name="note" className="input" placeholder="VD: Bảo trì định kỳ quý 4" /></Field>
             </ActionForm>
           </Modal>
         )}
@@ -96,12 +96,12 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
 
       <DataTable
         rows={perms}
-        empty="Chưa có quyền quét nào"
+        empty={hieu_luc || ktv ? "Không có quyền quét nào khớp bộ lọc. Bấm Lọc → Xóa lọc để xem tất cả." : staff ? "Chưa có quyền quét nào. Bấm Cấp quyền để cho KTV check-in/check-out thiết bị." : "Bạn chưa được cấp quyền quét. Liên hệ quản lý để được cấp quyền trước khi check-in."}
         columns={[
-          { header: "Kỹ thuật viên", cell: (p) => <span className="font-semibold">{p.technician?.full_name}</span> },
+          { header: "Kỹ thuật viên", cell: (p) => <span className="font-semibold wrap-break-word">{p.technician?.full_name ?? "—"}</span> },
           { header: "Trạng thái", mobile: "badge", cell: (p) => state(p) },
-          { header: "Phạm vi", icon: Crosshair, cell: (p) => <><span className="text-subtle">{scopeLabel[p.scope]}:</span> {target(p)}{p.note && <span className="text-subtle"> · {p.note}</span>}</> },
-          { header: "Thời hạn", icon: CalendarRange, cell: (p) => <span className="text-xs font-mono">{fmtDateTime(p.valid_from)} → {fmtDateTime(p.valid_to)}</span> },
+          { header: "Phạm vi", icon: Crosshair, cell: (p) => <span className="wrap-break-word"><span className="text-subtle">{scopeLabel[p.scope]}:</span> {target(p)}{p.note && <span className="text-subtle"> · {p.note}</span>}</span> },
+          { header: "Thời hạn", icon: CalendarRange, cell: (p) => <span className="text-[13px] font-mono">{fmtDateTime(p.valid_from)} → {fmtDateTime(p.valid_to)}</span> },
           ...(staff ? [{
             header: "Thao tác", cell: (p: Perm) => (
               <>

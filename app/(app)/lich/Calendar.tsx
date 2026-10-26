@@ -28,24 +28,24 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
 
   const Card = ({ t }: { t: CalTicket }) => (
     <div
-      draggable={canEdit}
+      draggable={canEdit && t.status !== "done"}
       onDragStart={(e) => e.dataTransfer.setData("text/plain", t.id)}
       onClick={(e) => { if (canEdit) { e.stopPropagation(); setPicked(picked === t.id ? undefined : t.id); } }}
-      className={`rounded-lg border px-2 py-1.5 text-xs bg-surface shadow-xs ${canEdit ? "cursor-grab active:cursor-grabbing" : ""} ${picked === t.id ? "ring-2 ring-primary" : ""} ${t.status === "done" ? "opacity-60" : ""}`}
+      className={`rounded-lg border px-2 py-1.5 text-[13px] break-words bg-surface shadow-xs ${canEdit ? "cursor-grab active:cursor-grabbing" : ""} ${picked === t.id ? "ring-2 ring-primary" : ""} ${t.status === "done" ? "opacity-60" : ""}`}
     >
       <div className="flex items-center justify-between gap-1">
-        <span className="font-mono text-[10px] text-primary">{t.scheduled_start ? fmtTime(t.scheduled_start) : t.code}</span>
+        <span className="font-mono text-[13px] text-primary">{t.scheduled_start ? fmtTime(t.scheduled_start) : t.code}</span>
         <span className={`w-2 h-2 rounded-full border ${priorityStyle[t.priority]}`} />
       </div>
-      <Link href={`/phieu/${t.id}`} onClick={(e) => e.stopPropagation()} className="block font-medium leading-snug mt-0.5 hover:text-primary line-clamp-2">{t.title}</Link>
-      <p className="text-[10px] text-muted">{statusLabel[t.status]}</p>
+      <Link href={`/phieu/${t.id}`} onClick={(e) => e.stopPropagation()} className="block font-medium leading-snug mt-0.5 hover:text-primary">{t.title || "—"}</Link>
+      <p className="text-[13px] text-muted">{statusLabel[t.status]}</p>
     </div>
   );
 
   return (
     <div className={pending ? "opacity-70 pointer-events-none" : ""}>
       {error && <p className="text-sm text-danger bg-danger-soft border border-danger/30 rounded-lg px-3 py-2 mb-3" role="alert">{error}</p>}
-      {canEdit && picked && <p className="text-sm text-primary-strong bg-primary-soft rounded-lg px-3 py-2 mb-3">Chạm vào ô (KTV, ngày) để chuyển phiếu đã chọn.</p>}
+      {canEdit && picked && <p className="hidden md:block text-sm text-primary-strong bg-primary-soft rounded-lg px-3 py-2 mb-3">Bấm vào ô (kỹ thuật viên, ngày) để chuyển phiếu đã chọn.</p>}
 
       {canEdit && (
         <section className="card p-3 mb-4">
@@ -54,7 +54,7 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
             <div className="flex gap-2 overflow-x-auto pb-1">
               {unscheduled.map((t) => <div key={t.id} className="w-44 shrink-0"><Card t={t} /></div>)}
             </div>
-          ) : <p className="text-xs text-muted">Tất cả phiếu đang mở đã có lịch.</p>}
+          ) : <p className="text-[13px] text-muted">Tất cả phiếu đang mở đã có lịch.</p>}
         </section>
       )}
 
@@ -62,11 +62,11 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
         <table className="w-full min-w-[900px] table-fixed text-sm">
           <thead className="bg-soft border-b border-line">
             <tr>
-              <th className="w-36 px-3 py-2.5 text-left text-[11px] font-semibold uppercase text-muted sticky left-0 bg-soft">Kỹ thuật viên</th>
+              <th className="w-36 px-3 py-2.5 text-left text-[13px] font-semibold uppercase text-muted sticky left-0 bg-soft">Kỹ thuật viên</th>
               {days.map((d) => {
                 const date = new Date(`${d}T00:00:00Z`);
                 return (
-                  <th key={d} className={`px-2 py-2.5 text-left text-[11px] font-semibold ${d === today ? "text-primary" : "text-muted"}`}>
+                  <th key={d} className={`px-2 py-2.5 text-left text-[13px] font-semibold ${d === today ? "text-primary" : "text-muted"}`}>
                     {weekday[date.getUTCDay()]} <span className="font-mono">{d.slice(8)}/{d.slice(5, 7)}</span>
                   </th>
                 );
@@ -76,7 +76,7 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
           <tbody className="divide-y divide-line">
             {techs.map((p) => (
               <tr key={p.id} className="align-top">
-                <td className="px-3 py-2 font-medium sticky left-0 bg-surface">{p.full_name}</td>
+                <td className="px-3 py-2 font-medium break-words sticky left-0 bg-surface">{p.full_name || "—"}</td>
                 {days.map((d) => (
                   <td
                     key={d}
@@ -112,21 +112,21 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
                   {list.map((t) => (
                     <li key={t.id}>
                       <Link href={`/phieu/${t.id}`} className="flex gap-3 rounded-lg border border-line p-2.5">
-                        <span className="font-mono text-xs text-primary w-11 shrink-0 pt-0.5">{fmtTime(t.scheduled_start)}</span>
+                        <span className="font-mono text-[13px] text-primary w-12 shrink-0 pt-0.5">{fmtTime(t.scheduled_start)}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-medium truncate">{t.title}</span>
-                          <span className="block text-xs text-muted">{techs.find((p) => p.id === t.technician_id)?.full_name} · {statusLabel[t.status]}</span>
+                          <span className="block text-[15px] font-medium break-words">{t.title || "—"}</span>
+                          <span className="block text-[13px] text-muted break-words">{techs.find((p) => p.id === t.technician_id)?.full_name || "—"} · {statusLabel[t.status]}</span>
                         </span>
                         <span className={`w-2 h-2 rounded-full border mt-1.5 shrink-0 ${priorityStyle[t.priority]}`} />
                       </Link>
                     </li>
                   ))}
                 </ul>
-              ) : <p className="text-xs text-subtle">Không có lịch</p>}
+              ) : <p className="text-[13px] text-subtle">Không có lịch trong ngày này.</p>}
             </section>
           );
         })}
-        {canEdit && <p className="text-xs text-center text-muted">Phân công, dời lịch bằng kéo thả trên máy tính, hoặc sửa giờ trong từng phiếu.</p>}
+        {canEdit && <p className="text-[13px] text-center text-muted">Phân công, dời lịch bằng kéo thả trên máy tính, hoặc sửa giờ trong từng phiếu.</p>}
       </div>
     </div>
   );

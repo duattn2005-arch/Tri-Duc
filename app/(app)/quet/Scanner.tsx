@@ -15,10 +15,19 @@ const extractToken = (raw: string) => {
   try { return new URL(raw).searchParams.get("t") ?? ""; } catch { return raw.trim(); }
 };
 
+// Trả về vị trí, hoặc câu hướng dẫn tiếng Việt khi không lấy được
 const getPosition = () =>
-  new Promise<GeolocationPosition | null>((resolve) => {
-    if (!navigator.geolocation) return resolve(null);
-    navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  new Promise<{ pos?: GeolocationPosition; hint?: string }>((resolve) => {
+    if (!navigator.geolocation) return resolve({ hint: "Trình duyệt này không hỗ trợ định vị. Hãy mở bằng Chrome hoặc Safari." });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ pos }),
+      (e) => resolve({
+        hint: e.code === e.PERMISSION_DENIED
+          ? "Trang web chưa được phép dùng vị trí. Bấm biểu tượng ổ khóa/“Aa” cạnh thanh địa chỉ → Quyền (Cài đặt trang web) → Vị trí → Cho phép, bật Vị trí (GPS) trên điện thoại rồi quét lại."
+          : "Chưa lấy được vị trí. Bật Vị trí (GPS) trên điện thoại, ra chỗ thoáng rồi quét lại.",
+      }),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
   });
 
 export function Scanner({ initialToken }: { initialToken?: string }) {
@@ -28,6 +37,8 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
   const [camError, setCamError] = useState<string>();
   const [busy, setBusy] = useState<"check_in" | "check_out">();
   const [result, setResult] = useState<ScanResult>();
+  const [gpsHint, setGpsHint] = useState<string>();
+  const sending = useRef(false);
 
   const [attempt, setAttempt] = useState(0);
   // Trình duyệt nhúng trong Zalo/Facebook thường chặn camera; xác định sau khi tải để server và máy khách hiển thị giống nhau
@@ -88,7 +99,7 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
             ? "Không tìm thấy camera trên thiết bị này."
             : e?.name === "NotReadableError"
               ? "Camera đang được app khác dùng (Zalo, máy ảnh...). Tắt app đó rồi bấm Thử lại."
-              : `Không mở được camera (${e?.name ?? "lỗi không rõ"}).`,
+              : "Không mở được camera. Bấm Thử lại, hoặc dùng nút Chụp ảnh mã QR bên dưới.",
       ));
     if (!navigator.mediaDevices?.getUserMedia)
       setCamError(IN_APP.test(navigator.userAgent)
@@ -102,20 +113,32 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
   }, [token, attempt]);
 
   useEffect(() => {
-    if (token) lookupDevice(token).then(setDevice);
+    if (!token) return;
+    let live = true; // bỏ kết quả cũ nếu đã quét mã khác
+    lookupDevice(token).then((d) => live && setDevice(d), () => live && setDevice(null));
+    return () => { live = false; };
   }, [token]);
 
   const act = useCallback(async (action: "check_in" | "check_out") => {
+    if (sending.current) return; // chặn bấm 2 lần trước khi nút kịp khóa
+    sending.current = true;
     setBusy(action);
-    const pos = await getPosition();
-    const c = pos?.coords;
-    // Không có GPS vẫn gửi để database ghi log từ chối
-    setResult(await scan(token, action, c?.latitude ?? null, c?.longitude ?? null, c?.accuracy ?? null));
-    setBusy(undefined);
+    try {
+      const { pos, hint } = await getPosition();
+      const c = pos?.coords;
+      setGpsHint(hint);
+      // Không có GPS vẫn gửi để database ghi log từ chối
+      setResult(await scan(token, action, c?.latitude ?? null, c?.longitude ?? null, c?.accuracy ?? null));
+    } catch {
+      setResult({ allowed: false, reason: "Không gửi được, kiểm tra kết nối mạng rồi thử lại.", device: null, device_code: null, at: new Date().toISOString() });
+    } finally {
+      sending.current = false;
+      setBusy(undefined);
+    }
   }, [token]);
 
   const reset = () => {
-    setToken(""); setDevice(undefined); setResult(undefined);
+    setToken(""); setDevice(undefined); setResult(undefined); setGpsHint(undefined);
     window.history.replaceState(null, "", "/quet");
   };
 
@@ -128,7 +151,7 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
         </div>
         <p className="text-sm text-center text-muted mt-3 flex items-center justify-center gap-1.5"><ScanLine className="w-4 h-4" />Đưa mã QR trên tem thiết bị vào khung</p>
         {inApp && !camError && (
-          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3">
+          <p className="text-[13px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3">
             Bạn đang mở trong Zalo/Facebook, camera có thể không chạy. Nên bấm ⋯ → “Mở bằng trình duyệt”.
           </p>
         )}
@@ -151,28 +174,31 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
         {device === undefined ? <p className="text-sm text-muted">Đang tra cứu thiết bị...</p>
           : device ? (
             <>
-              <span className="font-mono text-xs bg-primary-soft text-primary-strong px-1.5 py-0.5 rounded">{device.code}</span>
-              <p className="font-semibold text-lg mt-1">{device.name}</p>
-              <p className="text-sm text-muted">{device.customers?.name}{device.location && ` · ${device.location}`}</p>
+              <span className="font-mono text-[13px] bg-primary-soft text-primary-strong px-1.5 py-0.5 rounded wrap-anywhere">{device.code}</span>
+              <p className="font-semibold text-lg mt-1 wrap-break-word">{device.name}</p>
+              <p className="text-sm text-muted wrap-break-word">{device.customers?.name ?? "Chưa gán khách hàng"}{device.location && ` · ${device.location}`}</p>
             </>
-          ) : <p className="text-sm font-semibold text-danger">Mã QR không thuộc thiết bị nào</p>}
+          ) : <p className="text-sm font-semibold text-danger">Mã QR không thuộc thiết bị nào. Kiểm tra lại tem hoặc báo quản lý in tem mới.</p>}
       </div>
 
       {result ? (
         <div className={`animate-sheet card p-5 text-center border-2 ${result.allowed ? "border-emerald-300 bg-emerald-50" : "border-danger/30 bg-danger-soft"}`} role="status">
           {result.allowed ? <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" /> : <XCircle className="w-12 h-12 mx-auto text-danger" />}
           <p className={`text-lg font-bold mt-2 ${result.allowed ? "text-emerald-800" : "text-danger"}`}>{result.allowed ? "Thành công" : "Bị từ chối"}</p>
-          {result.reason && <p className="text-sm text-danger mt-1">{result.reason}</p>}
-          <p className="text-xs text-muted mt-2">{fmtDateTime(result.at)} · đã ghi nhật ký</p>
+          {result.reason && <p className="text-sm text-danger mt-1 wrap-break-word">{result.reason}</p>}
+          {!result.allowed && gpsHint && <p className="text-[13px] text-muted mt-1">{gpsHint}</p>}
+          <p className="text-[13px] text-muted mt-2">{fmtDateTime(result.at)} · đã ghi nhật ký</p>
           <button type="button" onClick={reset} className="btn-primary mt-4">Quét mã khác</button>
         </div>
+      ) : device === null ? (
+        <button type="button" onClick={reset} className="btn-primary w-full">Quét mã khác</button>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3">
             <button type="button" disabled={!!busy} onClick={() => act("check_in")} className="btn-primary py-4 text-base"><LogIn className="w-5 h-5" />{busy === "check_in" ? "Đang gửi..." : "Check-in"}</button>
             <button type="button" disabled={!!busy} onClick={() => act("check_out")} className="btn-outline py-4 text-base"><LogOut className="w-5 h-5" />{busy === "check_out" ? "Đang gửi..." : "Check-out"}</button>
           </div>
-          <p className="text-xs text-center text-muted flex items-center justify-center gap-1"><MapPin className="w-3.5 h-3.5" />Ghi giờ + GPS; chỉ quét được khi đang ở tại nơi khách hàng</p>
+          <p className="text-[13px] text-center text-muted flex items-center justify-center gap-1"><MapPin className="w-3.5 h-3.5 shrink-0" />Ghi giờ + GPS; chỉ quét được khi đang ở tại nơi khách hàng</p>
           <button type="button" onClick={reset} className="text-sm text-muted underline w-full">Quét mã khác</button>
         </>
       )}

@@ -29,7 +29,7 @@ export async function createUser(fd: FormData) {
     const admin = createServiceClient();
     // Vai trò đặt trong app_metadata (người dùng không tự sửa được) -> tài khoản kích hoạt ngay
     const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name, phone }, app_metadata: { role: role(fd) } });
-    if (error) throw new Error(/already|registered|exists/i.test(error.message) ? "Email/số điện thoại đã được dùng" : error.message);
+    if (error) throw new Error(/already|registered|exists/i.test(error.message) ? "Email/số điện thoại đã được dùng" : "Không tạo được tài khoản, vui lòng thử lại");
     revalidatePath("/ky-thuat-vien");
   });
 }
@@ -41,7 +41,7 @@ export async function grantTempPassword(id: string): Promise<{ error?: string; p
     const password = tempPassword();
     const admin = createServiceClient();
     const { error } = await admin.auth.admin.updateUserById(id, { password });
-    if (error) return { error: error.message };
+    if (error) return { error: "Không cấp được mật khẩu tạm, vui lòng thử lại" };
     await admin.from("profiles").update({ reset_requested_at: null }).eq("id", id);
     revalidatePath("/ky-thuat-vien");
     return { password };
@@ -67,17 +67,20 @@ export async function updateUser(id: string, fd: FormData) {
     if (id === me.id && (!active || r !== "admin")) throw new Error("Không thể tự khóa hoặc tự hạ quyền tài khoản của mình");
     const phone = normalizePhone(str(fd, "phone") ?? "");
     if (str(fd, "phone") && !phone) throw new Error("Số điện thoại phải có 10 số");
+    const full_name = str(fd, "full_name");
+    if (!full_name) throw new Error("Nhập họ tên");
     const password = String(fd.get("new_password") ?? "");
     if (password && password.length < 8) throw new Error("Mật khẩu mới tối thiểu 8 ký tự");
     const supabase = await createClient();
-    const current = must(await supabase.from("profiles").select("email").eq("id", id).single());
+    const current = must(await supabase.from("profiles").select("email").eq("id", id).maybeSingle());
+    if (!current) throw new Error("Không tìm thấy tài khoản");
     // Tài khoản đăng nhập bằng SĐT: đổi SĐT thì đổi luôn tên đăng nhập
-    const newLogin = isPhoneEmail(current?.email ?? null) && phone && current?.email !== phoneEmail(phone) ? phoneEmail(phone) : null;
+    const newLogin = isPhoneEmail(current.email) && phone && current.email !== phoneEmail(phone) ? phoneEmail(phone) : null;
     if (password || newLogin) {
       const { error } = await createServiceClient().auth.admin.updateUserById(id, { ...(password && { password }), ...(newLogin && { email: newLogin, email_confirm: true }) });
-      if (error) throw new Error(/already|registered|exists/i.test(error.message) ? "Số điện thoại đã được dùng cho tài khoản khác" : error.message);
+      if (error) throw new Error(/already|registered|exists/i.test(error.message) ? "Số điện thoại đã được dùng cho tài khoản khác" : "Không cập nhật được tài khoản, vui lòng thử lại");
     }
-    must(await supabase.from("profiles").update({ full_name: str(fd, "full_name") ?? "", phone, role: r, active, ...(newLogin && { email: newLogin }) }).eq("id", id));
+    must(await supabase.from("profiles").update({ full_name, phone, role: r, active, ...(newLogin && { email: newLogin }) }).eq("id", id));
     revalidatePath("/ky-thuat-vien");
   });
 }

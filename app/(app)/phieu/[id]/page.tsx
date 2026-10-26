@@ -43,9 +43,9 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
     ["Thiết bị", t.devices ? `${t.devices.code} · ${t.devices.name}` : "—"],
     ["Khách hàng", t.customers?.name ?? "—"],
     ["Kỹ thuật viên", t.technician?.full_name ?? "Chưa phân công"],
-    ["Lịch hẹn", `${fmtDateTime(t.scheduled_start)} → ${fmtDateTime(t.scheduled_end)}`],
+    ["Lịch hẹn", t.scheduled_start || t.scheduled_end ? `${fmtDateTime(t.scheduled_start)} → ${fmtDateTime(t.scheduled_end)}` : "Chưa hẹn lịch"],
     ["Ngày tạo", fmtDateTime(t.created_at)],
-    ["Hoàn thành", fmtDateTime(t.completed_at)],
+    ["Hoàn thành", t.completed_at ? fmtDateTime(t.completed_at) : "Chưa hoàn thành"],
   ];
 
   return (
@@ -76,16 +76,16 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
         <div className="contents lg:block lg:col-span-2 lg:space-y-4">
           <section className="card p-4 sm:p-5 order-1">
             <div className="flex flex-wrap gap-2 mb-4"><StatusBadge s={t.status} /><PriorityBadge p={t.priority} /></div>
-            <dl className="grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-3 text-sm">
+            <dl className="grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-3 text-[15px] lg:text-sm">
               {info.map(([k, v]) => (
-                <div key={k} className={k === "Lịch hẹn" ? "col-span-2" : ""}><dt className="text-xs text-muted">{k}</dt><dd className="font-medium mt-0.5">{v}</dd></div>
+                <div key={k} className={k === "Lịch hẹn" ? "col-span-2" : ""}><dt className="text-[13px] text-muted">{k}</dt><dd className="font-medium mt-0.5 break-words">{v}</dd></div>
               ))}
             </dl>
-            {t.description && <p className="mt-4 pt-4 border-t border-line text-sm whitespace-pre-line">{t.description}</p>}
+            {t.description && <p className="mt-4 pt-4 border-t border-line text-[15px] lg:text-sm whitespace-pre-line break-words">{t.description}</p>}
           </section>
 
           <section className="card p-4 sm:p-5 order-3">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 className="font-semibold">Ảnh hiện trường ({photos?.length ?? 0})</h2>
               <PhotoUpload ticketId={t.id} />
             </div>
@@ -99,38 +99,38 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
                     </a>
                     {(staff || p.created_by === profile.id) && (
                       <ActionButton action={deletePhoto.bind(null, t.id, p.id)} confirm="Xóa ảnh này?" className="absolute top-1.5 right-1.5 p-1 rounded-full bg-surface/90 text-danger shadow">
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-3.5 h-3.5" /><span className="sr-only">Xóa ảnh</span>
                       </ActionButton>
                     )}
                   </div>
                 ))}
               </div>
-            ) : <p className="text-sm text-muted">Chưa có ảnh.</p>}
+            ) : <p className="text-[15px] lg:text-sm text-muted">Chưa có ảnh. Bấm nút tải ảnh để thêm ảnh hiện trường.</p>}
           </section>
 
           <section className="card p-4 sm:p-5 order-3">
             <h2 className="font-semibold mb-3">Linh kiện thay thế ({parts?.length ?? 0})</h2>
             {parts?.length ? (
-              <ul className="divide-y divide-line text-sm mb-3">
+              <ul className="divide-y divide-line text-[15px] lg:text-sm mb-3">
                 {parts.map((p) => (
                   <li key={p.id} className="flex items-start justify-between gap-2 py-2">
-                    <div>
-                      <p className="font-medium">{p.name} <span className="text-muted font-normal">× {p.quantity}</span></p>
-                      {p.note && <p className="text-xs text-muted">{p.note}</p>}
+                    <div className="min-w-0">
+                      <p className="font-medium break-words">{p.name} <span className="text-muted font-normal">× {Number(p.quantity).toLocaleString("vi-VN")}</span></p>
+                      {p.note && <p className="text-[13px] text-muted break-words">{p.note}</p>}
                     </div>
                     {(staff || p.created_by === profile.id) && (
-                      <ActionButton action={deletePart.bind(null, t.id, p.id)} confirm={`Xóa linh kiện ${p.name}?`} className="p-1 text-danger" aria-label="Xóa linh kiện">
-                        <X className="w-4 h-4" />
+                      <ActionButton action={deletePart.bind(null, t.id, p.id)} confirm={`Xóa linh kiện ${p.name}?`} className="p-1 text-danger">
+                        <X className="w-4 h-4" /><span className="sr-only">Xóa linh kiện</span>
                       </ActionButton>
                     )}
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-muted mb-3">Chưa có linh kiện.</p>}
+            ) : <p className="text-[15px] lg:text-sm text-muted mb-3">Chưa có linh kiện thay thế.</p>}
             {t.status !== "done" && t.status !== "cancelled" && (
-              <ActionForm action={addPart.bind(null, t.id)} submit="Thêm" resetOnSuccess className="grid grid-cols-[1fr_5rem] gap-2 items-end">
+              <ActionForm action={addPart.bind(null, t.id)} submit="Thêm" resetOnSuccess className="grid grid-cols-[1fr_6.5rem] gap-2 items-end">
                 <Field label="Tên linh kiện"><input name="name" required className="input" /></Field>
-                <Field label="SL"><input name="quantity" type="number" min="0.01" step="any" defaultValue={1} className="input" /></Field>
+                <Field label="Số lượng"><input name="quantity" type="number" min="0.01" step="any" defaultValue={1} className="input" /></Field>
                 <div className="col-span-2"><Field label="Ghi chú"><input name="note" className="input" /></Field></div>
               </ActionForm>
             )}
@@ -138,12 +138,12 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
 
           <section className="card p-4 sm:p-5 order-4">
             <h2 className="font-semibold mb-1">Chữ ký điện tử</h2>
-            <p className="text-xs text-muted mb-4">Chữ ký được in vào biên bản sửa chữa kèm tên và thời điểm ký.</p>
+            <p className="text-[13px] text-muted mb-4">Chữ ký được in vào biên bản sửa chữa kèm tên và thời điểm ký.</p>
             <div className="space-y-5 divide-y divide-line">
               {sigs.map((s) => (
                 <div key={s.kind} className="pt-4 first:pt-0">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <h3 className="text-sm font-semibold">{s.title}</h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h3 className="text-[15px] lg:text-sm font-semibold">{s.title}</h3>
                     {s.path
                       ? <Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Đã ký</Pill>
                       : <Pill className="bg-amber-50 text-amber-800 border-amber-200">Chưa ký</Pill>}
@@ -151,13 +151,13 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
                   {s.path && (
                     <div className="mb-3">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url(s.path)} alt={`Chữ ký ${s.title.toLowerCase()}`} className="h-28 border border-line rounded-lg bg-white" />
-                      <p className="text-xs text-muted mt-1">{s.name} · {fmtDateTime(s.at)}</p>
+                      <img src={url(s.path)} alt={`Chữ ký ${s.title.toLowerCase()}`} className="h-28 max-w-full border border-line rounded-lg bg-white" />
+                      <p className="text-[13px] text-muted mt-1 break-words">{s.name || "—"} · {fmtDateTime(s.at)}</p>
                     </div>
                   )}
                   {s.canSign
                     ? <SignaturePad ticketId={t.id} kind={s.kind} signerName={s.kind === "customer" ? undefined : profile.full_name} />
-                    : !s.path && <p className="text-xs text-subtle">{s.who}</p>}
+                    : !s.path && s.who && <p className="text-[13px] text-subtle">{s.who}</p>}
                 </div>
               ))}
             </div>
@@ -180,20 +180,20 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
           <section className="card p-4 sm:p-5 order-5">
             <h2 className="font-semibold mb-3">Lượt quét QR</h2>
             {logs?.length ? (
-              <ul className="space-y-2.5 text-sm">
+              <ul className="space-y-2.5 text-[15px] lg:text-sm">
                 {logs.map((l) => (
                   <li key={l.id} className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-medium">{(l.technician as unknown as { full_name: string } | null)?.full_name}</p>
-                      <p className="text-xs text-muted">{fmtDateTime(l.created_at)}{l.reason && ` · ${l.reason}`}</p>
+                    <div className="min-w-0">
+                      <p className="font-medium break-words">{(l.technician as unknown as { full_name: string } | null)?.full_name ?? "—"}</p>
+                      <p className="text-[13px] text-muted break-words">{fmtDateTime(l.created_at)}{l.reason && ` · ${l.reason}`}</p>
                     </div>
                     <Pill className={l.allowed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-danger-soft text-danger border-danger/30"}>
-                      {l.action === "check_in" ? "Check-in" : "Check-out"}{!l.allowed && " ✕"}
+                      {l.action === "check_in" ? "Check-in" : "Check-out"}{!l.allowed && " · bị từ chối"}
                     </Pill>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-muted">Chưa có lượt quét.</p>}
+            ) : <p className="text-[15px] lg:text-sm text-muted">Chưa có lượt quét QR cho phiếu này.</p>}
           </section>
         </div>
       </div>

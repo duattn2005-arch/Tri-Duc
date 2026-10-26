@@ -10,7 +10,7 @@ export async function openNotification(id: string, link: string | null) {
   const supabase = await createClient();
   await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id).eq("user_id", profile.id).is("read_at", null);
   revalidatePath("/", "layout");
-  redirect(link?.startsWith("/") ? link : "/thong-bao");
+  redirect(link && /^\/(?!\/)/.test(link) ? link : "/thong-bao");
 }
 
 export async function markAllRead() {
