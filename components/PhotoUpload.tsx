@@ -33,7 +33,7 @@ export function PhotoUpload({ ticketId }: { ticketId: string }) {
         {busy ? "Đang tải..." : "Thêm ảnh"}
         <input type="file" accept="image/*" capture="environment" multiple className="sr-only" onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
       </label>
-      {error && <p className="text-xs text-rose-700 mt-2" role="alert">{error}</p>}
+      {error && <p className="text-xs text-danger mt-2" role="alert">{error}</p>}
     </div>
   );
 }

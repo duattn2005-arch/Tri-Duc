@@ -23,21 +23,22 @@ export const roleLabel: Record<Role, string> = { admin: "Quản trị", manager:
 export const statusLabel: Record<TicketStatus, string> = {
   new: "Mới", assigned: "Đã phân công", in_progress: "Đang sửa", waiting_parts: "Chờ linh kiện", done: "Hoàn thành", cancelled: "Đã hủy",
 };
+// Badge thống nhất: teal = đang xử lý; xanh lá = xong; vàng = chờ; xám = mới/hủy. Đỏ chỉ cho khẩn/quá hạn/lỗi.
 export const statusStyle: Record<TicketStatus, string> = {
   new: "bg-slate-100 text-slate-700 border-slate-200",
-  assigned: "bg-[#ddfbff] text-[#00626a] border-[#98f0fb]",
+  assigned: "bg-primary-soft text-primary-strong border-primary-line",
   in_progress: "bg-sky-50 text-sky-700 border-sky-200",
   waiting_parts: "bg-amber-50 text-amber-800 border-amber-200",
   done: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  cancelled: "bg-rose-50 text-rose-700 border-rose-200",
+  cancelled: "bg-slate-100 text-slate-600 border-slate-200 line-through",
 };
 
 export const priorityLabel: Record<Priority, string> = { low: "Thấp", normal: "Bình thường", high: "Cao", urgent: "Khẩn cấp" };
 export const priorityStyle: Record<Priority, string> = {
-  low: "bg-slate-50 text-slate-600 border-slate-200",
-  normal: "bg-[#f1f5f9] text-[#505f76] border-[#e2e8f0]",
+  low: "bg-slate-100 text-slate-600 border-slate-200",
+  normal: "bg-slate-100 text-slate-600 border-slate-200",
   high: "bg-amber-50 text-amber-800 border-amber-200",
-  urgent: "bg-rose-50 text-rose-700 border-rose-200",
+  urgent: "bg-danger-soft text-danger border-danger/30",
 };
 
 export const scopeLabel: Record<ScanScope, string> = { device: "Thiết bị", customer: "Khách hàng", ticket: "Phiếu" };

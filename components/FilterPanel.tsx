@@ -15,10 +15,10 @@ export function FilterPanel({ search, active = 0, children }: { search?: React.R
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           aria-label="Bộ lọc"
-          className={`md:hidden btn-outline relative px-3 ${active ? "border-[#0e7c86] text-[#0e7c86]" : ""} ${search ? "" : "flex-1"}`}
+          className={`md:hidden btn-outline relative px-3 ${active ? "border-primary text-primary" : ""} ${search ? "" : "flex-1"}`}
         >
           <SlidersHorizontal className="w-4 h-4" />{!search && "Bộ lọc"}
-          {active > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-[#0e7c86] text-white text-[11px] flex items-center justify-center">{active}</span>}
+          {active > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-primary text-white text-[11px] flex items-center justify-center">{active}</span>}
         </button>
         <div className={`filter-items ${open ? "grid" : "hidden"} basis-full gap-2 md:contents`}>{children}</div>
         <button className="btn-primary px-4">{search ? "Tìm" : "Lọc"}</button>

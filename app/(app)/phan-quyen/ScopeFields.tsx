@@ -17,7 +17,7 @@ export function ScopeFields({ o, tickets }: { o: Options; tickets: { id: string;
       <Field label="Phạm vi quyền">
         <div className="grid grid-cols-3 gap-2">
           {(Object.keys(scopeLabel) as ScanScope[]).map((s) => (
-            <label key={s} className={`text-center text-sm py-2 rounded-lg border cursor-pointer ${scope === s ? "border-[#0e7c86] bg-[#ddfbff] text-[#00626a] font-semibold" : "border-[#cbd5e1] text-[#505f76]"}`}>
+            <label key={s} className={`text-center text-sm py-2 rounded-lg border cursor-pointer ${scope === s ? "border-primary bg-primary-soft text-primary-strong font-semibold" : "border-line-strong text-muted"}`}>
               <input type="radio" name="scope" value={s} checked={scope === s} onChange={() => setScope(s)} className="sr-only" />
               {scopeLabel[s]}
             </label>

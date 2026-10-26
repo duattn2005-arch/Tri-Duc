@@ -57,8 +57,8 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
       />
 
       <FilterPanel active={[f.tu, f.den, staff && f.ktv, f.thiet_bi, f.hanh_dong, f.ket_qua].filter(Boolean).length}>
-        <label className="text-xs text-[#505f76]">Từ ngày<input type="date" name="tu" defaultValue={f.tu} className="input mt-0.5" /></label>
-        <label className="text-xs text-[#505f76]">Đến ngày<input type="date" name="den" defaultValue={f.den} className="input mt-0.5" /></label>
+        <label className="text-xs text-muted">Từ ngày<input type="date" name="tu" defaultValue={f.tu} className="input mt-0.5" /></label>
+        <label className="text-xs text-muted">Đến ngày<input type="date" name="den" defaultValue={f.den} className="input mt-0.5" /></label>
         {staff && (
           <select name="ktv" defaultValue={f.ktv ?? ""} className="input" aria-label="Kỹ thuật viên">
             <option value="">Tất cả KTV</option>
@@ -87,20 +87,20 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
         columns={[
           { header: "Thời gian", cell: (l) => <span className="font-mono text-xs">{fmtDateTime(l.created_at)}</span> },
           { header: "Kỹ thuật viên", cell: (l) => l.technician?.full_name ?? "—" },
-          { header: "Thiết bị", cell: (l) => <>{l.devices ? `${l.devices.code} · ${l.devices.name}` : "Mã không hợp lệ"}{l.tickets && <p className="text-xs text-[#64748b]">{l.tickets.code}</p>}</> },
-          { header: "Loại", mobile: "badge", cell: (l) => <span className="text-xs font-semibold text-[#505f76]">{actionLabel[l.action]}</span> },
+          { header: "Thiết bị", cell: (l) => <>{l.devices ? `${l.devices.code} · ${l.devices.name}` : "Mã không hợp lệ"}{l.tickets && <p className="text-xs text-muted">{l.tickets.code}</p>}</> },
+          { header: "Loại", mobile: "badge", cell: (l) => <span className="text-xs font-semibold text-muted">{actionLabel[l.action]}</span> },
           {
             header: "Kết quả", mobile: "badge", cell: (l) => (
               <>
-                <Pill className={l.allowed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"}>{l.allowed ? "Cho phép" : "Từ chối"}</Pill>
-                {l.reason && <p className="text-xs text-rose-700 mt-1">{l.reason}</p>}
+                <Pill className={l.allowed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-danger-soft text-danger border-danger/30"}>{l.allowed ? "Cho phép" : "Từ chối"}</Pill>
+                {l.reason && <p className="text-xs text-danger mt-1">{l.reason}</p>}
               </>
             ),
           },
           {
             header: "GPS", cell: (l) => gps(l)
-              ? <a href={`https://www.google.com/maps?q=${l.lat},${l.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-[#0e7c86] hover:underline"><MapPin className="w-3.5 h-3.5" />{gps(l)}</a>
-              : <span className="text-xs text-[#94a3b8]">Không có</span>,
+              ? <a href={`https://www.google.com/maps?q=${l.lat},${l.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><MapPin className="w-3.5 h-3.5" />{gps(l)}</a>
+              : <span className="text-xs text-subtle">Không có</span>,
           },
         ]}
       />

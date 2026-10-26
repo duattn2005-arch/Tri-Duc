@@ -11,7 +11,7 @@ export function TempPasswordButton({ id, name, highlight }: { id: string; name: 
     return (
       <div className="text-xs rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1.5">
         Mật khẩu tạm của {name}: <b className="font-mono text-sm select-all">{pw}</b>
-        <p className="text-[#505f76]">Báo cho người dùng, đăng nhập xong nên đổi mật khẩu.</p>
+        <p className="text-muted">Báo cho người dùng, đăng nhập xong nên đổi mật khẩu.</p>
       </div>
     );
   return (

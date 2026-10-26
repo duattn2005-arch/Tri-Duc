@@ -1,118 +1,146 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
-import { navItems, bottomNav } from "@/config/nav";
+import { motion } from "motion/react";
+import { navItems, bottomNav, secondaryNav } from "@/config/nav";
 import { brand } from "@/config/brand";
 import { BrandLogo } from "./BrandLogo";
 import { InstallApp } from "./InstallApp";
 import { Toaster } from "./Toaster";
+import { Sheet } from "./Sheet";
+import { ThemeToggle } from "./ThemeToggle";
+import { PullToRefresh } from "./PullToRefresh";
+import { Realtime } from "./Realtime";
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
-const Badge = ({ n }: { n: number }) =>
-  n > 0 ? <span className="ml-auto min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">{n > 99 ? "99+" : n}</span> : null;
+const Badge = ({ n, dot = false }: { n: number; dot?: boolean }) =>
+  n <= 0 ? null : dot
+    ? <span className="absolute top-1 right-1/2 translate-x-4 w-2.5 h-2.5 rounded-full bg-danger ring-2 ring-surface" />
+    : <span className="ml-auto min-w-5 h-5 px-1 rounded-full bg-danger text-white text-[10px] font-bold flex items-center justify-center">{n > 99 ? "99+" : n}</span>;
 
-const SidebarBrand = () => (
-  <Link href="/" className="flex justify-center px-4 py-3 border-b border-[#e2e8f0]" aria-label="Trang chủ">
-    <BrandLogo height={56} />
-  </Link>
+type User = { id: string; name: string; role: string };
+
+const Avatar = ({ name, size = 36 }: { name: string; size?: number }) => (
+  <span style={{ width: size, height: size }} className="rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0 select-none">
+    {name.split(" ").pop()?.[0] ?? "?"}
+  </span>
 );
 
-export function AppShell({ children, userSlot, unread = 0 }: { children: React.ReactNode; userSlot?: React.ReactNode; unread?: number }) {
+// Bố cục: điện thoại = header 56px + thanh dưới; tablet (md) = rail biểu tượng; máy tính (lg) = sidebar đầy đủ
+export function AppShell({ children, user, account, unread = 0 }: { children: React.ReactNode; user: User; account: React.ReactNode; unread?: number }) {
   const path = usePathname();
-  const [open, setOpen] = useState(false);
-
-  const nav = (
-    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Điều hướng chính">
-      {navItems.map(({ href, label, icon: Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          onClick={() => setOpen(false)}
-          className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition duration-200 ${
-            isActive(path, href)
-              ? "bg-gradient-to-r from-[#ddfbff] to-[#ddfbff]/30 text-[#00626a] font-semibold before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:rounded-r-full before:bg-[#0e7c86]"
-              : "text-[#505f76] hover:bg-[#f1f5f9] hover:text-[#191c1e] hover:translate-x-0.5"
-          }`}
-        >
-          <Icon className={`w-4.5 h-4.5 transition-transform duration-200 group-hover:scale-110 ${isActive(path, href) ? "text-[#0e7c86]" : ""}`} />
-          {label}
-          {href === "/thong-bao" && <Badge n={unread} />}
-        </Link>
-      ))}
-    </nav>
-  );
+  const [menu, setMenu] = useState(false);
 
   return (
-    <div className="min-h-screen lg:flex">
-      {/* Sidebar desktop */}
-      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white/80 backdrop-blur-xl border-r border-[#e2e8f0]/80 h-screen sticky top-0 print:hidden">
-        <SidebarBrand />
-        {nav}
-        <div className="px-3 pb-2"><InstallApp /></div>
-        {userSlot && <div className="border-t border-[#f1f5f9] p-3">{userSlot}</div>}
+    <div className="min-h-dvh md:flex">
+      {/* Rail (tablet) / sidebar (máy tính) */}
+      <aside className="hidden md:flex md:flex-col md:w-[84px] lg:w-64 shrink-0 bg-surface border-r border-line h-dvh sticky top-0 print:hidden">
+        <Link href="/" className="flex justify-center items-center h-16 lg:h-20 border-b border-line px-3" aria-label="Trang chủ" title={brand.companyName}>
+          <Image src="/icon-192.png" alt={brand.shortName} width={36} height={36} className="lg:hidden rounded-lg" />
+          <span className="hidden lg:block"><BrandLogo height={52} /></span>
+        </Link>
+        <nav className="flex-1 overflow-y-auto px-2 lg:px-3 py-3 space-y-1" aria-label="Điều hướng chính">
+          {navItems.map(({ href, label, short, icon: Icon }) => {
+            const on = isActive(path, href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                title={label}
+                className={`relative flex flex-col lg:flex-row items-center gap-1 lg:gap-3 px-1 lg:px-3 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium transition active:scale-95 ${on ? "text-primary-strong font-semibold" : "text-muted hover:bg-soft hover:text-fg"}`}
+              >
+                {on && <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-primary-soft" />}
+                <Icon className={`relative w-5 h-5 ${on ? "text-primary" : ""}`} />
+                <span className="relative lg:hidden text-center leading-tight">{short}</span>
+                <span className="relative hidden lg:inline">{label}</span>
+                {href === "/thong-bao" && <span className="relative hidden lg:contents"><Badge n={unread} /></span>}
+                {href === "/thong-bao" && <span className="lg:hidden"><Badge n={unread} dot /></span>}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="hidden lg:block px-3 pb-2"><InstallApp /></div>
+        <button type="button" onClick={() => setMenu(true)} className="flex items-center justify-center lg:justify-start gap-2.5 border-t border-line p-3 hover:bg-soft transition text-left" aria-label="Tài khoản">
+          <Avatar name={user.name} />
+          <span className="hidden lg:block min-w-0">
+            <span className="block text-sm font-semibold truncate">{user.name}</span>
+            <span className="block text-[11px] text-muted">{user.role}</span>
+          </span>
+        </button>
       </aside>
 
-      {/* Header mobile */}
-      <header className="lg:hidden sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-[#e2e8f0]/70 px-4 py-2.5 flex items-center justify-between gap-2 print:hidden">
-        <Link href="/" aria-label="Trang chủ"><BrandLogo height={32} /></Link>
-        <button type="button" onClick={() => setOpen(true)} className="p-2 rounded-xl text-[#505f76] hover:bg-[#f1f5f9] active:scale-90 transition" aria-label="Mở menu">
-          <Menu className="w-5 h-5" />
-        </button>
-      </header>
+      <div className="flex-1 min-w-0 flex flex-col min-h-dvh">
+        {/* Header điện thoại 56px: logo trái, avatar phải */}
+        <header className="md:hidden sticky top-0 z-30 h-14 pt-[env(safe-area-inset-top)] box-content bg-surface/85 backdrop-blur-xl border-b border-line flex items-center justify-between px-4 print:hidden">
+          <Link href="/" aria-label="Trang chủ" title={brand.companyName}><BrandLogo height={30} /></Link>
+          <button type="button" onClick={() => setMenu(true)} className="active:scale-90 transition rounded-full" aria-label="Tài khoản và menu">
+            <Avatar name={user.name} size={34} />
+          </button>
+        </header>
 
-      {/* Drawer mobile */}
-      {open && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div className="animate-fade absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
-          <aside className="animate-drawer relative w-72 max-w-[85%] bg-white h-full flex flex-col shadow-2xl rounded-r-3xl">
-            <div className="px-4 py-3 border-b border-[#e2e8f0] flex items-center justify-between gap-2">
-              <BrandLogo height={32} />
-              <button type="button" onClick={() => setOpen(false)} className="p-2 rounded-lg text-[#505f76]" aria-label="Đóng menu">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            {nav}
-            <div className="px-3 pb-2"><InstallApp /></div>
-        {userSlot && <div className="border-t border-[#f1f5f9] p-3">{userSlot}</div>}
-          </aside>
-        </div>
-      )}
-
-      <div className="flex-1 min-w-0 flex flex-col min-h-screen lg:min-h-0">
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-5">{children}</main>
-        <Toaster />
-        <footer className="px-4 sm:px-6 lg:px-8 pt-2 pb-28 lg:pb-6 text-[11px] text-[#94a3b8] print:hidden">
-          © {new Date().getFullYear()} {brand.companyName}
-        </footer>
+        <PullToRefresh>
+          <main className="flex-1 px-4 md:px-6 lg:px-8 pt-4 md:pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-8">{children}</main>
+        </PullToRefresh>
+        <footer className="hidden lg:block px-8 pb-6 text-[11px] text-subtle print:hidden">© {new Date().getFullYear()} {brand.companyName}</footer>
       </div>
 
-      {/* Bottom nav mobile, Quét QR ở giữa */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/85 backdrop-blur-xl border-t border-[#e2e8f0]/70 shadow-[0_-4px_20px_-8px_rgba(15,23,42,0.12)] grid grid-cols-5 pb-[env(safe-area-inset-bottom)] print:hidden" aria-label="Điều hướng nhanh">
+      {/* Thanh điều hướng dưới (điện thoại), Quét QR ở giữa */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/90 backdrop-blur-xl border-t border-line grid grid-cols-5 h-[calc(64px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] print:hidden" aria-label="Điều hướng nhanh">
         {bottomNav.map((href) => {
           const item = navItems.find((n) => n.href === href)!;
           const Icon = item.icon;
+          const on = isActive(path, href);
           if (href === "/quet")
             return (
-              <Link key={href} href={href} className="flex flex-col items-center -mt-6 active:scale-90 transition-transform" aria-label={item.label}>
-                <span className="animate-qr-ring w-14 h-14 rounded-full bg-gradient-to-br from-[#18a6b2] to-[#00626a] text-white flex items-center justify-center ring-4 ring-white">
+              <Link key={href} href={href} className="flex flex-col items-center -mt-5" aria-label={item.label}>
+                <motion.span whileTap={{ scale: 0.88 }} className="animate-qr-ring w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center ring-4 ring-bg">
                   <Icon className="w-6 h-6" />
-                </span>
-                <span className="text-[10px] font-semibold text-[#0e7c86] mt-0.5">{item.short}</span>
+                </motion.span>
+                <span className="text-[10px] font-semibold text-primary mt-0.5">{item.short}</span>
               </Link>
             );
           return (
-            <Link key={href} href={href} className={`relative flex flex-col items-center justify-center py-2 text-[10px] font-medium transition active:scale-90 ${isActive(path, href) ? "text-[#0e7c86] font-semibold" : "text-[#64748b]"}`}>
-              {href === "/thong-bao" && unread > 0 && <span className="absolute top-1.5 left-1/2 ml-1.5 w-2 h-2 rounded-full bg-rose-600" />}
-              <span className={`mb-0.5 px-3.5 py-0.5 rounded-full transition-colors duration-300 ${isActive(path, href) ? "bg-[#ddfbff]" : ""}`}><Icon className="w-5 h-5" /></span>
+            <Link key={href} href={href} className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${on ? "text-primary font-semibold" : "text-muted"}`}>
+              <motion.span whileTap={{ scale: 0.85 }} className="relative px-4 py-1 rounded-full">
+                {on && <motion.span layoutId="bottom-active" className="absolute inset-0 rounded-full bg-primary-soft" />}
+                <Icon className="relative w-5 h-5" />
+              </motion.span>
               {item.short}
+              {href === "/thong-bao" && <Badge n={unread} dot />}
             </Link>
           );
         })}
       </nav>
+
+      {/* Menu avatar: mục phụ + giao diện + tài khoản */}
+      <Sheet open={menu} onClose={() => setMenu(false)} title="Tài khoản">
+        <div className="flex items-center gap-3 mb-4">
+          <Avatar name={user.name} size={44} />
+          <div className="min-w-0">
+            <p className="font-semibold truncate">{user.name}</p>
+            <p className="text-xs text-muted">{user.role}</p>
+          </div>
+        </div>
+        <nav className="grid grid-cols-2 gap-2 md:hidden" aria-label="Mục khác">
+          {secondaryNav.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} onClick={() => setMenu(false)} className={`flex items-center gap-2.5 p-3 rounded-xl border text-sm font-medium active:scale-95 transition ${isActive(path, href) ? "border-primary bg-primary-soft text-primary-strong" : "border-line text-fg"}`}>
+              <Icon className="w-5 h-5 text-primary shrink-0" />{label}
+            </Link>
+          ))}
+        </nav>
+        <p className="text-xs font-semibold text-muted uppercase tracking-wide mt-5 mb-2">Giao diện</p>
+        <ThemeToggle />
+        <div className="mt-4 space-y-2">
+          <div className="lg:hidden"><InstallApp /></div>
+          {account}
+        </div>
+      </Sheet>
+      <Toaster />
+      <Realtime userId={user.id} />
     </div>
   );
 }

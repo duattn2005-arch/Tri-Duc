@@ -1,43 +1,22 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useTransition } from "react";
-import { Loader2, X } from "lucide-react";
+import { createContext, useContext, useState, useTransition } from "react";
+import { Loader2 } from "lucide-react";
+import { Sheet } from "./Sheet";
 import { toast } from "./Toaster";
 
 export type ActionResult = { error?: string } | void;
 
 const CloseCtx = createContext<() => void>(() => {});
 
-export function Modal({ trigger, title, children, triggerClassName = "btn-primary" }: { trigger: React.ReactNode; title: string; children: React.ReactNode; triggerClassName?: string }) {
+export function Modal({ trigger, title, children, triggerClassName = "btn-primary", label }: { trigger: React.ReactNode; title: string; children: React.ReactNode; triggerClassName?: string; label?: string }) {
   const [open, setOpen] = useState(false);
-  // Esc để đóng
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
   return (
     <>
-      <button type="button" className={triggerClassName} onClick={() => setOpen(true)}>{trigger}</button>
-      {open && (
-        <div
-          className="animate-fade fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-0 sm:p-4"
-          role="dialog" aria-modal="true" aria-label={title}
-          onClick={(e) => e.target === e.currentTarget && setOpen(false)}
-        >
-          <div className="animate-sheet bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="sm:hidden flex justify-center pt-2"><span className="w-10 h-1 rounded-full bg-[#cbd5e1]" /></div>
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e2e8f0] sticky top-0 bg-white/95 backdrop-blur z-10">
-              <h2 className="font-semibold">{title}</h2>
-              <button type="button" onClick={() => setOpen(false)} className="p-1.5 rounded-lg text-[#64748b] hover:bg-[#f1f5f9]" aria-label="Đóng"><X className="w-4 h-4" /></button>
-            </div>
-            <div className="p-5">
-              <CloseCtx.Provider value={() => setOpen(false)}>{children}</CloseCtx.Provider>
-            </div>
-          </div>
-        </div>
-      )}
+      <button type="button" className={triggerClassName} onClick={() => setOpen(true)} aria-label={label}>{trigger}</button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={title}>
+        <CloseCtx.Provider value={() => setOpen(false)}>{children}</CloseCtx.Provider>
+      </Sheet>
     </>
   );
 }
@@ -66,7 +45,7 @@ export function ActionForm({ action, children, submit = "Lưu", className = "spa
       }}
     >
       {children}
-      {error && <p className="animate-fade text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2" role="alert">{error}</p>}
+      {error && <p className="animate-fade text-sm text-danger bg-danger-soft border border-danger/30 rounded-xl px-3 py-2" role="alert">{error}</p>}
       <button type="submit" disabled={pending} className="btn-primary w-full sm:w-auto">
         {pending && <Loader2 className="w-4 h-4 animate-spin" />}{pending ? "Đang lưu..." : submit}
       </button>

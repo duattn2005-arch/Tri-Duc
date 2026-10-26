@@ -55,7 +55,7 @@ function Pad({ ticketId, kind = "customer", signerName }: { ticketId: string; ki
     <div className="space-y-2">
       <canvas
         ref={canvas}
-        className="w-full h-44 rounded-lg border border-dashed border-[#94a3b8] bg-[#f8fafc] touch-none cursor-crosshair"
+        className="w-full h-44 rounded-lg border border-dashed border-subtle bg-white touch-none cursor-crosshair"
         aria-label="Khung ký tên của khách hàng"
         onPointerDown={(e) => {
           drawing.current = true;
@@ -75,8 +75,8 @@ function Pad({ ticketId, kind = "customer", signerName }: { ticketId: string; ki
       />
       {kind === "customer"
         ? <input value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder="Họ tên người ký (đại diện khách hàng)" />
-        : <p className="text-sm text-[#505f76]">Người ký: <b>{signerName}</b></p>}
-      {error && <p className="text-xs text-rose-700" role="alert">{error}</p>}
+        : <p className="text-sm text-muted">Người ký: <b>{signerName}</b></p>}
+      {error && <p className="text-xs text-danger" role="alert">{error}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={clear} className="btn-outline">Ký lại</button>
         <button type="button" onClick={save} disabled={busy} className="btn-primary">{busy ? "Đang lưu..." : "Lưu chữ ký"}</button>

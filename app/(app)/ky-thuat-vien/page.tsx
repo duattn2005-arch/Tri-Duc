@@ -86,25 +86,25 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
           {
             header: "Nhân sự", cell: (p) => (
               <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-full bg-[#ddfbff] text-[#00626a] flex items-center justify-center text-sm font-bold shrink-0">{p.full_name.split(" ").pop()?.[0]}</span>
+                <span className="w-9 h-9 rounded-full bg-primary-soft text-primary-strong flex items-center justify-center text-sm font-bold shrink-0">{p.full_name.split(" ").pop()?.[0]}</span>
                 <div>
                   <p className="font-semibold">{p.full_name}</p>
-                  <p className="text-xs text-[#64748b]">{roleLabel[p.role]}</p>
+                  <p className="text-xs text-muted">{roleLabel[p.role]}</p>
                   {!p.active && <Pill className="bg-amber-50 text-amber-800 border-amber-200 mt-1">Chờ duyệt / đã khóa</Pill>}
-                  {p.reset_requested_at && <Pill className="bg-rose-50 text-rose-700 border-rose-200 mt-1">Quên mật khẩu · {fmtDateTime(p.reset_requested_at)}</Pill>}
+                  {p.reset_requested_at && <Pill className="bg-danger-soft text-danger border-danger/30 mt-1">Quên mật khẩu · {fmtDateTime(p.reset_requested_at)}</Pill>}
                 </div>
               </div>
             ),
           },
-          { header: "Liên hệ", cell: (p) => <>{p.phone ?? "—"}<p className="text-xs text-[#64748b]">{isPhoneEmail(p.email) ? "Đăng nhập bằng SĐT" : p.email}</p></> },
+          { header: "Liên hệ", cell: (p) => <>{p.phone ?? "—"}<p className="text-xs text-muted">{isPhoneEmail(p.email) ? "Đăng nhập bằng SĐT" : p.email}</p></> },
           ...(staff ? [
             { header: "Phiếu đang mở", cell: (p: Row) => <span className="font-mono">{p.open}</span> },
             { header: "Xong tháng này", cell: (p: Row) => <span className="font-mono">{p.doneMonth}</span> },
             { header: "Lượt quét tháng", cell: (p: Row) => <span className="font-mono">{p.scansMonth}</span> },
             {
               header: "Hiện trường", cell: (p: Row) => p.onSite
-                ? <><Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Đang check-in</Pill><p className="text-xs text-[#64748b] mt-1">{p.onSite}</p></>
-                : <span className="text-xs text-[#94a3b8]">—</span>,
+                ? <><Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Đang check-in</Pill><p className="text-xs text-muted mt-1">{p.onSite}</p></>
+                : <span className="text-xs text-subtle">—</span>,
             },
           ] : []),
           ...(admin ? [{
@@ -123,7 +123,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
                     <Field label="Điện thoại"><input name="phone" defaultValue={p.phone ?? ""} className="input" /></Field>
                     <Field label="Vai trò"><RoleSelect value={p.role} /></Field>
                   </div>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} className="accent-[#0e7c86]" />Đang hoạt động (bỏ chọn để khóa tài khoản)</label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} className="accent-primary" />Đang hoạt động (bỏ chọn để khóa tài khoản)</label>
                   <Field label="Đặt lại mật khẩu (để trống nếu không đổi)"><input name="new_password" type="text" minLength={8} autoComplete="off" className="input" placeholder="Mật khẩu mới, tối thiểu 8 ký tự" /></Field>
                 </ActionForm>
               </Modal>

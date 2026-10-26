@@ -24,18 +24,18 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
       {!devices.length ? <Empty>Chưa chọn thiết bị nào. Quay lại danh sách và tích chọn thiết bị cần in.</Empty> : (
         <div className="grid sm:grid-cols-2 gap-4 print:grid-cols-2 print:gap-3">
           {devices.map((d) => (
-            <div key={d.id} className="bg-white border-2 border-[#0e7c86] rounded-xl p-4 flex gap-4 break-inside-avoid">
+            <div key={d.id} className="bg-surface border-2 border-primary rounded-xl p-4 flex gap-4 break-inside-avoid">
               <QrImage token={d.qr_token} size={128} />
               <div className="min-w-0 flex flex-col">
                 <div className="flex items-center gap-2">
                   <BrandLogo height={24} />
-                  <span className="text-sm font-bold text-[#0e7c86]">{brand.shortName}</span>
+                  <span className="text-sm font-bold text-primary">{brand.shortName}</span>
                 </div>
                 <p className="font-mono text-sm font-bold mt-2">{d.code}</p>
                 <p className="text-sm font-semibold leading-snug">{d.name}</p>
-                {d.serial && <p className="text-[11px] font-mono text-[#505f76]">SN: {d.serial}</p>}
-                {d.customers?.name && <p className="text-[11px] text-[#505f76]">{d.customers.name}</p>}
-                <p className="text-[10px] text-[#64748b] mt-auto pt-1">Quét mã để check-in / check-out</p>
+                {d.serial && <p className="text-[11px] font-mono text-muted">SN: {d.serial}</p>}
+                {d.customers?.name && <p className="text-[11px] text-muted">{d.customers.name}</p>}
+                <p className="text-[10px] text-muted mt-auto pt-1">Quét mã để check-in / check-out</p>
               </div>
             </div>
           ))}

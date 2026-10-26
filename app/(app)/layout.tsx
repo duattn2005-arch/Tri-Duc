@@ -16,30 +16,28 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .eq("user_id", profile.id)
     .is("read_at", null);
 
-  const user = (
-    <div className="flex items-center gap-2.5">
-      <div className="w-9 h-9 rounded-full bg-[#ddfbff] text-[#00626a] flex items-center justify-center text-sm font-bold shrink-0">
-        {profile.full_name.split(" ").pop()?.[0] ?? "?"}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold truncate">{profile.full_name}</p>
-        <p className="text-[11px] text-[#64748b]">{roleLabel[profile.role]}</p>
-      </div>
-      <Modal title="Mật khẩu & khôi phục" triggerClassName="p-2 rounded-lg text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#0e7c86]" trigger={<KeyRound className="w-4 h-4" aria-label="Đổi mật khẩu" />}>
+  // Phần tài khoản trong menu avatar (chạy phía server: đổi mật khẩu, đăng xuất)
+  const account = (
+    <>
+      <Modal title="Mật khẩu & khôi phục" triggerClassName="btn-outline w-full" trigger={<><KeyRound className="w-4 h-4" />Mật khẩu & mã khôi phục</>}>
         <h3 className="text-sm font-semibold mb-2">Đổi mật khẩu</h3>
-        <ActionForm action={changePassword} submit="Đổi mật khẩu">
+        <ActionForm action={changePassword} submit="Đổi mật khẩu" done="Đã đổi mật khẩu">
           <Field label="Mật khẩu mới (tối thiểu 8 ký tự)"><input name="password" type="password" required minLength={8} autoComplete="new-password" className="input" /></Field>
           <Field label="Nhập lại mật khẩu mới"><input name="password2" type="password" required minLength={8} autoComplete="new-password" className="input" /></Field>
         </ActionForm>
         <MyRecoveryCode />
       </Modal>
       <form action={signOut}>
-        <button type="submit" className="p-2 rounded-lg text-[#64748b] hover:bg-[#f1f5f9] hover:text-rose-600" title="Đăng xuất" aria-label="Đăng xuất">
-          <LogOut className="w-4 h-4" />
+        <button type="submit" className="btn-outline w-full text-danger hover:text-danger hover:bg-danger-soft hover:border-danger/30">
+          <LogOut className="w-4 h-4" />Đăng xuất
         </button>
       </form>
-    </div>
+    </>
   );
 
-  return <AppShell userSlot={user} unread={count ?? 0}>{children}</AppShell>;
+  return (
+    <AppShell user={{ id: profile.id, name: profile.full_name, role: roleLabel[profile.role] }} account={account} unread={count ?? 0}>
+      {children}
+    </AppShell>
+  );
 }

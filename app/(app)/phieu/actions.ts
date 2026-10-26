@@ -68,6 +68,17 @@ export async function deleteTicket(id: string) {
   redirect("/phieu");
 }
 
+// Kanban: chỉ đổi trạng thái (database vẫn kiểm điều kiện từng bước)
+export async function setStatus(id: string, status: TicketStatus) {
+  return run(async () => {
+    await requireRole("admin", "manager");
+    if (!(status in statusLabel)) throw new Error("Trạng thái không hợp lệ");
+    const supabase = await createClient();
+    must(await supabase.from("tickets").update({ status }).eq("id", id));
+    refresh(id);
+  });
+}
+
 export async function changeStatus(id: string, fd: FormData) {
   return run(async () => {
     const profile = await getProfile();

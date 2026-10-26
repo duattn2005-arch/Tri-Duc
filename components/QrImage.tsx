@@ -12,5 +12,5 @@ export function QrImage({ token, size = 160 }: { token: string; size?: number })
   return src
     // eslint-disable-next-line @next/next/no-img-element
     ? <img src={src} alt="Mã QR thiết bị" width={size} height={size} />
-    : <div style={{ width: size, height: size }} className="bg-[#f1f5f9] rounded" />;
+    : <div style={{ width: size, height: size }} className="bg-soft rounded" />;
 }

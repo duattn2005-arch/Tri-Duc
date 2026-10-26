@@ -126,14 +126,14 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
           <video ref={video} playsInline muted className="w-full h-full object-cover" />
           <div className="absolute inset-8 border-2 border-white/80 rounded-2xl pointer-events-none" />
         </div>
-        <p className="text-sm text-center text-[#505f76] mt-3 flex items-center justify-center gap-1.5"><ScanLine className="w-4 h-4" />Đưa mã QR trên tem thiết bị vào khung</p>
+        <p className="text-sm text-center text-muted mt-3 flex items-center justify-center gap-1.5"><ScanLine className="w-4 h-4" />Đưa mã QR trên tem thiết bị vào khung</p>
         {inApp && !camError && (
           <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3">
             Bạn đang mở trong Zalo/Facebook, camera có thể không chạy. Nên bấm ⋯ → “Mở bằng trình duyệt”.
           </p>
         )}
         {camError && (
-          <div className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 mt-3" role="alert">
+          <div className="text-sm text-danger bg-danger-soft border border-danger/30 rounded-lg px-3 py-2 mt-3" role="alert">
             {camError}
             <button type="button" onClick={() => setAttempt((n) => n + 1)} className="btn-outline w-full mt-2"><RefreshCw className="w-4 h-4" />Thử lại</button>
           </div>
@@ -148,22 +148,22 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
   return (
     <div className="max-w-md mx-auto space-y-4">
       <div className="card p-5">
-        {device === undefined ? <p className="text-sm text-[#64748b]">Đang tra cứu thiết bị...</p>
+        {device === undefined ? <p className="text-sm text-muted">Đang tra cứu thiết bị...</p>
           : device ? (
             <>
-              <span className="font-mono text-xs bg-[#ddfbff] text-[#00626a] px-1.5 py-0.5 rounded">{device.code}</span>
+              <span className="font-mono text-xs bg-primary-soft text-primary-strong px-1.5 py-0.5 rounded">{device.code}</span>
               <p className="font-semibold text-lg mt-1">{device.name}</p>
-              <p className="text-sm text-[#505f76]">{device.customers?.name}{device.location && ` · ${device.location}`}</p>
+              <p className="text-sm text-muted">{device.customers?.name}{device.location && ` · ${device.location}`}</p>
             </>
-          ) : <p className="text-sm font-semibold text-rose-700">Mã QR không thuộc thiết bị nào</p>}
+          ) : <p className="text-sm font-semibold text-danger">Mã QR không thuộc thiết bị nào</p>}
       </div>
 
       {result ? (
-        <div className={`animate-sheet card p-5 text-center border-2 ${result.allowed ? "border-emerald-300 bg-emerald-50" : "border-rose-300 bg-rose-50"}`} role="status">
-          {result.allowed ? <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" /> : <XCircle className="w-12 h-12 mx-auto text-rose-600" />}
-          <p className={`text-lg font-bold mt-2 ${result.allowed ? "text-emerald-800" : "text-rose-800"}`}>{result.allowed ? "Thành công" : "Bị từ chối"}</p>
-          {result.reason && <p className="text-sm text-rose-800 mt-1">{result.reason}</p>}
-          <p className="text-xs text-[#505f76] mt-2">{fmtDateTime(result.at)} · đã ghi nhật ký</p>
+        <div className={`animate-sheet card p-5 text-center border-2 ${result.allowed ? "border-emerald-300 bg-emerald-50" : "border-danger/30 bg-danger-soft"}`} role="status">
+          {result.allowed ? <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" /> : <XCircle className="w-12 h-12 mx-auto text-danger" />}
+          <p className={`text-lg font-bold mt-2 ${result.allowed ? "text-emerald-800" : "text-danger"}`}>{result.allowed ? "Thành công" : "Bị từ chối"}</p>
+          {result.reason && <p className="text-sm text-danger mt-1">{result.reason}</p>}
+          <p className="text-xs text-muted mt-2">{fmtDateTime(result.at)} · đã ghi nhật ký</p>
           <button type="button" onClick={reset} className="btn-primary mt-4">Quét mã khác</button>
         </div>
       ) : (
@@ -172,8 +172,8 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
             <button type="button" disabled={!!busy} onClick={() => act("check_in")} className="btn-primary py-4 text-base"><LogIn className="w-5 h-5" />{busy === "check_in" ? "Đang gửi..." : "Check-in"}</button>
             <button type="button" disabled={!!busy} onClick={() => act("check_out")} className="btn-outline py-4 text-base"><LogOut className="w-5 h-5" />{busy === "check_out" ? "Đang gửi..." : "Check-out"}</button>
           </div>
-          <p className="text-xs text-center text-[#64748b] flex items-center justify-center gap-1"><MapPin className="w-3.5 h-3.5" />Ghi giờ + GPS; chỉ quét được khi đang ở tại nơi khách hàng</p>
-          <button type="button" onClick={reset} className="text-sm text-[#505f76] underline w-full">Quét mã khác</button>
+          <p className="text-xs text-center text-muted flex items-center justify-center gap-1"><MapPin className="w-3.5 h-3.5" />Ghi giờ + GPS; chỉ quét được khi đang ở tại nơi khách hàng</p>
+          <button type="button" onClick={reset} className="text-sm text-muted underline w-full">Quét mã khác</button>
         </>
       )}
     </div>

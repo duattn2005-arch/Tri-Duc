@@ -19,3 +19,6 @@ export const navItems: NavItem[] = [
 
 // Mobile bottom nav: Quét QR nằm giữa
 export const bottomNav = ["/", "/phieu", "/quet", "/lich", "/thong-bao"];
+
+// Mục phụ (không có ở thanh dưới) nằm trong menu avatar trên điện thoại
+export const secondaryNav = navItems.filter((n) => !bottomNav.includes(n.href));

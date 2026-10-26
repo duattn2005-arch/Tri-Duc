@@ -1,24 +1,93 @@
 @import "tailwindcss";
 
+/* Chế độ tối: theo máy, hoặc người dùng chọn (data-theme trên <html>) */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* ===== Design tokens: đổi màu toàn app chỉ ở đây ===== */
+:root {
+  --c-primary: #0e7c86;
+  --c-primary-strong: #00626a;
+  --c-primary-soft: #ddfbff;
+  --c-primary-line: #98f0fb;
+  --c-danger: #e53935;
+  --c-danger-soft: #fdecea;
+  --c-bg: #f6f8fa;
+  --c-surface: #ffffff;
+  --c-soft: #f1f5f9;
+  --c-line: #e2e8f0;
+  --c-line-strong: #cbd5e1;
+  --c-fg: #191c1e;
+  --c-muted: #505f76;
+  --c-subtle: #94a3b8;
+  --c-brand: #283891;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --c-primary: #26a5b0;
+  --c-primary-strong: #6fd6df;
+  --c-primary-soft: rgba(38, 165, 176, 0.16);
+  --c-primary-line: rgba(38, 165, 176, 0.45);
+  --c-danger: #ff5a52;
+  --c-danger-soft: rgba(229, 57, 53, 0.16);
+  --c-bg: #0b1215;
+  --c-surface: #121b20;
+  --c-soft: #1a252b;
+  --c-line: #243139;
+  --c-line-strong: #34454f;
+  --c-fg: #e7eef1;
+  --c-muted: #9fb1bd;
+  --c-subtle: #6c808c;
+  --c-brand: #8fa2ff;
+  color-scheme: dark;
+}
+
 @theme {
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-primary: #00626a;
-  --color-primary-container: #0e7c86;
-  --color-primary-light: #ddfbff;
-  --color-surface-bg: #f7f9fb;
-  --color-slate-sec: #505f76;
+  --color-primary: var(--c-primary);
+  --color-primary-strong: var(--c-primary-strong);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-primary-line: var(--c-primary-line);
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-soft: var(--c-soft);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-fg: var(--c-fg);
+  --color-muted: var(--c-muted);
+  --color-subtle: var(--c-subtle);
+  --color-brand: var(--c-brand);
+}
+
+/* Bảng màu phụ (badge xanh/vàng/xám) dịu lại khi tối */
+[data-theme="dark"] .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14); }
+[data-theme="dark"] .bg-amber-50 { background-color: rgba(245, 158, 11, 0.14); }
+[data-theme="dark"] .bg-sky-50 { background-color: rgba(14, 165, 233, 0.14); }
+[data-theme="dark"] .bg-slate-50, [data-theme="dark"] .bg-slate-100 { background-color: rgba(148, 163, 184, 0.14); }
+[data-theme="dark"] .border-emerald-200, [data-theme="dark"] .border-emerald-300 { border-color: rgba(16, 185, 129, 0.35); }
+[data-theme="dark"] .border-amber-200 { border-color: rgba(245, 158, 11, 0.35); }
+[data-theme="dark"] .border-sky-200 { border-color: rgba(14, 165, 233, 0.35); }
+[data-theme="dark"] .border-slate-200 { border-color: rgba(148, 163, 184, 0.3); }
+[data-theme="dark"] .text-emerald-700, [data-theme="dark"] .text-emerald-800 { color: #34d399; }
+[data-theme="dark"] .text-amber-700, [data-theme="dark"] .text-amber-800 { color: #fbbf24; }
+[data-theme="dark"] .text-sky-700 { color: #38bdf8; }
+[data-theme="dark"] .text-slate-600, [data-theme="dark"] .text-slate-700 { color: #a7b6c2; }
+
+/* In ấn luôn dùng màu sáng */
+@media print {
+  :root, [data-theme="dark"] {
+    --c-bg: #fff; --c-surface: #fff; --c-soft: #f1f5f9; --c-line: #e2e8f0; --c-line-strong: #cbd5e1;
+    --c-fg: #191c1e; --c-muted: #505f76; --c-subtle: #94a3b8; --c-primary: #0e7c86; --c-primary-strong: #00626a;
+    --c-primary-soft: #ddfbff; --c-primary-line: #98f0fb; --c-brand: #283891; color-scheme: light;
+  }
 }
 
 body {
   font-family: var(--font-sans);
-  /* Nền có quầng màu chủ đạo rất nhẹ ở trên cho cảm giác "app" */
-  background:
-    radial-gradient(900px 360px at 85% -120px, rgba(14, 124, 134, 0.10), transparent 70%),
-    radial-gradient(700px 300px at 0% -80px, rgba(152, 240, 251, 0.18), transparent 70%),
-    #f7f9fb;
-  background-attachment: fixed;
-  color: #191c1e;
+  background-color: var(--c-bg);
+  color: var(--c-fg);
   margin: 0;
   -webkit-tap-highlight-color: transparent;
 }
@@ -56,27 +125,25 @@ body {
 
 /* Khung chờ có vệt sáng chạy ngang */
 .skeleton {
-  background: linear-gradient(90deg, #eceef0 0%, #f6f8fa 40%, #eceef0 80%) #eceef0;
+  background: linear-gradient(90deg, var(--c-soft) 0%, var(--c-surface) 40%, var(--c-soft) 80%) var(--c-soft);
   background-size: 800px 100%;
   animation: shimmer 1.3s linear infinite;
 }
-
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #f1f5f9; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-/* Các ô lọc trong FilterPanel nằm cùng hàng trên máy tính */
-@media (min-width: 768px) {
-  .filter-items > * { width: auto; flex: 0 1 12rem; }
-}
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
 @layer components {
-  .card { @apply bg-white border border-[#e2e8f0]/80 rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.04),0_1px_3px_rgba(16,24,40,0.06)]; }
-  /* Thẻ bấm được: nổi lên khi rê chuột, lún khi nhấn */
-  .card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-8px_rgba(14,124,134,0.25)] hover:border-[#98f0fb] active:scale-[0.99]; }
-  .btn-primary { @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-gradient-to-b from-[#139aa5] to-[#0e7c86] hover:from-[#0e7c86] hover:to-[#00626a] text-white rounded-xl text-sm font-semibold shadow-[0_4px_14px_-4px_rgba(14,124,134,0.55)] hover:shadow-[0_6px_18px_-4px_rgba(14,124,134,0.65)] transition duration-200 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100; }
-  .btn-outline { @apply inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-[#f4fdfe] hover:border-[#0e7c86]/40 hover:text-[#00626a] text-[#505f76] border border-[#cbd5e1] rounded-xl text-sm font-semibold shadow-xs transition duration-200 active:scale-[0.97] disabled:opacity-50; }
-  .input { @apply w-full px-3 py-2 bg-white border border-[#cbd5e1] rounded-xl text-sm transition duration-200 hover:border-[#94a3b8] focus:outline-none focus:border-[#0e7c86] focus:ring-4 focus:ring-[#0e7c86]/15; }
-  .label { @apply block text-xs font-semibold text-[#505f76] mb-1; }
+  .card { @apply bg-surface border border-line rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.05)]; }
+  /* Thẻ bấm được: nổi khi rê chuột, lún khi nhấn */
+  .card-hover { @apply transition duration-200 hover:shadow-[0_8px_24px_-10px_rgba(14,124,134,0.35)] hover:border-primary-line active:scale-[0.985]; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-4 py-2 bg-primary hover:bg-primary-strong text-white rounded-xl text-sm font-semibold shadow-[0_4px_14px_-6px_rgba(14,124,134,0.6)] transition duration-150 active:scale-[0.96] disabled:opacity-50 disabled:active:scale-100; }
+  .btn-outline { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-3.5 py-2 bg-surface hover:bg-primary-soft hover:border-primary-line hover:text-primary-strong text-muted border border-line-strong rounded-xl text-sm font-semibold transition duration-150 active:scale-[0.96] disabled:opacity-50; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-4 py-2 bg-danger text-white rounded-xl text-sm font-semibold transition duration-150 active:scale-[0.96] disabled:opacity-50; }
+  .input { @apply w-full min-h-11 lg:min-h-9 px-3 py-2 bg-surface text-fg placeholder:text-subtle border border-line-strong rounded-xl text-base sm:text-sm transition duration-150 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15; }
+  .label { @apply block text-xs font-semibold text-muted mb-1; }
+  /* Nút tạo mới: nổi góc phải trên thanh điều hướng (điện thoại/tablet), thành nút thường trên máy tính */
+  .fab { @apply fixed z-30 right-4 bottom-[calc(84px+env(safe-area-inset-bottom))] md:bottom-6 w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center shadow-[0_10px_24px_-8px_rgba(14,124,134,0.7)] active:scale-90 transition lg:static lg:w-auto lg:h-auto lg:min-h-9 lg:px-4 lg:py-2 lg:rounded-xl lg:gap-1.5 lg:text-sm lg:font-semibold lg:shadow-none lg:hover:bg-primary-strong; }
 }
+
+/* Nút trong menu "⋯": dàn hàng dọc, đủ rộng, chữ hiện đầy đủ */
+.menu-items > * { width: 100%; justify-content: flex-start; }
+.menu-items .sr-only-menu { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; }

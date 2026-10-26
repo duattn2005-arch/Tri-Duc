@@ -15,15 +15,15 @@ export default function SignUpPage() {
       <div className="w-full max-w-sm animate-page-in">
         <div className="text-center mb-6">
           <Image src={brand.logo} alt={brand.companyName} title={brand.companyName} width={brand.logoWidth} height={brand.logoHeight} className="mx-auto h-14 w-auto" priority />
-          <h1 className="mt-4 text-base font-bold text-[#0e7c86]">Đăng ký tài khoản kỹ thuật viên</h1>
-          <p className="text-[13px] text-[#505f76] mt-1">Tài khoản dùng được sau khi quản trị viên duyệt</p>
+          <h1 className="mt-4 text-base font-bold text-primary">Đăng ký tài khoản kỹ thuật viên</h1>
+          <p className="text-[13px] text-muted mt-1">Tài khoản dùng được sau khi quản trị viên duyệt</p>
         </div>
 
         {state?.ok ? (
           <div className="card p-6 text-center">
             <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" />
             <p className="font-semibold mt-3">Đăng ký thành công</p>
-            <p className="text-sm text-[#505f76] mt-2">
+            <p className="text-sm text-muted mt-2">
               Tài khoản đang chờ quản trị viên duyệt. Sau khi được duyệt, bạn đăng nhập bằng số điện thoại và mật khẩu vừa tạo.
             </p>
             {state.code && <div className="mt-4"><RecoveryCode code={state.code} /></div>}
@@ -31,7 +31,7 @@ export default function SignUpPage() {
           </div>
         ) : (
           <form action={action} className="card p-6 space-y-3">
-            {state?.error && <p className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert">{state.error}</p>}
+            {state?.error && <p className="text-sm text-danger bg-danger-soft border border-danger/30 rounded-lg px-3 py-2" role="alert">{state.error}</p>}
             <label className="block"><span className="label">Họ và tên *</span><input name="full_name" required autoComplete="name" className="input" /></label>
             <label className="block"><span className="label">Số điện thoại * (dùng để đăng nhập)</span><input name="phone" required type="tel" autoComplete="tel" inputMode="tel" className="input" placeholder="0903 123 456" /></label>
             {/* Ô bẫy chống bot: ẩn với người dùng */}
@@ -39,11 +39,11 @@ export default function SignUpPage() {
             <label className="block"><span className="label">Mật khẩu * (tối thiểu 8 ký tự)</span><input name="password" required type="password" minLength={8} autoComplete="new-password" className="input" /></label>
             <label className="block"><span className="label">Nhập lại mật khẩu *</span><input name="password2" required type="password" minLength={8} autoComplete="new-password" className="input" /></label>
             <button type="submit" disabled={pending} className="btn-primary w-full">{pending ? "Đang đăng ký..." : "Đăng ký"}</button>
-            <p className="text-sm text-center text-[#505f76]">Đã có tài khoản? <Link href="/dang-nhap" className="text-[#0e7c86] font-semibold hover:underline">Đăng nhập</Link></p>
+            <p className="text-sm text-center text-muted">Đã có tài khoản? <Link href="/dang-nhap" className="text-primary font-semibold hover:underline">Đăng nhập</Link></p>
           </form>
         )}
       </div>
-      <p className="mt-8 text-xs text-[#94a3b8] text-center">© {new Date().getFullYear()} {brand.companyName}</p>
+      <p className="mt-8 text-xs text-subtle text-center">© {new Date().getFullYear()} {brand.companyName}</p>
     </div>
   );
 }

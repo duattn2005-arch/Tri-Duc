@@ -40,7 +40,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
             <Link href={`/lich?tuan=${addDays(monday, -7)}`} className="btn-outline px-2" aria-label="Tuần trước"><ChevronLeft className="w-4 h-4" /></Link>
             <Link href="/lich" className="btn-outline">Tuần này</Link>
             <Link href={`/lich?tuan=${addDays(monday, 7)}`} className="btn-outline px-2" aria-label="Tuần sau"><ChevronRight className="w-4 h-4" /></Link>
-            <span className="text-sm font-mono text-[#505f76] ml-1">{monday.slice(8)}/{monday.slice(5, 7)} – {days[6].slice(8)}/{days[6].slice(5, 7)}/{days[6].slice(0, 4)}</span>
+            <span className="text-sm font-mono text-muted ml-1">{monday.slice(8)}/{monday.slice(5, 7)} – {days[6].slice(8)}/{days[6].slice(5, 7)}/{days[6].slice(0, 4)}</span>
           </div>
         }
       />

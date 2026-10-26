@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { brand } from "@/config/brand";
 import { RegisterSW } from "@/components/RegisterSW";
+import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,12 +10,16 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: brand.appName, statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: brand.primaryColor };
+export const viewport: Viewport = { themeColor: brand.primaryColor, viewportFit: "cover" };
+
+// Áp chế độ sáng/tối trước khi vẽ trang để không nháy màu (localStorage "theme": light | dark | system)
+const themeScript = `try{var t=localStorage.getItem("theme")||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
@@ -23,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="antialiased min-h-screen">
-        {children}
+        <Providers>{children}</Providers>
         <RegisterSW />
       </body>
     </html>

@@ -49,7 +49,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <Link href="/phieu" className="inline-flex items-center gap-1 text-sm text-[#505f76] hover:text-[#0e7c86] mb-3"><ArrowLeft className="w-4 h-4" />Danh sách phiếu</Link>
+      <Link href="/phieu" className="inline-flex items-center gap-1 text-sm text-muted hover:text-primary mb-3"><ArrowLeft className="w-4 h-4" />Danh sách phiếu</Link>
       <PageHeader
         title={t.title}
         subtitle={t.code}
@@ -61,7 +61,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
             <Modal title="Sửa phiếu" triggerClassName="btn-outline" trigger={<><Pencil className="w-4 h-4" />Sửa</>}>
               <ActionForm action={updateTicket.bind(null, t.id)}><TicketFields o={o} t={t} /></ActionForm>
             </Modal>
-            <ActionButton action={deleteTicket.bind(null, t.id)} confirm={`Xóa phiếu ${t.code}? Ảnh và chữ ký cũng bị xóa.`} className="btn-outline text-rose-700">
+            <ActionButton action={deleteTicket.bind(null, t.id)} confirm={`Xóa phiếu ${t.code}? Ảnh và chữ ký cũng bị xóa.`} className="btn-outline text-danger">
               <Trash2 className="w-4 h-4" />Xóa
             </ActionButton>
           </>
@@ -77,10 +77,10 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
             <div className="flex flex-wrap gap-2 mb-4"><StatusBadge s={t.status} /><PriorityBadge p={t.priority} /></div>
             <dl className="grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-3 text-sm">
               {info.map(([k, v]) => (
-                <div key={k} className={k === "Lịch hẹn" ? "col-span-2" : ""}><dt className="text-xs text-[#64748b]">{k}</dt><dd className="font-medium mt-0.5">{v}</dd></div>
+                <div key={k} className={k === "Lịch hẹn" ? "col-span-2" : ""}><dt className="text-xs text-muted">{k}</dt><dd className="font-medium mt-0.5">{v}</dd></div>
               ))}
             </dl>
-            {t.description && <p className="mt-4 pt-4 border-t border-[#f1f5f9] text-sm whitespace-pre-line">{t.description}</p>}
+            {t.description && <p className="mt-4 pt-4 border-t border-line text-sm whitespace-pre-line">{t.description}</p>}
           </section>
 
           <section className="card p-4 sm:p-5 order-3">
@@ -91,26 +91,26 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
             {photos?.length ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {photos.map((p) => (
-                  <div key={p.id} className="relative group aspect-square rounded-lg overflow-hidden bg-[#f1f5f9]">
+                  <div key={p.id} className="relative group aspect-square rounded-lg overflow-hidden bg-soft">
                     <a href={url(p.path)} target="_blank" rel="noreferrer">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={url(p.path)} alt="Ảnh phiếu" className="w-full h-full object-cover" />
                     </a>
                     {(staff || p.created_by === profile.id) && (
-                      <ActionButton action={deletePhoto.bind(null, t.id, p.id)} confirm="Xóa ảnh này?" className="absolute top-1.5 right-1.5 p-1 rounded-full bg-white/90 text-rose-600 shadow">
+                      <ActionButton action={deletePhoto.bind(null, t.id, p.id)} confirm="Xóa ảnh này?" className="absolute top-1.5 right-1.5 p-1 rounded-full bg-surface/90 text-danger shadow">
                         <X className="w-3.5 h-3.5" />
                       </ActionButton>
                     )}
                   </div>
                 ))}
               </div>
-            ) : <p className="text-sm text-[#64748b]">Chưa có ảnh.</p>}
+            ) : <p className="text-sm text-muted">Chưa có ảnh.</p>}
           </section>
 
           <section className="card p-4 sm:p-5 order-4">
             <h2 className="font-semibold mb-1">Chữ ký điện tử</h2>
-            <p className="text-xs text-[#64748b] mb-4">Chữ ký được in vào biên bản sửa chữa kèm tên và thời điểm ký.</p>
-            <div className="space-y-5 divide-y divide-[#f1f5f9]">
+            <p className="text-xs text-muted mb-4">Chữ ký được in vào biên bản sửa chữa kèm tên và thời điểm ký.</p>
+            <div className="space-y-5 divide-y divide-line">
               {sigs.map((s) => (
                 <div key={s.kind} className="pt-4 first:pt-0">
                   <div className="flex items-center justify-between gap-2 mb-2">
@@ -122,13 +122,13 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
                   {s.path && (
                     <div className="mb-3">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url(s.path)} alt={`Chữ ký ${s.title.toLowerCase()}`} className="h-28 border border-[#e2e8f0] rounded-lg bg-white" />
-                      <p className="text-xs text-[#64748b] mt-1">{s.name} · {fmtDateTime(s.at)}</p>
+                      <img src={url(s.path)} alt={`Chữ ký ${s.title.toLowerCase()}`} className="h-28 border border-line rounded-lg bg-white" />
+                      <p className="text-xs text-muted mt-1">{s.name} · {fmtDateTime(s.at)}</p>
                     </div>
                   )}
                   {s.canSign
                     ? <SignaturePad ticketId={t.id} kind={s.kind} signerName={s.kind === "customer" ? undefined : profile.full_name} />
-                    : !s.path && <p className="text-xs text-[#94a3b8]">{s.who}</p>}
+                    : !s.path && <p className="text-xs text-subtle">{s.who}</p>}
                 </div>
               ))}
             </div>
@@ -156,15 +156,15 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
                   <li key={l.id} className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-medium">{(l.technician as unknown as { full_name: string } | null)?.full_name}</p>
-                      <p className="text-xs text-[#64748b]">{fmtDateTime(l.created_at)}{l.reason && ` · ${l.reason}`}</p>
+                      <p className="text-xs text-muted">{fmtDateTime(l.created_at)}{l.reason && ` · ${l.reason}`}</p>
                     </div>
-                    <Pill className={l.allowed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"}>
+                    <Pill className={l.allowed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-danger-soft text-danger border-danger/30"}>
                       {l.action === "check_in" ? "Check-in" : "Check-out"}{!l.allowed && " ✕"}
                     </Pill>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-[#64748b]">Chưa có lượt quét.</p>}
+            ) : <p className="text-sm text-muted">Chưa có lượt quét.</p>}
           </section>
         </div>
       </div>

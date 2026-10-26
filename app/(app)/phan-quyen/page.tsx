@@ -90,9 +90,9 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
         empty="Chưa có quyền quét nào"
         columns={[
           { header: "Kỹ thuật viên", cell: (p) => <span className="font-semibold">{p.technician?.full_name}</span> },
-          { header: "Phạm vi", cell: (p) => <><Pill className="bg-[#ddfbff] text-[#00626a] border-[#98f0fb]">{scopeLabel[p.scope]}</Pill><p className="text-sm mt-1">{target(p)}</p></> },
+          { header: "Phạm vi", cell: (p) => <><Pill className="bg-primary-soft text-primary-strong border-primary-line">{scopeLabel[p.scope]}</Pill><p className="text-sm mt-1">{target(p)}</p></> },
           { header: "Thời hạn", cell: (p) => <span className="text-xs font-mono">{fmtDateTime(p.valid_from)} → {fmtDateTime(p.valid_to)}</span> },
-          { header: "Trạng thái", mobile: "badge", cell: (p) => <>{state(p)}{p.note && <p className="text-xs text-[#64748b] mt-1">{p.note}</p>}</> },
+          { header: "Trạng thái", mobile: "badge", cell: (p) => <>{state(p)}{p.note && <p className="text-xs text-muted mt-1">{p.note}</p>}</> },
           ...(staff ? [{
             header: "Thao tác", cell: (p: Perm) => (
               <div className="flex gap-1.5">
@@ -101,7 +101,7 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
                     <Ban className="w-4 h-4" />Thu hồi
                   </ActionButton>
                 )}
-                <ActionButton action={deletePermission.bind(null, p.id)} confirm="Xóa hẳn quyền này?" className="btn-outline px-2 text-rose-700">
+                <ActionButton action={deletePermission.bind(null, p.id)} confirm="Xóa hẳn quyền này?" className="btn-outline px-2 text-danger">
                   <Trash2 className="w-4 h-4" aria-label="Xóa" />
                 </ActionButton>
               </div>

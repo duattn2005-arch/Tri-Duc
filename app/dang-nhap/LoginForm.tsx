@@ -8,7 +8,7 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
   return (
     <form action={action} className="card p-6 space-y-4">
       {(error || notice) && (
-        <p className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert">{error || notice}</p>
+        <p className="text-sm text-danger bg-danger-soft border border-danger/30 rounded-lg px-3 py-2" role="alert">{error || notice}</p>
       )}
       <input type="hidden" name="next" value={next} />
       <div>

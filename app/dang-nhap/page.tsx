@@ -15,8 +15,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="w-full max-w-sm animate-page-in">
         <div className="text-center mb-6">
           <Image src={brand.logo} alt={brand.companyName} title={brand.companyName} width={brand.logoWidth} height={brand.logoHeight} className="mx-auto h-16 w-auto" priority />
-          <h1 className="mt-5 text-base font-bold text-[#0e7c86] leading-snug">{brand.companyName}</h1>
-          <p className="text-[13px] text-[#505f76] mt-1">{brand.appSubtitle}</p>
+          <h1 className="mt-5 text-base font-bold text-primary leading-snug">{brand.companyName}</h1>
+          <p className="text-[13px] text-muted mt-1">{brand.appSubtitle}</p>
         </div>
         {da_xac_nhan && (
           <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-3">Đã xác nhận email. Bạn đăng nhập được sau khi quản trị viên duyệt tài khoản.</p>
@@ -24,13 +24,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <LoginForm next={next ?? "/"} notice={notice} />
         <InstallApp className="mt-3" />
         <p className="mt-4 text-sm text-center">
-          <Link href="/quen-mat-khau" className="text-[#0e7c86] font-semibold hover:underline">Quên mật khẩu?</Link>
+          <Link href="/quen-mat-khau" className="text-primary font-semibold hover:underline">Quên mật khẩu?</Link>
         </p>
-        <p className="text-sm text-center text-[#505f76] mt-3">
-          Kỹ thuật viên mới? <Link href="/dang-ky" className="text-[#0e7c86] font-semibold hover:underline">Đăng ký tài khoản</Link>
+        <p className="text-sm text-center text-muted mt-3">
+          Kỹ thuật viên mới? <Link href="/dang-ky" className="text-primary font-semibold hover:underline">Đăng ký tài khoản</Link>
         </p>
       </div>
-      <p className="mt-8 text-xs text-[#94a3b8] text-center">© {new Date().getFullYear()} {brand.companyName}</p>
+      <p className="mt-8 text-xs text-subtle text-center">© {new Date().getFullYear()} {brand.companyName}</p>
     </div>
   );
 }
