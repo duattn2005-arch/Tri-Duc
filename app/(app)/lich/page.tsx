@@ -94,7 +94,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
           </form>
         )}
       </div>
-      <Calendar days={days} techs={techs} tickets={(week ?? []) as CalTicket[]} unscheduled={(pool ?? []) as CalTicket[]} canEdit={staff} />
+      <Calendar kieu={kieu} days={days} techs={techs} tickets={(week ?? []) as CalTicket[]} unscheduled={(pool ?? []) as CalTicket[]} canEdit={staff} />
     </>
   );
 }

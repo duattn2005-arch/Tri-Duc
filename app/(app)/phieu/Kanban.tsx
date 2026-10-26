@@ -5,13 +5,10 @@ import { useState, useTransition } from "react";
 import { Cpu, UserRound } from "lucide-react";
 import { PriorityBadge } from "@/components/ui";
 import { toast } from "@/components/Toaster";
-import { statusLabel, type Ticket, type TicketStatus } from "@/lib/types";
+import { statusDot as bar, statusLabel, type Ticket, type TicketStatus } from "@/lib/types";
 import { setStatus } from "./actions";
 
 const cols: TicketStatus[] = ["new", "assigned", "in_progress", "waiting_parts", "done"];
-const bar: Record<TicketStatus, string> = {
-  new: "bg-slate-400", assigned: "bg-primary", in_progress: "bg-violet-500", waiting_parts: "bg-amber-500", done: "bg-emerald-500", cancelled: "bg-slate-300",
-};
 
 // Kanban máy tính: quản lý kéo thẻ sang cột khác để đổi trạng thái (database vẫn kiểm luồng nghiệp vụ)
 export function Kanban({ tickets, canDrag }: { tickets: Ticket[]; canDrag: boolean }) {

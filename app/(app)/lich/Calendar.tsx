@@ -3,14 +3,30 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { dayKey, fmtTime } from "@/lib/format";
-import { priorityLabel, priorityStyle, statusLabel, statusStyle, type Priority, type TicketStatus } from "@/lib/types";
+import { priorityLabel, priorityStyle, statusDot, statusLabel, statusStyle, type Priority, type TicketStatus } from "@/lib/types";
 import { moveTicket } from "./actions";
 
 export type CalTicket = { id: string; code: string; title: string; status: TicketStatus; priority: Priority; technician_id: string | null; scheduled_start: string | null };
 
 const weekday = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const monHead = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+export type Kieu = "tuan" | "thang" | "quy" | "nam" | "khoang";
 
-export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days: string[]; techs: { id: string; full_name: string }[]; tickets: CalTicket[]; unscheduled: CalTicket[]; canEdit: boolean }) {
+const addDays = (d: string, n: number) => {
+  const x = new Date(`${d}T00:00:00Z`);
+  x.setUTCDate(x.getUTCDate() + n);
+  return x.toISOString().slice(0, 10);
+};
+// Các tuần (bắt đầu thứ 2) phủ trọn tháng có ngày đầu `first`
+const monthCells = (first: string) => {
+  const start = addDays(first, -((new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7));
+  const cells: string[] = [];
+  for (let d = start; d.slice(0, 7) <= first.slice(0, 7) || cells.length % 7; d = addDays(d, 1)) cells.push(d);
+  return cells;
+};
+const weekHref = (d: string) => `/lich?kieu=tuan&ngay=${d}`;
+
+export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = days.length > 7 ? "khoang" : "tuan" }: { days: string[]; techs: { id: string; full_name: string }[]; tickets: CalTicket[]; unscheduled: CalTicket[]; canEdit: boolean; kieu?: Kieu }) {
   // Chọn bằng chạm (điện thoại) hoặc kéo thả (máy tính)
   const [picked, setPicked] = useState<string>();
   const [error, setError] = useState<string>();
@@ -18,6 +34,49 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
   const today = dayKey(new Date());
   // Kỳ dài hơn 1 tuần (tháng/quý/năm/khoảng ngày): danh sách theo ngày, chỉ các ngày có lịch
   const long = days.length > 7;
+  const byDay = new Map<string, CalTicket[]>();
+  for (const t of [...tickets].sort((a, b) => (a.scheduled_start ?? "").localeCompare(b.scheduled_start ?? "")))
+    if (t.scheduled_start && techs.some((p) => p.id === t.technician_id)) byDay.set(dayKey(t.scheduled_start), [...(byDay.get(dayKey(t.scheduled_start)) ?? []), t]);
+  const months = kieu === "thang" || kieu === "quy" || kieu === "nam" ? [...new Set(days.map((d) => `${d.slice(0, 7)}-01`))] : [];
+
+  // Lịch tháng: ô lớn có thẻ phiếu (máy tính) / chấm màu (điện thoại); mini (quý, năm): tô đậm theo số phiếu
+  const Month = ({ first, mini }: { first: string; mini?: boolean }) => (
+    <section className={mini ? "card p-3" : "card p-2 md:p-3"}>
+      {mini && <h3 className="text-sm font-semibold mb-1.5">Tháng {+first.slice(5, 7)}/{first.slice(0, 4)}</h3>}
+      <div className="grid grid-cols-7 text-center text-[13px] font-semibold text-muted mb-1">{monHead.map((w) => <span key={w}>{w}</span>)}</div>
+      <div className={`grid grid-cols-7 ${mini ? "gap-0.5" : "gap-px bg-line border border-line rounded-lg overflow-hidden"}`}>
+        {monthCells(first).map((d) => {
+          const inMonth = d.slice(0, 7) === first.slice(0, 7);
+          const list = inMonth ? byDay.get(d) ?? [] : [];
+          if (mini) {
+            if (!inMonth) return <span key={d} />;
+            return (
+              <Link key={d} href={weekHref(d)} title={list.length ? `${list.length} lịch hẹn` : "Không có lịch hẹn"}
+                className={`h-7 flex items-center justify-center rounded-md text-[13px] ${list.length >= 3 ? "bg-primary text-white font-bold" : list.length ? "bg-primary-soft text-primary-strong font-bold" : "text-muted hover:bg-soft"} ${d === today ? "ring-2 ring-primary" : ""}`}>
+                {+d.slice(8)}
+              </Link>
+            );
+          }
+          return (
+            <div key={d} className={`min-h-16 md:min-h-28 p-1 md:p-1.5 bg-surface ${inMonth ? "" : "opacity-40"} ${d === today ? "bg-primary-soft/40" : ""}`}>
+              <Link href={weekHref(d)} className={`inline-flex w-7 h-7 items-center justify-center rounded-full text-[13px] font-semibold ${d === today ? "bg-primary text-white" : "hover:bg-soft"}`}>{+d.slice(8)}</Link>
+              <div className="hidden md:block space-y-1 mt-0.5">
+                {list.slice(0, 3).map((t) => (
+                  <Link key={t.id} href={`/phieu/${t.id}`} className={`block rounded-md border px-1.5 py-0.5 text-[13px] leading-snug break-words ${statusStyle[t.status]}`}>
+                    <span className="font-mono font-semibold">{fmtTime(t.scheduled_start)}</span> <span className="text-fg">{t.title || "—"}</span>
+                  </Link>
+                ))}
+                {list.length > 3 && <Link href={weekHref(d)} className="block text-[13px] font-semibold text-primary">+{list.length - 3} phiếu nữa</Link>}
+              </div>
+              <div className="md:hidden flex flex-wrap gap-0.5 mt-0.5">
+                {list.slice(0, 4).map((t) => <span key={t.id} className={`w-2 h-2 rounded-full ${statusDot[t.status]}`} title={statusLabel[t.status]} />)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
 
   const drop = (ticketId: string | undefined, techId: string, day: string) => {
     if (!canEdit || !ticketId) return;
@@ -56,7 +115,15 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
         ))}
       </div>
 
-      {canEdit && (
+      {months.length > 0 && (
+        <div className={`mb-4 ${kieu === "thang" ? "" : `grid gap-3 ${kieu === "quy" ? "md:grid-cols-3" : "grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}`}`}>
+          {months.map((m) => <Month key={m} first={m} mini={kieu !== "thang"} />)}
+        </div>
+      )}
+      {months.length > 0 && kieu !== "thang" && <h2 className="font-semibold mb-2">Danh sách lịch hẹn</h2>}
+
+      {/* Kho phiếu chưa lên lịch chỉ ở xem tuần (nơi kéo thả được) */}
+      {canEdit && !long && (
         <section className="card p-3 mb-4">
           <h2 className="text-sm font-semibold mb-2">Chưa lên lịch ({unscheduled.length}) <span className="font-normal text-muted hidden md:inline">· kéo vào lịch để phân công</span></h2>
           {unscheduled.length ? (
@@ -106,7 +173,7 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
       </div>
 
       {/* Điện thoại (hoặc kỳ dài): danh sách theo ngày, không cần kéo ngang */}
-      <div className={`space-y-3 ${long ? "md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3 md:space-y-0 md:items-start" : "md:hidden"}`}>
+      <div className={`space-y-3 ${long && kieu !== "thang" ? "md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3 md:space-y-0 md:items-start" : "md:hidden"}`}>
         {long && !tickets.some((t) => techs.some((p) => p.id === t.technician_id)) && <p className="card p-4 text-sm text-muted md:col-span-full">Không có lịch hẹn nào trong khoảng thời gian này.</p>}
         {days.map((d) => {
           const date = new Date(`${d}T00:00:00Z`);
@@ -137,7 +204,7 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
             </section>
           );
         })}
-        {canEdit && <p className={`text-[13px] text-center text-muted ${long ? "md:col-span-full" : ""}`}>Phân công, dời lịch bằng kéo thả trên máy tính, hoặc sửa giờ trong từng phiếu.</p>}
+        {canEdit && !long && <p className="text-[13px] text-center text-muted">Phân công, dời lịch bằng kéo thả trên máy tính, hoặc sửa giờ trong từng phiếu.</p>}
       </div>
     </div>
   );

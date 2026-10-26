@@ -33,6 +33,11 @@ export const statusStyle: Record<TicketStatus, string> = {
   cancelled: "bg-slate-100 text-slate-600 border-slate-200 line-through",
 };
 
+// Màu đậm cùng tông cho chấm/thanh (Kanban, lịch tháng trên điện thoại)
+export const statusDot: Record<TicketStatus, string> = {
+  new: "bg-slate-400", assigned: "bg-primary", in_progress: "bg-violet-500", waiting_parts: "bg-amber-500", done: "bg-emerald-500", cancelled: "bg-slate-300",
+};
+
 export const priorityLabel: Record<Priority, string> = { low: "Thấp", normal: "Bình thường", high: "Cao", urgent: "Khẩn cấp" };
 export const priorityStyle: Record<Priority, string> = {
   low: "bg-slate-100 text-slate-600 border-slate-200",
