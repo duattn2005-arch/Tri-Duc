@@ -169,7 +169,7 @@ begin
   on conflict (id) do nothing;
   if v_self then
     insert into notifications (user_id, title, body, link)
-    select id, 'Tài khoản mới chờ duyệt', v_name || ' (' || new.email || ') đăng ký làm kỹ thuật viên', '/ky-thuat-vien?vai_tro=cho_duyet'
+    select id, 'Tài khoản mới chờ duyệt', v_name || ' (' || coalesce(nullif(trim(new.raw_user_meta_data ->> 'phone'), ''), new.email) || ') đăng ký làm kỹ thuật viên', '/ky-thuat-vien?vai_tro=cho_duyet'
     from profiles where role = 'admin' and active;
   end if;
   return new;

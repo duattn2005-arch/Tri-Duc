@@ -6,6 +6,7 @@ import { getProfile, isStaff } from "@/lib/auth";
 import { dayKey, fmtDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { roleLabel, type Profile, type Role } from "@/lib/types";
+import { isPhoneEmail } from "@/lib/phone";
 import { approveUser, createUser, updateUser } from "./actions";
 
 const RoleSelect = ({ value = "technician" }: { value?: Role }) => (
@@ -57,9 +58,9 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
             <ActionForm action={createUser} submit="Tạo tài khoản">
               <Field label="Họ tên *"><input name="full_name" required className="input" /></Field>
               <div className="grid sm:grid-cols-2 gap-3">
-                <Field label="Email đăng nhập *"><input name="email" type="email" required className="input" /></Field>
+                <Field label="Email (không bắt buộc)"><input name="email" type="email" className="input" placeholder="Bỏ trống: đăng nhập bằng SĐT" /></Field>
                 <Field label="Mật khẩu *"><input name="password" type="text" required minLength={8} className="input" /></Field>
-                <Field label="Điện thoại"><input name="phone" className="input" /></Field>
+                <Field label="Số điện thoại *"><input name="phone" required type="tel" className="input" placeholder="0903123456" /></Field>
                 <Field label="Vai trò"><RoleSelect /></Field>
               </div>
             </ActionForm>
@@ -91,7 +92,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
               </div>
             ),
           },
-          { header: "Liên hệ", cell: (p) => <>{p.phone ?? "—"}<p className="text-xs text-[#64748b]">{p.email}</p></> },
+          { header: "Liên hệ", cell: (p) => <>{p.phone ?? "—"}<p className="text-xs text-[#64748b]">{isPhoneEmail(p.email) ? "Đăng nhập bằng SĐT" : p.email}</p></> },
           ...(staff ? [
             { header: "Phiếu đang mở", cell: (p: Row) => <span className="font-mono">{p.open}</span> },
             { header: "Xong tháng này", cell: (p: Row) => <span className="font-mono">{p.doneMonth}</span> },
@@ -106,7 +107,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
             header: "Thao tác", cell: (p: Row) => (
               <div className="flex gap-1.5">
               {!p.active && (
-                <ActionButton action={approveUser.bind(null, p.id)} confirm={`Duyệt tài khoản ${p.full_name} (${p.email})?`} className="btn-primary px-2.5">
+                <ActionButton action={approveUser.bind(null, p.id)} confirm={`Duyệt tài khoản ${p.full_name} (${p.phone ?? p.email})?`} className="btn-primary px-2.5">
                   <UserCheck className="w-4 h-4" />Duyệt
                 </ActionButton>
               )}
@@ -118,6 +119,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
                     <Field label="Vai trò"><RoleSelect value={p.role} /></Field>
                   </div>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} className="accent-[#0e7c86]" />Đang hoạt động (bỏ chọn để khóa tài khoản)</label>
+                  <Field label="Đặt lại mật khẩu (để trống nếu không đổi)"><input name="new_password" type="text" minLength={8} autoComplete="off" className="input" placeholder="Mật khẩu mới, tối thiểu 8 ký tự" /></Field>
                 </ActionForm>
               </Modal>
               </div>

@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { must, run, str } from "@/lib/action";
 import { roleLabel, type Role } from "@/lib/types";
+import { isPhoneEmail, normalizePhone, phoneEmail } from "@/lib/phone";
 
 const role = (fd: FormData) => {
   const r = String(fd.get("role"));
@@ -16,16 +17,18 @@ const role = (fd: FormData) => {
 export async function createUser(fd: FormData) {
   return run(async () => {
     await requireRole("admin");
-    const email = str(fd, "email");
     const password = String(fd.get("password") ?? "");
     const full_name = str(fd, "full_name");
-    if (!email || !full_name) throw new Error("Nhập họ tên và email");
+    const phone = normalizePhone(str(fd, "phone") ?? "");
+    if (!full_name) throw new Error("Nhập họ tên");
+    if (!phone) throw new Error("Số điện thoại phải có 10 số");
     if (password.length < 8) throw new Error("Mật khẩu tối thiểu 8 ký tự");
+    // Đăng nhập bằng email nếu có, không thì bằng SĐT
+    const email = str(fd, "email")?.toLowerCase() ?? phoneEmail(phone);
     const admin = createServiceClient();
     // Vai trò đặt trong app_metadata (người dùng không tự sửa được) -> tài khoản kích hoạt ngay
-    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name }, app_metadata: { role: role(fd) } });
-    if (error) throw new Error(error.message.includes("already") ? "Email đã được dùng" : error.message);
-    must(await admin.from("profiles").update({ phone: str(fd, "phone") }).eq("id", data.user.id));
+    const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name, phone }, app_metadata: { role: role(fd) } });
+    if (error) throw new Error(/already|registered|exists/i.test(error.message) ? "Email/số điện thoại đã được dùng" : error.message);
     revalidatePath("/ky-thuat-vien");
   });
 }
@@ -45,8 +48,19 @@ export async function updateUser(id: string, fd: FormData) {
     const active = fd.get("active") === "on";
     const r = role(fd);
     if (id === me.id && (!active || r !== "admin")) throw new Error("Không thể tự khóa hoặc tự hạ quyền tài khoản của mình");
+    const phone = normalizePhone(str(fd, "phone") ?? "");
+    if (str(fd, "phone") && !phone) throw new Error("Số điện thoại phải có 10 số");
+    const password = String(fd.get("new_password") ?? "");
+    if (password && password.length < 8) throw new Error("Mật khẩu mới tối thiểu 8 ký tự");
     const supabase = await createClient();
-    must(await supabase.from("profiles").update({ full_name: str(fd, "full_name") ?? "", phone: str(fd, "phone"), role: r, active }).eq("id", id));
+    const current = must(await supabase.from("profiles").select("email").eq("id", id).single());
+    // Tài khoản đăng nhập bằng SĐT: đổi SĐT thì đổi luôn tên đăng nhập
+    const newLogin = isPhoneEmail(current?.email ?? null) && phone && current?.email !== phoneEmail(phone) ? phoneEmail(phone) : null;
+    if (password || newLogin) {
+      const { error } = await createServiceClient().auth.admin.updateUserById(id, { ...(password && { password }), ...(newLogin && { email: newLogin, email_confirm: true }) });
+      if (error) throw new Error(/already|registered|exists/i.test(error.message) ? "Số điện thoại đã được dùng cho tài khoản khác" : error.message);
+    }
+    must(await supabase.from("profiles").update({ full_name: str(fd, "full_name") ?? "", phone, role: r, active, ...(newLogin && { email: newLogin }) }).eq("id", id));
     revalidatePath("/ky-thuat-vien");
   });
 }

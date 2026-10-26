@@ -23,7 +23,7 @@ export default function SignUpPage() {
             <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" />
             <p className="font-semibold mt-3">Đăng ký thành công</p>
             <p className="text-sm text-[#505f76] mt-2">
-              Nếu nhận được email xác nhận, hãy bấm vào link trong email. Sau đó chờ quản trị viên duyệt, bạn sẽ đăng nhập được bằng email và mật khẩu vừa tạo.
+              Tài khoản đang chờ quản trị viên duyệt. Sau khi được duyệt, bạn đăng nhập bằng số điện thoại và mật khẩu vừa tạo.
             </p>
             <Link href="/dang-nhap" className="btn-primary w-full mt-4">Về trang đăng nhập</Link>
           </div>
@@ -31,8 +31,9 @@ export default function SignUpPage() {
           <form action={action} className="card p-6 space-y-3">
             {state?.error && <p className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert">{state.error}</p>}
             <label className="block"><span className="label">Họ và tên *</span><input name="full_name" required autoComplete="name" className="input" /></label>
-            <label className="block"><span className="label">Số điện thoại *</span><input name="phone" required type="tel" autoComplete="tel" inputMode="tel" className="input" placeholder="0903 123 456" /></label>
-            <label className="block"><span className="label">Email *</span><input name="email" required type="email" autoComplete="email" className="input" /></label>
+            <label className="block"><span className="label">Số điện thoại * (dùng để đăng nhập)</span><input name="phone" required type="tel" autoComplete="tel" inputMode="tel" className="input" placeholder="0903 123 456" /></label>
+            {/* Ô bẫy chống bot: ẩn với người dùng */}
+            <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
             <label className="block"><span className="label">Mật khẩu * (tối thiểu 8 ký tự)</span><input name="password" required type="password" minLength={8} autoComplete="new-password" className="input" /></label>
             <label className="block"><span className="label">Nhập lại mật khẩu *</span><input name="password2" required type="password" minLength={8} autoComplete="new-password" className="input" /></label>
             <button type="submit" disabled={pending} className="btn-primary w-full">{pending ? "Đang đăng ký..." : "Đăng ký"}</button>

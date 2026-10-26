@@ -21,7 +21,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-3">Đã xác nhận email. Bạn đăng nhập được sau khi quản trị viên duyệt tài khoản.</p>
         )}
         <LoginForm next={next ?? "/"} notice={notice} />
-        <p className="text-sm text-center text-[#505f76] mt-4">
+        <details className="mt-4 text-sm text-center text-[#505f76]">
+          <summary className="cursor-pointer text-[#0e7c86] font-semibold">Quên mật khẩu?</summary>
+          <p className="mt-2 card p-3 text-left">
+            Liên hệ công ty{brand.phone && <> qua số <a href={`tel:${brand.phone}`} className="font-semibold text-[#0e7c86]">{brand.phone}</a></>} để được quản trị viên cấp lại mật khẩu mới. Đăng nhập xong bạn nên đổi sang mật khẩu của riêng mình.
+          </p>
+        </details>
+        <p className="text-sm text-center text-[#505f76] mt-3">
           Kỹ thuật viên mới? <Link href="/dang-ky" className="text-[#0e7c86] font-semibold hover:underline">Đăng ký tài khoản</Link>
         </p>
       </div>

@@ -2,14 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { loginEmail } from "@/lib/phone";
 
 export async function signIn(_: string | null, form: FormData) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: String(form.get("email")),
+    email: loginEmail(String(form.get("email") ?? "")),
     password: String(form.get("password")),
   });
-  if (error) return /confirm/i.test(error.message) ? "Email chưa được xác nhận, hãy bấm link trong email đăng ký" : "Email hoặc mật khẩu không đúng";
+  if (error) return "Số điện thoại/email hoặc mật khẩu không đúng";
   // Tài khoản chờ duyệt hoặc bị khóa: không cho giữ phiên
   const { data: p } = await supabase.from("profiles").select("active").eq("id", data.user.id).maybeSingle();
   if (!p?.active) {
@@ -18,6 +19,15 @@ export async function signIn(_: string | null, form: FormData) {
   }
   const next = String(form.get("next") || "/");
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/");
+}
+
+export async function changePassword(fd: FormData) {
+  const password = String(fd.get("password") ?? "");
+  if (password.length < 8) return { error: "Mật khẩu tối thiểu 8 ký tự" };
+  if (password !== fd.get("password2")) return { error: "Mật khẩu nhập lại không khớp" };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: /same|different/i.test(error.message) ? "Mật khẩu mới phải khác mật khẩu cũ" : "Không đổi được mật khẩu, thử đăng nhập lại" };
 }
 
 export async function signOut() {

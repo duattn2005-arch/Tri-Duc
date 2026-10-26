@@ -12,8 +12,8 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
       )}
       <input type="hidden" name="next" value={next} />
       <div>
-        <label className="label" htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" required autoComplete="email" className="input" placeholder="ten@triduc.vn" />
+        <label className="label" htmlFor="email">Số điện thoại hoặc email</label>
+        <input id="email" name="email" type="text" required autoComplete="username" className="input" placeholder="0903123456" />
       </div>
       <div>
         <label className="label" htmlFor="password">Mật khẩu</label>
