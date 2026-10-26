@@ -67,12 +67,13 @@ export default async function DashboardPage() {
             <ul className="divide-y divide-line">
               {priorityList.map((x) => (
                 <li key={x.id}>
-                  <Link href={`/phieu/${x.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 hover:text-primary">
+                  <Link href={`/phieu/${x.id}`} className="grid gap-2 py-2.5 sm:grid-cols-[1fr_auto] sm:items-center hover:text-primary">
                     <div className="min-w-0">
                       <p className="text-[15px] lg:text-sm font-medium break-words">{x.title}</p>
                       <p className="text-[13px] text-muted break-words"><span className="font-mono">{x.code}</span> · {x.technician?.full_name ?? "Chưa phân công"} · {x.customers?.name ?? "—"}</p>
                     </div>
-                    <div className="flex flex-wrap gap-1.5"><PriorityBadge p={x.priority} /><StatusBadge s={x.status} /></div>
+                    {/* 2 cột cố định để badge thẳng hàng giữa các dòng; thứ tự Trạng thái | Ưu tiên như danh sách phiếu */}
+                    <div className="grid grid-cols-[9.5rem_8.5rem] gap-1.5 justify-items-start"><StatusBadge s={x.status} /><PriorityBadge p={x.priority} /></div>
                   </Link>
                 </li>
               ))}

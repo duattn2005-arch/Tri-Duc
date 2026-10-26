@@ -92,11 +92,11 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
         rows={rows}
         columns={[
           {
-            header: "Nhân sự", cell: (p) => (
+            header: "Nhân sự", className: "md:whitespace-nowrap", cell: (p) => (
               <div className="flex items-center gap-2.5">
                 <span className="w-9 h-9 rounded-full bg-primary-soft text-primary-strong flex items-center justify-center text-sm font-bold shrink-0">{p.full_name.trim().split(" ").pop()?.[0]?.toUpperCase() || "?"}</span>
                 <div className="min-w-0">
-                  <p className="font-semibold break-words">{p.full_name || "—"}</p>
+                  <p className="font-semibold">{p.full_name || "—"}</p>
                   <p className="text-[13px] text-muted font-normal">{roleLabel[p.role]}</p>
                 </div>
               </div>
@@ -111,13 +111,13 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
               </>
             ),
           },
-          { header: "Liên hệ", icon: Phone, cell: (p) => <>{p.phone ?? "—"}<span className="text-subtle"> · {isPhoneEmail(p.email) ? "đăng nhập bằng SĐT" : p.email || "—"}</span></> },
+          { header: "Liên hệ", icon: Phone, cell: (p) => <><span className="whitespace-nowrap">{p.phone ?? "—"}</span><span className="block text-subtle">{isPhoneEmail(p.email) ? "Đăng nhập bằng SĐT" : p.email || "—"}</span></> },
           ...(staff ? [
-            { header: "Công việc", icon: BarChart3, cell: (p: Row) => <>{p.open} đang mở · {p.doneMonth} xong tháng này · {p.scansMonth} lượt quét</> },
+            { header: "Công việc", icon: BarChart3, cell: (p: Row) => <span className="flex flex-wrap gap-x-3"><span className="whitespace-nowrap">{p.open} đang mở</span><span className="whitespace-nowrap">{p.doneMonth} xong tháng này</span><span className="whitespace-nowrap">{p.scansMonth} lượt quét</span></span> },
             {
               header: "Hiện trường", icon: MapPin, cell: (p: Row) => p.onSite
                 ? <span className="text-emerald-700 font-medium">Đang check-in · {p.onSite}</span>
-                : <span className="text-subtle">Không ở hiện trường</span>,
+                : <span className="text-subtle whitespace-nowrap">Không ở hiện trường</span>,
             },
           ] : []),
           ...(admin ? [{

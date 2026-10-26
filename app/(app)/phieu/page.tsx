@@ -123,7 +123,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
             { header: "Trạng thái", mobile: "badge", cell: (t) => <StatusBadge s={t.status} /> },
             { header: "Ưu tiên", mobile: "badge", cell: (t) => <PriorityBadge p={t.priority} /> },
             { header: "Thiết bị", icon: Cpu, cell: (t) => <span className="break-words">{t.devices?.name ?? "—"}<span className="text-subtle">{t.customers?.name && ` · ${t.customers.name}`}</span></span> },
-            { header: "Kỹ thuật viên", icon: UserRound, cell: (t) => t.technician?.full_name ?? <span className="text-subtle">Chưa phân công</span> },
+            { header: "Kỹ thuật viên", icon: UserRound, className: "md:whitespace-nowrap", cell: (t) => t.technician?.full_name ?? <span className="text-subtle">Chưa phân công</span> },
             {
               header: "Lịch hẹn", icon: CalendarClock, cell: (t) => {
                 const late = isOpen(t.status) && t.scheduled_end && +new Date(t.scheduled_end) < Date.now();

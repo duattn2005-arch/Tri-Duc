@@ -69,7 +69,7 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
             {rows.map((r) => (
               <tr key={r.id} className="hover:bg-primary-soft/50 transition-colors align-top">
                 {columns.map((c, i) => (
-                  <td key={c.header} className={`px-4 py-3 ${c.className ?? ""}`}>
+                  <td key={c.header} className={`px-4 py-3 ${c.mobile === "badge" ? "md:whitespace-nowrap" : ""} ${c.className ?? ""}`}>
                     {i === 0 && href ? <Link href={href(r)} className="hover:text-primary">{c.cell(r)}</Link>
                       : c.header === "Thao tác" ? <div className="flex flex-wrap gap-1.5">{c.cell(r)}</div> : c.cell(r)}
                   </td>

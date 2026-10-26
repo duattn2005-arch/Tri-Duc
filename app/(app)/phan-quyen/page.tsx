@@ -98,10 +98,10 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
         rows={perms}
         empty={hieu_luc || ktv ? "Không có quyền quét nào khớp bộ lọc. Bấm Lọc → Xóa lọc để xem tất cả." : staff ? "Chưa có quyền quét nào. Bấm Cấp quyền để cho KTV check-in/check-out thiết bị." : "Bạn chưa được cấp quyền quét. Liên hệ quản lý để được cấp quyền trước khi check-in."}
         columns={[
-          { header: "Kỹ thuật viên", cell: (p) => <span className="font-semibold wrap-break-word">{p.technician?.full_name ?? "—"}</span> },
+          { header: "Kỹ thuật viên", className: "md:whitespace-nowrap", cell: (p) => <span className="font-semibold wrap-break-word">{p.technician?.full_name ?? "—"}</span> },
           { header: "Trạng thái", mobile: "badge", cell: (p) => state(p) },
           { header: "Phạm vi", icon: Crosshair, cell: (p) => <span className="wrap-break-word"><span className="text-subtle">{scopeLabel[p.scope]}:</span> {target(p)}{p.note && <span className="text-subtle"> · {p.note}</span>}</span> },
-          { header: "Thời hạn", icon: CalendarRange, cell: (p) => <span className="text-[13px] font-mono">{fmtDateTime(p.valid_from)} → {fmtDateTime(p.valid_to)}</span> },
+          { header: "Thời hạn", icon: CalendarRange, className: "md:whitespace-nowrap", cell: (p) => <span className="text-[13px] font-mono">{fmtDateTime(p.valid_from)} → {fmtDateTime(p.valid_to)}</span> },
           ...(staff ? [{
             header: "Thao tác", cell: (p: Perm) => (
               <>
