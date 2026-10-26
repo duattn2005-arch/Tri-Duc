@@ -39,3 +39,4 @@ admin, quản lý (manager), kỹ thuật viên (technician). Kiểm quyền 2 l
 - Việc người dùng cần làm: tạo Supabase, chạy schema.sql + seed.sql, điền 3 biến env (local + Vercel).
 - Biên bản sửa chữa A4: app/(print)/in/phieu/[id] (in/lưu PDF); thông tin công ty (address, phone, email, website, taxCode) trong config/brand.ts, đang để trống.
 - Chữ ký điện tử 3 bên (khách / KTV được giao / quản lý-admin), trigger chặn ký thay; biên bản có quốc hiệu, @page margin 0 để trình duyệt không in URL.
+- KTV tự đăng ký /dang-ky: vai trò chỉ lấy từ raw_app_meta_data (chống tự gán admin), tài khoản chờ duyệt active=false không đọc được dữ liệu; admin Duyệt ở /ky-thuat-vien.

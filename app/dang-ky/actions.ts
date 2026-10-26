@@ -28,6 +28,9 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
   if (error) {
     if (/already|registered/i.test(error.message)) return { error: "Email này đã được đăng ký" };
     if (/rate|limit/i.test(error.message)) return { error: "Hệ thống đang bận gửi email, thử lại sau ít phút" };
+    if (/not authorized/i.test(error.message)) return { error: "Hệ thống chưa gửi được email xác nhận tới địa chỉ này, hãy báo quản trị viên" };
+    if (/invalid/i.test(error.message)) return { error: "Email không hợp lệ hoặc không tồn tại" };
+    if (/password/i.test(error.message)) return { error: "Mật khẩu quá yếu, hãy dùng chữ hoa, chữ thường và số" };
     return { error: error.message };
   }
   // Chưa được duyệt thì không giữ phiên đăng nhập
