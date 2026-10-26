@@ -9,4 +9,10 @@ export const brand = {
   logoWidth: 1224,
   logoHeight: 441,
   primaryColor: "#0E7C86",
+  // Thông tin in trên biên bản; để trống mục nào thì mục đó không in
+  address: "",
+  phone: "",
+  email: "",
+  website: "",
+  taxCode: "",
 };

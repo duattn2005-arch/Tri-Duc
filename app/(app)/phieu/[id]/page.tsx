@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil, Trash2, X } from "lucide-react";
+import { ArrowLeft, Pencil, Printer, Trash2, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { PhotoUpload } from "@/components/PhotoUpload";
@@ -48,7 +48,10 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
       <PageHeader
         title={t.title}
         subtitle={t.code}
-        actions={staff && o && (
+        actions={(
+          <>
+            <Link href={`/in/phieu/${t.id}`} target="_blank" className="btn-primary"><Printer className="w-4 h-4" />In biên bản</Link>
+            {staff && o && (
           <>
             <Modal title="Sửa phiếu" triggerClassName="btn-outline" trigger={<><Pencil className="w-4 h-4" />Sửa</>}>
               <ActionForm action={updateTicket.bind(null, t.id)}><TicketFields o={o} t={t} /></ActionForm>
@@ -56,6 +59,8 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
             <ActionButton action={deleteTicket.bind(null, t.id)} confirm={`Xóa phiếu ${t.code}? Ảnh và chữ ký cũng bị xóa.`} className="btn-outline text-rose-700">
               <Trash2 className="w-4 h-4" />Xóa
             </ActionButton>
+          </>
+            )}
           </>
         )}
       />
