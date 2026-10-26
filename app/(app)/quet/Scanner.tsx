@@ -122,7 +122,7 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
             <button type="button" disabled={!!busy} onClick={() => act("check_in")} className="btn-primary py-4 text-base"><LogIn className="w-5 h-5" />{busy === "check_in" ? "Đang gửi..." : "Check-in"}</button>
             <button type="button" disabled={!!busy} onClick={() => act("check_out")} className="btn-outline py-4 text-base"><LogOut className="w-5 h-5" />{busy === "check_out" ? "Đang gửi..." : "Check-out"}</button>
           </div>
-          <p className="text-xs text-center text-[#64748b] flex items-center justify-center gap-1"><MapPin className="w-3.5 h-3.5" />Hệ thống sẽ ghi giờ và vị trí GPS của bạn</p>
+          <p className="text-xs text-center text-[#64748b] flex items-center justify-center gap-1"><MapPin className="w-3.5 h-3.5" />Ghi giờ + GPS; chỉ quét được khi đang ở tại nơi khách hàng</p>
           <button type="button" onClick={reset} className="text-sm text-[#505f76] underline w-full">Quét mã khác</button>
         </>
       )}

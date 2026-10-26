@@ -37,6 +37,11 @@ create table if not exists customers (
   created_at timestamptz not null default now()
 );
 
+-- Vị trí khách hàng: KTV chỉ check-in/check-out được trong bán kính này (chưa đặt tọa độ thì không kiểm)
+alter table customers add column if not exists lat double precision;
+alter table customers add column if not exists lng double precision;
+alter table customers add column if not exists radius_m integer not null default 300;
+
 create table if not exists devices (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,
@@ -204,6 +209,14 @@ drop trigger if exists tickets_notify_assigned on tickets;
 create trigger tickets_notify_assigned after insert or update of technician_id on tickets
   for each row execute function notify_ticket_assigned();
 
+-- Khoảng cách (mét) giữa 2 tọa độ, công thức haversine
+create or replace function distance_m(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision)
+returns double precision language sql immutable as $$
+  select 2 * 6371000 * asin(sqrt(
+    power(sin(radians(lat2 - lat1) / 2), 2) +
+    cos(radians(lat1)) * cos(radians(lat2)) * power(sin(radians(lng2 - lng1) / 2), 2)))
+$$;
+
 -- Quét QR: kiểm quyền + ghi log (cả khi bị từ chối) + thông báo khi từ chối
 create or replace function perform_scan(p_token text, p_action scan_action, p_lat double precision, p_lng double precision, p_accuracy double precision)
 returns json
@@ -216,9 +229,15 @@ declare
   v_reason text;
   v_last scan_action;
   v_name text;
+  v_cust customers%rowtype;
+  v_dist double precision;
 begin
   if v_uid is null then raise exception 'Chưa đăng nhập'; end if;
   select * into v_device from devices where qr_token = p_token;
+  select * into v_cust from customers where id = v_device.customer_id;
+  if v_cust.lat is not null and p_lat is not null then
+    v_dist := distance_m(p_lat, p_lng, v_cust.lat, v_cust.lng);
+  end if;
 
   if v_device.id is null then
     v_reason := 'Mã QR không hợp lệ hoặc đã bị thay';
@@ -226,6 +245,13 @@ begin
     v_reason := 'Chỉ kỹ thuật viên được check-in/check-out';
   elsif p_lat is null or p_lng is null then
     v_reason := 'Không lấy được vị trí GPS';
+  elsif v_dist is not null and coalesce(p_accuracy, 0) > 200 then
+    v_reason := 'GPS chưa chính xác (sai số ' || round(p_accuracy) || ' m), ra chỗ thoáng và quét lại';
+  elsif v_dist > v_cust.radius_m then
+    v_reason := 'Cách vị trí khách hàng ' || case when v_dist >= 1000
+      then replace(round((v_dist / 1000)::numeric, 1)::text, '.', ',') || ' km'
+      else round(v_dist) || ' m' end
+      || ' (cho phép ' || v_cust.radius_m || ' m)';
   elsif not exists (
     select 1 from scan_permissions sp
     left join tickets t on t.id = sp.ticket_id
@@ -265,7 +291,7 @@ begin
     from profiles where role in ('admin', 'manager') and active;
   end if;
 
-  return json_build_object('allowed', v_reason is null, 'reason', v_reason,
+  return json_build_object('allowed', v_reason is null, 'reason', v_reason, 'distance_m', round(v_dist),
     'device', v_device.name, 'device_code', v_device.code, 'ticket_id', v_ticket);
 end $$;
 grant execute on function perform_scan to authenticated;

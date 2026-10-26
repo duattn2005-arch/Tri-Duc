@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Pencil, Plus, Printer, QrCode, RefreshCw, Search, Trash2 } from "lucide-react";
+import { MapPin, Pencil, Plus, Printer, QrCode, RefreshCw, Search, Trash2 } from "lucide-react";
+import { GeoInputs } from "./GeoInputs";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { QrImage } from "@/components/QrImage";
@@ -36,6 +37,7 @@ function CustomerFields({ c }: { c?: Customer }) {
         <Field label="Người liên hệ"><input name="contact_name" defaultValue={c?.contact_name ?? ""} className="input" /></Field>
         <Field label="Điện thoại"><input name="phone" defaultValue={c?.phone ?? ""} className="input" /></Field>
       </div>
+      <GeoInputs lat={c?.lat ?? null} lng={c?.lng ?? null} radius={c?.radius_m ?? 300} />
     </>
   );
 }
@@ -74,6 +76,11 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
             { header: "Khách hàng", cell: (c) => <span className="font-semibold">{c.name}</span> },
             { header: "Địa chỉ", cell: (c) => c.address ?? "—" },
             { header: "Liên hệ", cell: (c) => <>{c.contact_name ?? "—"}<p className="text-xs text-[#64748b]">{c.phone}</p></> },
+            {
+              header: "Vị trí check-in", cell: (c) => c.lat != null
+                ? <a href={`https://www.google.com/maps?q=${c.lat},${c.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-[#0e7c86] hover:underline"><MapPin className="w-3.5 h-3.5" />Bán kính {c.radius_m} m</a>
+                : <span className="text-xs text-amber-700">Chưa đặt – không giới hạn</span>,
+            },
             ...(staff ? [{
               header: "Thao tác", cell: (c: Customer) => (
                 <div className="flex gap-1.5">

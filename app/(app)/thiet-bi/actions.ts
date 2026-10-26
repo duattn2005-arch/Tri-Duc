@@ -47,7 +47,13 @@ export async function saveCustomer(id: string | null, fd: FormData) {
     await requireRole("admin", "manager");
     const name = str(fd, "name");
     if (!name) throw new Error("Nhập tên khách hàng");
-    const row = { name, address: str(fd, "address"), contact_name: str(fd, "contact_name"), phone: str(fd, "phone") };
+    // Chấp nhận cả dấu phẩy thập phân; tọa độ phải đủ cả hai hoặc để trống cả hai
+    const num = (k: string) => { const v = str(fd, k)?.replace(",", "."); return v ? Number(v) : null; };
+    const lat = num("lat"), lng = num("lng"), radius_m = num("radius_m") ?? 300;
+    if ((lat == null) !== (lng == null)) throw new Error("Nhập đủ cả vĩ độ và kinh độ, hoặc để trống cả hai");
+    if (lat != null && !(Math.abs(lat) <= 90 && Math.abs(lng!) <= 180)) throw new Error("Tọa độ không hợp lệ");
+    if (!(radius_m >= 50 && radius_m <= 5000)) throw new Error("Bán kính từ 50 đến 5000 m");
+    const row = { name, address: str(fd, "address"), contact_name: str(fd, "contact_name"), phone: str(fd, "phone"), lat, lng, radius_m: Math.round(radius_m) };
     const supabase = await createClient();
     must(id ? await supabase.from("customers").update(row).eq("id", id) : await supabase.from("customers").insert(row));
     refresh();

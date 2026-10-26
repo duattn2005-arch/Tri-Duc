@@ -166,4 +166,22 @@ assert.equal((await rowsOf(KTV1, `update notifications set read_at = now() where
 assert.equal((await rowsOf(QL, `update notifications set read_at = now() where id = $1 returning id`, [qlN])).length, 1);
 await assert.rejects(as(QL, `insert into notifications (user_id, title) values ($1, 'x')`, [KTV1]));
 console.log("notifications ok");
+
+// Vị trí: khách hàng có tọa độ thì chỉ quét được trong bán kính (KTV1 đang check-in TB-0002)
+await db.exec(`update customers set lat = 10.7553, lng = 106.6669, radius_m = 300 where id = '10000000-0000-0000-0000-000000000001'`);
+const near = async (action, lat, lng, acc) =>
+  (await as(KTV1, `select perform_scan($1, $2, $3, $4, $5) as r`, [await tok("20000000-0000-0000-0000-000000000002"), action, lat, lng, acc])).rows[0].r;
+r = await near("check_out", 10.8231, 106.6297, 10); // ~8,5 km
+assert.equal(r.allowed, false); assert.match(r.reason, /^Cách vị trí khách hàng [\d,]+ km \(cho phép 300 m\)$/, r.reason);
+r = await near("check_out", 10.7580, 106.6669, 10); // ~300 m, ngoài biên
+assert.equal(r.allowed, false); assert.match(r.reason, /^Cách vị trí khách hàng \d+ m/, r.reason);
+r = await near("check_out", 10.7560, 106.6670, 500); // gần nhưng sai số lớn
+assert.equal(r.allowed, false); assert.match(r.reason, /GPS chưa chính xác/);
+r = await near("check_out", 10.7560, 106.6670, 15); // ~80 m
+assert.equal(r.allowed, true, JSON.stringify(r)); assert.ok(r.distance_m < 100);
+assert.ok(Math.abs((await db.query(`select distance_m(10.7553, 106.6669, 10.8231, 106.6297) d`)).rows[0].d - 8530) < 200);
+// Khách hàng chưa đặt tọa độ: không kiểm khoảng cách (KTV2 quét theo phiếu ở PK Minh Đức, cách xa vẫn được)
+r = (await as(KTV2, `select perform_scan($1, 'check_in', 21.02, 105.85, 10) as r`, [await tok("20000000-0000-0000-0000-000000000003")])).rows[0].r;
+assert.equal(r.allowed, true, JSON.stringify(r));
+console.log("geofence ok");
 console.log("ALL PASSED");
