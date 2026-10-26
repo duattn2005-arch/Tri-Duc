@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/db-setup.mjs && next build",
     "start": "next start",
     "lint": "tsc --noEmit",
     "test:db": "node supabase/test.mjs"
@@ -15,6 +15,7 @@
     "jsqr": "^1.4.0",
     "lucide-react": "^0.546.0",
     "next": "16.4.3",
+    "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
