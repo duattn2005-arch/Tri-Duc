@@ -79,6 +79,13 @@ create table if not exists tickets (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- Chữ ký điện tử của KTV và đại diện công ty (chữ ký khách: signature_path/signed_by/signed_at)
+alter table tickets add column if not exists tech_signature_path text;
+alter table tickets add column if not exists tech_signed_at timestamptz;
+alter table tickets add column if not exists company_signature_path text;
+alter table tickets add column if not exists company_signed_by uuid references profiles on delete set null;
+alter table tickets add column if not exists company_signed_name text;
+alter table tickets add column if not exists company_signed_at timestamptz;
 create index if not exists tickets_technician_idx on tickets (technician_id);
 create index if not exists tickets_scheduled_idx on tickets (scheduled_start);
 
@@ -178,6 +185,21 @@ begin
     if new.status in ('new', 'assigned', 'cancelled') and new.status is distinct from old.status then
       raise exception 'Kỹ thuật viên không được chuyển phiếu về trạng thái này';
     end if;
+  end if;
+  -- Không ai ký thay: chữ ký KTV chỉ do KTV được giao, chữ ký công ty chỉ do admin/quản lý
+  if (new.tech_signature_path is distinct from old.tech_signature_path or new.tech_signed_at is distinct from old.tech_signed_at)
+    and auth.uid() is distinct from new.technician_id then
+    raise exception 'Chỉ kỹ thuật viên được giao mới ký phần kỹ thuật viên';
+  end if;
+  if (new.company_signature_path is distinct from old.company_signature_path or new.company_signed_by is distinct from old.company_signed_by
+    or new.company_signed_name is distinct from old.company_signed_name or new.company_signed_at is distinct from old.company_signed_at)
+    and not (is_staff() and new.company_signed_by is not distinct from auth.uid()) then
+    raise exception 'Chỉ quản lý/admin được ký thay mặt công ty, và chỉ ký bằng tên mình';
+  end if;
+  -- Đổi KTV thì chữ ký của KTV cũ không còn giá trị
+  if new.technician_id is distinct from old.technician_id then
+    new.tech_signature_path := null;
+    new.tech_signed_at := null;
   end if;
   new.updated_at := now();
   if new.status = 'done' and old.status is distinct from 'done' then new.completed_at := now(); end if;

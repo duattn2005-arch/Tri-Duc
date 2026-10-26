@@ -28,7 +28,12 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
     supabase.from("scan_logs").select("id, action, allowed, reason, created_at, lat, lng, technician:profiles!technician_id(full_name)").eq("ticket_id", id).order("created_at", { ascending: false }),
     staff ? getOptions() : null,
   ]);
-  const paths = [...(photos ?? []).map((p) => p.path), ...(t.signature_path ? [t.signature_path] : [])];
+  const sigs = [
+    { kind: "customer" as const, title: "Đại diện khách hàng", path: t.signature_path, name: t.signed_by, at: t.signed_at, canSign: true, who: "" },
+    { kind: "technician" as const, title: "Kỹ thuật viên", path: t.tech_signature_path, name: t.technician?.full_name, at: t.tech_signed_at, canSign: !!t.technician_id && t.technician_id === profile.id, who: "Kỹ thuật viên được giao tự ký trên tài khoản của mình" },
+    { kind: "company" as const, title: "Đại diện Trí Đức (duyệt)", path: t.company_signature_path, name: t.company_signed_name, at: t.company_signed_at, canSign: staff, who: "Quản lý/admin ký duyệt" },
+  ];
+  const paths = [...(photos ?? []).map((p) => p.path), ...sigs.flatMap((s) => (s.path ? [s.path] : []))];
   const { data: signed } = paths.length ? await supabase.storage.from("ticket-files").createSignedUrls(paths, 3600) : { data: [] };
   const url = (p: string) => signed?.find((s) => s.path === p)?.signedUrl ?? undefined;
 
@@ -102,15 +107,30 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
           </section>
 
           <section className="card p-5">
-            <h2 className="font-semibold mb-3">Chữ ký khách hàng</h2>
-            {t.signature_path && (
-              <div className="mb-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url(t.signature_path)} alt="Chữ ký khách hàng" className="h-32 border border-[#e2e8f0] rounded-lg bg-white" />
-                <p className="text-xs text-[#64748b] mt-1">{t.signed_by} · {fmtDateTime(t.signed_at)}</p>
-              </div>
-            )}
-            <SignaturePad ticketId={t.id} />
+            <h2 className="font-semibold mb-1">Chữ ký điện tử</h2>
+            <p className="text-xs text-[#64748b] mb-4">Chữ ký được in vào biên bản sửa chữa kèm tên và thời điểm ký.</p>
+            <div className="space-y-5 divide-y divide-[#f1f5f9]">
+              {sigs.map((s) => (
+                <div key={s.kind} className="pt-4 first:pt-0">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <h3 className="text-sm font-semibold">{s.title}</h3>
+                    {s.path
+                      ? <Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Đã ký</Pill>
+                      : <Pill className="bg-amber-50 text-amber-800 border-amber-200">Chưa ký</Pill>}
+                  </div>
+                  {s.path && (
+                    <div className="mb-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url(s.path)} alt={`Chữ ký ${s.title.toLowerCase()}`} className="h-28 border border-[#e2e8f0] rounded-lg bg-white" />
+                      <p className="text-xs text-[#64748b] mt-1">{s.name} · {fmtDateTime(s.at)}</p>
+                    </div>
+                  )}
+                  {s.canSign
+                    ? <SignaturePad ticketId={t.id} kind={s.kind} signerName={s.kind === "customer" ? undefined : profile.full_name} />
+                    : !s.path && <p className="text-xs text-[#94a3b8]">{s.who}</p>}
+                </div>
+              ))}
+            </div>
           </section>
         </div>
 

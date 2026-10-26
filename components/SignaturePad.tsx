@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { saveSignature } from "@/app/(app)/phieu/actions";
+import { saveSignature, type SignKind } from "@/app/(app)/phieu/actions";
 
-export function SignaturePad({ ticketId }: { ticketId: string }) {
+// kind = customer thì hỏi tên người ký; KTV/công ty lấy tên từ tài khoản đang đăng nhập
+export function SignaturePad({ ticketId, kind = "customer", signerName }: { ticketId: string; kind?: SignKind; signerName?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const [dirty, setDirty] = useState(false);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(signerName ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -42,9 +43,9 @@ export function SignaturePad({ ticketId }: { ticketId: string }) {
     if (!name.trim()) return setError("Nhập tên người ký");
     setBusy(true);
     const blob = await new Promise<Blob | null>((res) => canvas.current!.toBlob(res, "image/png"));
-    const path = `${ticketId}/chu-ky-${Date.now()}.png`;
+    const path = `${ticketId}/chu-ky-${kind}-${Date.now()}.png`;
     const { error: upErr } = await createClient().storage.from("ticket-files").upload(path, blob!, { contentType: "image/png" });
-    const res = upErr ? { error: `Tải chữ ký lỗi: ${upErr.message}` } : await saveSignature(ticketId, path, name);
+    const res = upErr ? { error: `Tải chữ ký lỗi: ${upErr.message}` } : await saveSignature(ticketId, kind, path, name);
     if (res?.error) setError(res.error);
     setBusy(false);
   }
@@ -71,7 +72,9 @@ export function SignaturePad({ ticketId }: { ticketId: string }) {
         }}
         onPointerUp={() => (drawing.current = false)}
       />
-      <input value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder="Họ tên người ký (đại diện khách hàng)" />
+      {kind === "customer"
+        ? <input value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder="Họ tên người ký (đại diện khách hàng)" />
+        : <p className="text-sm text-[#505f76]">Người ký: <b>{signerName}</b></p>}
       {error && <p className="text-xs text-rose-700" role="alert">{error}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={clear} className="btn-outline">Ký lại</button>

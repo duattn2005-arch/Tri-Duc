@@ -5,7 +5,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { PrintButton } from "@/components/PrintButton";
 import { brand } from "@/config/brand";
 import { getProfile } from "@/lib/auth";
-import { fmtDate, fmtDateTime } from "@/lib/format";
+import { dayKey, fmtDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { priorityLabel, statusLabel, type Customer, type Priority, type TicketStatus } from "@/lib/types";
 
@@ -13,6 +13,8 @@ type Full = {
   id: string; code: string; title: string; description: string | null; status: TicketStatus; priority: Priority;
   result_note: string | null; signature_path: string | null; signed_by: string | null; signed_at: string | null;
   scheduled_start: string | null; completed_at: string | null; created_at: string;
+  tech_signature_path: string | null; tech_signed_at: string | null;
+  company_signature_path: string | null; company_signed_name: string | null; company_signed_at: string | null;
   devices: { code: string; name: string; model: string | null; serial: string | null; location: string | null } | null;
   customers: Customer | null;
   technician: { full_name: string; phone: string | null } | null;
@@ -39,6 +41,14 @@ const Section = ({ n, title, children }: { n: string; title: string; children: R
   </section>
 );
 
+// Tiêu đề trang = tên file mặc định khi "Lưu dưới dạng PDF"
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("tickets").select("code").eq("id", id).maybeSingle();
+  return { title: `Bien-ban-sua-chua-${data?.code ?? "phieu"}` };
+}
+
 export default async function PrintTicket({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const profile = await getProfile();
@@ -55,7 +65,13 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
     supabase.from("ticket_photos").select("path").eq("ticket_id", id).order("created_at").limit(6),
     supabase.from("scan_logs").select("action, created_at, lat, lng").eq("ticket_id", id).eq("allowed", true).order("created_at"),
   ]);
-  const paths = [...(photos ?? []).map((p) => p.path), ...(t.signature_path ? [t.signature_path] : [])];
+  const signers = [
+    { role: "Đại diện khách hàng", name: t.signed_by, path: t.signature_path, at: t.signed_at },
+    { role: "Kỹ thuật viên", name: t.technician?.full_name, path: t.tech_signature_path, at: t.tech_signed_at },
+    { role: `Đại diện ${brand.shortName}`, name: t.company_signed_name, path: t.company_signature_path, at: t.company_signed_at },
+  ];
+  const paths = [...(photos ?? []).map((p) => p.path), ...signers.flatMap((s) => (s.path ? [s.path] : []))];
+  const [yy, mm, dd] = dayKey(new Date()).split("-");
   const { data: signed } = paths.length ? await supabase.storage.from("ticket-files").createSignedUrls(paths, 3600) : { data: [] };
   const url = (p: string) => signed?.find((s) => s.path === p)?.signedUrl ?? undefined;
 
@@ -70,7 +86,12 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <style>{`@page { size: A4; margin: 12mm 14mm; } @media print { body { background: #fff !important; } }`}</style>
+      {/* Lề trang = 0 để trình duyệt không in link/ngày giờ ở mép giấy; lề thật nằm trong .sheet và lặp lại mỗi trang */}
+      <style>{`@page { size: A4; margin: 0; }
+        @media print {
+          body { background: #fff !important; }
+          .sheet { padding: 12mm 14mm !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+        }`}</style>
       <div className="w-[210mm] mx-auto mb-4 flex items-center justify-between print:hidden px-1">
         <Link href={`/phieu/${t.id}`} className="btn-outline"><ArrowLeft className="w-4 h-4" />Quay lại phiếu</Link>
         <div className="flex items-center gap-3">
@@ -79,17 +100,23 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
-      <article className="w-[210mm] min-h-[297mm] mx-auto bg-white shadow-lg print:shadow-none px-[14mm] py-[12mm] print:p-0 print:w-auto print:min-h-0 text-[12.5px] leading-snug text-[#191c1e]">
-        {/* Đầu trang: logo + thông tin công ty */}
-        <header className="flex items-center gap-5 border-b-2 border-[#0e7c86] pb-3">
-          <BrandLogo height={50} />
-          <div className="flex-1 min-w-0">
-            <p className="text-[15px] font-bold uppercase text-[#283891] leading-tight">{brand.companyName}</p>
-            {contact.map((c) => <p key={c} className="text-[11px] text-[#505f76]">{c}</p>)}
+      <article className="sheet w-[210mm] min-h-[297mm] mx-auto bg-white shadow-lg print:shadow-none px-[14mm] py-[12mm] print:w-auto print:min-h-0 text-[12.5px] leading-snug text-[#191c1e]">
+        {/* Đầu trang theo thể thức văn bản: bên trái đơn vị, bên phải quốc hiệu – tiêu ngữ */}
+        <header className="border-b-2 border-[#0e7c86] pb-3">
+          <div className="grid grid-cols-2 gap-6 items-start">
+            <div className="text-center">
+              <div className="flex justify-center"><BrandLogo height={42} /></div>
+              <p className="mt-1 text-[12.5px] font-bold uppercase text-[#283891] leading-tight">{brand.companyName}</p>
+              {contact.map((c) => <p key={c} className="text-[10.5px] text-[#505f76] leading-tight">{c}</p>)}
+            </div>
+            <div className="text-center pt-1">
+              <p className="text-[12.5px] font-bold uppercase">Cộng hòa xã hội chủ nghĩa Việt Nam</p>
+              <p className="text-[13px] font-bold inline-block border-b border-[#191c1e] pb-0.5">Độc lập – Tự do – Hạnh phúc</p>
+            </div>
           </div>
-          <div className="text-right text-[11px] text-[#505f76] shrink-0">
-            <p>Số: <span className="font-mono font-bold text-[#191c1e]">{t.code}</span></p>
-            <p>Ngày lập: {fmtDate(new Date().toISOString())}</p>
+          <div className="grid grid-cols-2 gap-6 mt-2 text-[12px]">
+            <p className="text-center">Số: <span className="font-mono font-bold">{t.code}</span></p>
+            <p className="text-center italic">Ngày {dd} tháng {mm} năm {yy}</p>
           </div>
         </header>
 
@@ -184,23 +211,24 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
             {t.status === "done" ? " trong tình trạng hoạt động bình thường." : ` (trạng thái hiện tại: ${statusLabel[t.status].toLowerCase()}).`}
           </p>
           <div className="grid grid-cols-3 gap-4 mt-4 text-center">
-            {[
-              { role: "Đại diện khách hàng", name: t.signed_by, img: t.signature_path && url(t.signature_path), date: t.signed_at },
-              { role: "Kỹ thuật viên", name: t.technician?.full_name },
-              { role: `Đại diện ${brand.shortName}`, name: null },
-            ].map((s) => (
+            {signers.map((s) => (
               <div key={s.role}>
                 <p className="font-bold uppercase text-[12px]">{s.role}</p>
                 <p className="text-[10.5px] italic text-[#64748b]">(Ký, ghi rõ họ tên)</p>
                 <div className="h-20 flex items-center justify-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {s.img && <img src={s.img} alt="Chữ ký khách hàng" className="max-h-20 max-w-full" />}
+                  {s.path && <img src={url(s.path)} alt={`Chữ ký ${s.role.toLowerCase()}`} className="max-h-20 max-w-full" />}
                 </div>
                 <p className="font-semibold">{s.name ?? ""}</p>
-                {s.date && <p className="text-[10.5px] text-[#64748b]">Ký lúc {fmtDateTime(s.date)}</p>}
+                {s.path && s.at && <p className="text-[10px] text-[#0e7c86]">✓ Ký điện tử lúc {fmtDateTime(s.at)}</p>}
               </div>
             ))}
           </div>
+          {signers.some((s) => s.path) && (
+            <p className="mt-3 text-[10px] italic text-[#64748b] text-center">
+              Chữ ký điện tử được ghi nhận trên hệ thống {brand.appName} gắn với tài khoản đăng nhập và thời điểm ký của từng người.
+            </p>
+          )}
         </Section>
 
         <footer className="mt-6 pt-2 border-t border-[#e2e8f0] text-[10px] text-[#94a3b8] flex justify-between">

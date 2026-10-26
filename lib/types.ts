@@ -10,6 +10,8 @@ export type Ticket = {
   id: string; code: string; title: string; description: string | null; device_id: string | null; customer_id: string | null;
   technician_id: string | null; status: TicketStatus; priority: Priority; scheduled_start: string | null; scheduled_end: string | null;
   result_note: string | null; signature_path: string | null; signed_by: string | null; signed_at: string | null; completed_at: string | null; created_at: string;
+  tech_signature_path: string | null; tech_signed_at: string | null;
+  company_signature_path: string | null; company_signed_by: string | null; company_signed_name: string | null; company_signed_at: string | null;
   devices?: { code: string; name: string } | null; customers?: { name: string } | null; technician?: { full_name: string } | null;
 };
 

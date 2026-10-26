@@ -58,8 +58,8 @@ export async function deleteTicket(id: string) {
     await requireRole("admin", "manager");
     const supabase = await createClient();
     const photos = must(await supabase.from("ticket_photos").select("path").eq("ticket_id", id)) ?? [];
-    const sig = must(await supabase.from("tickets").select("signature_path").eq("id", id).single());
-    const paths = [...photos.map((p) => p.path), sig?.signature_path].filter(Boolean) as string[];
+    const sig = must(await supabase.from("tickets").select("signature_path, tech_signature_path, company_signature_path").eq("id", id).single());
+    const paths = [...photos.map((p) => p.path), sig?.signature_path, sig?.tech_signature_path, sig?.company_signature_path].filter(Boolean) as string[];
     if (paths.length) await supabase.storage.from("ticket-files").remove(paths);
     must(await supabase.from("tickets").delete().eq("id", id));
     refresh();
@@ -106,17 +106,27 @@ export async function deletePhoto(ticketId: string, photoId: string) {
   });
 }
 
-export async function saveSignature(id: string, path: string, signedBy: string) {
+export type SignKind = "customer" | "technician" | "company";
+
+// Lưu chữ ký điện tử: khách (nhập tên), KTV được giao (tên tự lấy), đại diện công ty (admin/quản lý)
+export async function saveSignature(id: string, kind: SignKind, path: string, signedBy = "") {
   return run(async () => {
-    await getProfile();
+    const profile = await getProfile();
     checkPath(id, path);
-    if (!signedBy.trim()) throw new Error("Nhập tên người ký");
+    const now = new Date().toISOString();
+    let patch: Record<string, string>;
+    if (kind === "customer") {
+      if (!signedBy.trim()) throw new Error("Nhập tên người ký");
+      patch = { signature_path: path, signed_by: signedBy.trim(), signed_at: now };
+    } else if (kind === "technician") {
+      if (profile.role !== "technician") throw new Error("Chỉ kỹ thuật viên được giao mới ký phần này");
+      patch = { tech_signature_path: path, tech_signed_at: now };
+    } else if (kind === "company") {
+      if (!isStaff(profile.role)) throw new Error("Chỉ quản lý/admin được ký thay mặt công ty");
+      patch = { company_signature_path: path, company_signed_by: profile.id, company_signed_name: profile.full_name, company_signed_at: now };
+    } else throw new Error("Loại chữ ký không hợp lệ");
     const supabase = await createClient();
-    const rows = must(
-      await supabase.from("tickets")
-        .update({ signature_path: path, signed_by: signedBy.trim(), signed_at: new Date().toISOString() })
-        .eq("id", id).select("id"),
-    );
+    const rows = must(await supabase.from("tickets").update(patch).eq("id", id).select("id"));
     if (!rows?.length) throw new Error("Không tìm thấy phiếu hoặc bạn không có quyền");
     refresh(id);
   });

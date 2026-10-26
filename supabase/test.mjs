@@ -184,4 +184,17 @@ assert.ok(Math.abs((await db.query(`select distance_m(10.7553, 106.6669, 10.8231
 r = (await as(KTV2, `select perform_scan($1, 'check_in', 21.02, 105.85, 10) as r`, [await tok("20000000-0000-0000-0000-000000000003")])).rows[0].r;
 assert.equal(r.allowed, true, JSON.stringify(r));
 console.log("geofence ok");
+
+// Chữ ký điện tử: không ai ký thay được
+const T1 = "30000000-0000-0000-0000-000000000001"; // phiếu của KTV1
+await as(KTV1, `update tickets set tech_signature_path = $2, tech_signed_at = now() where id = $1`, [T1, `${T1}/k.png`]);
+await assert.rejects(as(QL, `update tickets set tech_signature_path = 'x' where id = $1`, [T1]));
+await assert.rejects(as(KTV1, `update tickets set company_signature_path = 'x', company_signed_by = $2 where id = $1`, [T1, KTV1]));
+await assert.rejects(as(QL, `update tickets set company_signature_path = 'x', company_signed_by = $2 where id = $1`, [T1, ADMIN]));
+await as(QL, `update tickets set company_signature_path = $2, company_signed_by = $3, company_signed_name = 'Nguyễn Văn Quản', company_signed_at = now() where id = $1`, [T1, `${T1}/c.png`, QL]);
+// Đổi KTV -> chữ ký KTV cũ bị xóa, chữ ký công ty giữ nguyên
+await as(QL, `update tickets set technician_id = $2 where id = $1`, [T1, KTV2]);
+const sigRow = (await db.query(`select tech_signature_path, company_signature_path from tickets where id = $1`, [T1])).rows[0];
+assert.equal(sigRow.tech_signature_path, null); assert.ok(sigRow.company_signature_path);
+console.log("signatures ok");
 console.log("ALL PASSED");
