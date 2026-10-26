@@ -38,3 +38,4 @@ admin, quản lý (manager), kỹ thuật viên (technician). Kiểm quyền 2 l
 - Sidebar: chỉ logo (cao 56px, padding gọn); tên đầy đủ chỉ ở đăng nhập, footer, tooltip logo.
 - Việc người dùng cần làm: tạo Supabase, chạy schema.sql + seed.sql, điền 3 biến env (local + Vercel).
 - Biên bản sửa chữa A4: app/(print)/in/phieu/[id] (in/lưu PDF); thông tin công ty (address, phone, email, website, taxCode) trong config/brand.ts, đang để trống.
+- Chữ ký điện tử 3 bên (khách / KTV được giao / quản lý-admin), trigger chặn ký thay; biên bản có quốc hiệu, @page margin 0 để trình duyệt không in URL.
