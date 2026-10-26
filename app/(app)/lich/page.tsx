@@ -23,7 +23,8 @@ const dmy = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 const daysBetween = (a: string, b: string) => Math.round((+new Date(b) - +new Date(a)) / 864e5);
 
 type Kieu = "tuan" | "thang" | "quy" | "nam" | "khoang";
-const kieuLabel: Record<Kieu, [string, string]> = { tuan: ["Tuần", "Tuần này"], thang: ["Tháng", "Tháng này"], quy: ["Quý", "Quý này"], nam: ["Năm", "Năm nay"], khoang: ["Tùy chọn", ""] };
+// [tên tab, kỳ hiện tại, kỳ trước, kỳ sau]
+const kieuLabel: Record<Kieu, [string, string, string, string]> = { tuan: ["Tuần", "Tuần này", "Tuần trước", "Tuần sau"], thang: ["Tháng", "Tháng này", "Tháng trước", "Tháng sau"], quy: ["Quý", "Quý này", "Quý trước", "Quý sau"], nam: ["Năm", "Năm nay", "Năm trước", "Năm sau"], khoang: ["Tùy chọn", "", "", ""] };
 
 // Khoảng [from, to) theo kiểu xem + mốc kỳ trước/sau + nhãn
 function range(kieu: Kieu, anchor: string, tu?: string, den?: string) {
@@ -57,6 +58,10 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   const link = (k: Kieu, ngay?: string, extra = "") => `/lich?kieu=${k}${ngay ? `&ngay=${ngay}` : ""}${extra}`;
   const prevHref = kieu === "khoang" ? link(kieu, undefined, `&tu=${r.prev}&den=${r.prevTo}`) : link(kieu, r.prev);
   const nextHref = kieu === "khoang" ? link(kieu, undefined, `&tu=${r.next}&den=${r.nextTo}`) : link(kieu, r.next);
+  // Nút giữa gọi đúng tên kỳ đang xem; xa hơn ±1 kỳ thì thành nút quay về kỳ hiện tại
+  const cur = range(kieu, dayKey(new Date()));
+  const [, nowName, prevName, nextName] = kieuLabel[kieu];
+  const relName = r.from === cur.from ? nowName : r.from === cur.prev ? prevName : r.from === cur.next ? nextName : `Về ${nowName.toLowerCase()}`;
 
   const supabase = await createClient();
   const cols = "id, code, title, status, priority, technician_id, scheduled_start";
@@ -81,7 +86,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
         </nav>
         <div className="flex flex-wrap items-center gap-1.5">
           <Link href={prevHref} className="btn-outline px-2" aria-label="Kỳ trước"><ChevronLeft className="w-4 h-4" /></Link>
-          {kieu !== "khoang" && <Link href={link(kieu)} className="btn-outline whitespace-nowrap">{kieuLabel[kieu][1]}</Link>}
+          {kieu !== "khoang" && <Link href={link(kieu)} className={`btn-outline whitespace-nowrap ${r.from === cur.from ? "text-primary border-primary/40 bg-primary-soft" : ""}`}>{relName}</Link>}
           <Link href={nextHref} className="btn-outline px-2" aria-label="Kỳ sau"><ChevronRight className="w-4 h-4" /></Link>
           <span className="text-sm font-semibold ml-1 whitespace-nowrap">{r.label}</span>
         </div>

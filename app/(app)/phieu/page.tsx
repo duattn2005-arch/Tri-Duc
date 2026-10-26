@@ -72,15 +72,15 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         }
       />
 
-      {/* Chip trạng thái: có số đếm, 1 hàng (vuốt ngang khi hẹp) để không bị chip lẻ xuống dòng */}
-      <nav className="flex gap-2 mb-3 overflow-x-auto no-scrollbar" aria-label="Lọc theo trạng thái">
+      {/* Chip trạng thái: có số đếm, chia đều 1 hàng trên điện thoại (không vuốt, không chip lẻ xuống dòng) */}
+      <nav className="grid gap-2 mb-3 sm:flex" style={{ gridTemplateColumns: `repeat(${chips.length}, minmax(0, 1fr))` }} aria-label="Lọc theo trạng thái">
         {chips.map(([k, label]) => {
           const on = (trang_thai ?? "") === k;
           const n = count(k);
           const red = k === "qua_han" && n > 0;
           return (
             <Link key={k} href={href({ trang_thai: k })} scroll={false}
-              className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium border transition active:scale-95 ${
+              className={`inline-flex items-center justify-center text-center leading-tight gap-1.5 min-h-8 py-1 px-2 sm:px-3 rounded-full text-sm font-medium border transition active:scale-95 ${
                 on ? (red ? "bg-danger border-danger text-white" : "bg-primary border-primary text-white") : red ? "bg-surface border-danger/40 text-danger" : "bg-surface border-line text-muted"
               }`}>
               {label}
