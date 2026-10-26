@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Share, SquarePlus, X } from "lucide-react";
+import { Download, Loader2, Share, SquarePlus, X } from "lucide-react";
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -11,6 +11,8 @@ export function InstallApp({ className = "" }: { className?: string }) {
   const [installed, setInstalled] = useState(true); // ẩn cho tới khi biết chắc chưa cài
   const [ios, setIos] = useState(false);
   const [help, setHelp] = useState(false);
+  // Android: sau khi đồng ý, Chrome đóng gói app qua máy chủ Google (10 giây – 2 phút) rồi mới phát "appinstalled"
+  const [installing, setInstalling] = useState(false);
 
   useEffect(() => {
     const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
@@ -28,6 +30,14 @@ export function InstallApp({ className = "" }: { className?: string }) {
 
   if (installed) return null;
 
+  if (installing)
+    return (
+      <div className={`rounded-lg border border-[#98f0fb] bg-[#ddfbff]/50 px-3 py-2.5 text-xs text-[#00626a] ${className}`} role="status">
+        <p className="font-semibold flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" />Đang cài ứng dụng…</p>
+        <p className="mt-1 text-[#505f76]">Thường mất 10 giây đến 2 phút. Điện thoại sẽ báo khi xong và biểu tượng Trí Đức KTV hiện trên màn hình chính. Không cần bấm lại.</p>
+      </div>
+    );
+
   return (
     <>
       <button
@@ -36,7 +46,7 @@ export function InstallApp({ className = "" }: { className?: string }) {
         onClick={async () => {
           if (!prompt) return setHelp(true);
           await prompt.prompt();
-          if ((await prompt.userChoice).outcome === "accepted") setInstalled(true);
+          if ((await prompt.userChoice).outcome === "accepted") setInstalling(true);
           setPrompt(null);
         }}
       >
