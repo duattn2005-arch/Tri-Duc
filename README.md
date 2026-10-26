@@ -14,7 +14,7 @@
 | Quét QR | Quét bằng camera điện thoại, check-in/check-out kèm giờ + GPS. Khách hàng có đặt tọa độ (Thiết bị & Mã QR → Khách hàng → Sửa → "Lấy vị trí hiện tại") thì KTV phải đứng trong bán kính cho phép (mặc định 600 m), GPS sai số > 200 m bị yêu cầu quét lại |
 | Phân quyền quét | Cấp quyền cho KTV theo thiết bị / khách hàng / phiếu, có thời hạn; thu hồi ngay |
 | Lịch sử quét | Lọc theo ngày, KTV, thiết bị, thao tác, kết quả; xuất Excel (.xlsx) |
-| Kỹ thuật viên | Danh sách nhân sự, khối lượng việc, trạng thái hiện trường; admin tạo tài khoản, đổi vai trò, khóa tài khoản. KTV **tự đăng ký bằng số điện thoại** ở `/dang-ky` → chờ admin bấm **Duyệt** (admin nhận thông báo). Đăng nhập bằng SĐT hoặc email. Quên mật khẩu: admin đặt lại trong *Sửa tài khoản*; người dùng tự đổi bằng biểu tượng 🔑 cạnh tên |
+| Kỹ thuật viên | Danh sách nhân sự, khối lượng việc, trạng thái hiện trường; admin tạo tài khoản, đổi vai trò, khóa tài khoản. KTV **tự đăng ký bằng số điện thoại** ở `/dang-ky` → chờ admin bấm **Duyệt** (admin nhận thông báo). Đăng nhập bằng SĐT hoặc email. **Quên mật khẩu (miễn phí, không SMS)** ở `/quen-mat-khau`: (1) nhập SĐT + **mã khôi phục** (cấp lúc đăng ký, tạo lại ở 🔑 cạnh tên) để tự đặt lại; sai 5 lần khóa 15 phút; (2) gửi yêu cầu → admin bấm **Cấp MK tạm**. Người dùng tự đổi mật khẩu ở 🔑 |
 | Lịch làm việc | Lịch tuần theo KTV; kéo thả phiếu để phân công/đổi ngày (trên điện thoại: chạm phiếu rồi chạm ô) |
 | Thông báo | Báo khi được giao phiếu và khi có lượt quét bị từ chối |
 

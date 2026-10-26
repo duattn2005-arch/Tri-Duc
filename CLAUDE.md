@@ -40,3 +40,4 @@ admin, quản lý (manager), kỹ thuật viên (technician). Kiểm quyền 2 l
 - Biên bản sửa chữa A4: app/(print)/in/phieu/[id] (in/lưu PDF); thông tin công ty (address, phone, email, website, taxCode) trong config/brand.ts, đang để trống.
 - Chữ ký điện tử 3 bên (khách / KTV được giao / quản lý-admin), trigger chặn ký thay; biên bản có quốc hiệu, @page margin 0 để trình duyệt không in URL.
 - KTV tự đăng ký /dang-ky bằng SĐT (lib/phone.ts: email nội bộ <sđt>@sdt.triduc.vn, tạo qua service role, không gửi mail); vai trò chỉ lấy từ raw_app_meta_data; chờ duyệt active=false không đọc được dữ liệu; admin Duyệt + đặt lại mật khẩu ở /ky-thuat-vien; tự đổi mật khẩu ở sidebar.
+- Quên mật khẩu không SMS: /quen-mat-khau; mã khôi phục hash scrypt trong account_recovery (RLS không policy, chỉ service role), lib/recovery.ts; yêu cầu → profiles.reset_requested_at + báo admin; admin Cấp MK tạm (TempPasswordButton).
