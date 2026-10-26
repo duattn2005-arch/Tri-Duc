@@ -3,13 +3,14 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { motion } from "motion/react";
 import { navItems, bottomNav, secondaryNav } from "@/config/nav";
 import { brand } from "@/config/brand";
 import { BrandLogo } from "./BrandLogo";
 import { InstallApp } from "./InstallApp";
 import { Toaster } from "./Toaster";
+import { Offline } from "./Offline";
 import { Sheet } from "./Sheet";
 import { ThemeToggle } from "./ThemeToggle";
 import { PullToRefresh } from "./PullToRefresh";
@@ -142,6 +143,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
       </Sheet>
       <Toaster />
       <Realtime userId={user.id} />
+      <Suspense><Offline /></Suspense>
     </div>
   );
 }

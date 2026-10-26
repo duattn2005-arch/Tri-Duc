@@ -34,7 +34,7 @@ export function ActionForm({ action, children, submit = "Lưu", className = "spa
         const form = e.currentTarget;
         const fd = new FormData(form);
         start(async () => {
-          const res = await action(fd);
+          const res = await action(fd).catch(() => ({ error: offlineError }));
           setError(res?.error);
           if (!res?.error) {
             if (resetOnSuccess) form.reset();
@@ -54,6 +54,9 @@ export function ActionForm({ action, children, submit = "Lưu", className = "spa
 }
 
 // Nút gọi action một lần, có hỏi xác nhận
+// Gọi server action thất bại do mạng (không phải lỗi nghiệp vụ trả về)
+const offlineError = "Không gửi được: kiểm tra kết nối mạng rồi thử lại.";
+
 export function ActionButton({ action, children, confirm: ask, className = "btn-outline", done = "Đã cập nhật", "aria-label": ariaLabel }: { action: () => Promise<ActionResult>; children: React.ReactNode; confirm?: string; className?: string; done?: string; "aria-label"?: string }) {
   const [pending, start] = useTransition();
   return (
@@ -65,7 +68,7 @@ export function ActionButton({ action, children, confirm: ask, className = "btn-
       onClick={() => {
         if (ask && !window.confirm(ask)) return;
         start(async () => {
-          const res = await action();
+          const res = await action().catch(() => ({ error: offlineError }));
           toast(res?.error ?? done, !!res?.error);
         });
       }}

@@ -1,6 +1,9 @@
-// Service worker: cache tài nguyên tĩnh; trang luôn lấy mới từ mạng (dữ liệu cần thời gian thực)
-const CACHE = "triduc-v1";
+// Service worker: có mạng thì luôn lấy trang mới; mất mạng thì trả bản đã lưu của trang (chỉ xem)
+const CACHE = "triduc-v2"; // tài nguyên tĩnh
+const PAGES = "triduc-pages-v1"; // HTML các trang đã xem, dùng khi mất mạng
 const OFFLINE = "/offline.html";
+// Trang chính lưu sẵn (không gồm /quet: quét QR bắt buộc có mạng)
+const WARM = ["/", "/phieu", "/lich", "/thiet-bi", "/lich-su-quet", "/thong-bao"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/logo.png", "/icon-192.png"])));
@@ -8,18 +11,63 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== PAGES).map((k) => caches.delete(k)))));
   self.clients.claim();
+});
+
+// Lưu JS/CSS/font mà trang cần, để trang đã lưu vẫn chạy khi mất mạng
+async function cacheAssets(html) {
+  const urls = [...new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) || [])];
+  const c = await caches.open(CACHE);
+  await Promise.all(urls.map(async (u) => {
+    if (await c.match(u)) return;
+    try { const r = await fetch(u); if (r.ok) await c.put(u, r); } catch {}
+  }));
+}
+
+// Chỉ lưu trang thật của người đã đăng nhập (bỏ qua chuyển hướng sang đăng nhập/lỗi)
+async function savePage(key, res) {
+  if (!res.ok || res.redirected || res.type === "opaqueredirect" || new URL(res.url).pathname.startsWith("/dang-nhap")) return;
+  const html = await res.text();
+  await (await caches.open(PAGES)).put(key, new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
+  await cacheAssets(html);
+}
+
+const last = new Map(); // tránh tải lại cùng trang liên tục
+const warm = (urls) => Promise.all(urls.map(async (u) => {
+  if (Date.now() - (last.get(u) || 0) < 120000) return;
+  last.set(u, Date.now());
+  try { await savePage(u, await fetch(u, { credentials: "same-origin" })); } catch {}
+}));
+
+self.addEventListener("message", (e) => {
+  const d = e.data || {};
+  if (d.type === "cache-page" && typeof d.url === "string" && d.url.startsWith("/") && !d.url.startsWith("//")) e.waitUntil(warm([d.url]));
+  if (d.type === "warm") e.waitUntil(warm(WARM));
+  if (d.type === "clear") { last.clear(); e.waitUntil(caches.delete(PAGES)); }
 });
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req).catch(() => caches.match(OFFLINE)));
+    const key = url.pathname + url.search;
+    e.respondWith((async () => {
+      try {
+        const res = await fetch(req);
+        // Về trang đăng nhập (đăng xuất/hết phiên): xóa dữ liệu đã lưu trên máy
+        if (url.pathname.startsWith("/dang-nhap")) e.waitUntil(caches.delete(PAGES));
+        else if (url.pathname !== "/quet") { last.set(key, Date.now()); e.waitUntil(savePage(key, res.clone())); }
+        return res;
+      } catch {
+        const c = await caches.open(PAGES);
+        return (await c.match(key)) || (await c.match(url.pathname)) || (await caches.match(OFFLINE));
+      }
+    })());
     return;
   }
-  if (req.url.includes("/_next/static/") || /\.(png|svg|ico|woff2?)$/.test(req.url)) {
+  if (url.pathname.startsWith("/_next/static/") || /\.(png|svg|ico|woff2?)$/.test(url.pathname)) {
     e.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         const copy = res.clone();
