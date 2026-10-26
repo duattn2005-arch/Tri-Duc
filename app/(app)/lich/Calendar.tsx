@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { dayKey, fmtTime } from "@/lib/format";
-import { priorityStyle, statusLabel, type Priority, type TicketStatus } from "@/lib/types";
+import { priorityLabel, priorityStyle, statusLabel, statusStyle, type Priority, type TicketStatus } from "@/lib/types";
 import { moveTicket } from "./actions";
 
 export type CalTicket = { id: string; code: string; title: string; status: TicketStatus; priority: Priority; technician_id: string | null; scheduled_start: string | null };
@@ -33,14 +33,14 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
       draggable={canEdit && t.status !== "done"}
       onDragStart={(e) => e.dataTransfer.setData("text/plain", t.id)}
       onClick={(e) => { if (canEdit) { e.stopPropagation(); setPicked(picked === t.id ? undefined : t.id); } }}
-      className={`rounded-lg border px-2 py-1.5 text-[13px] break-words bg-surface shadow-xs ${canEdit ? "cursor-grab active:cursor-grabbing" : ""} ${picked === t.id ? "ring-2 ring-primary" : ""} ${t.status === "done" ? "opacity-60" : ""}`}
+      className={`rounded-lg border px-2 py-1.5 text-[13px] break-words shadow-xs ${statusStyle[t.status]} ${canEdit ? "cursor-grab active:cursor-grabbing" : ""} ${picked === t.id ? "ring-2 ring-primary" : ""}`}
     >
       <div className="flex items-center justify-between gap-1">
-        <span className="font-mono text-[13px] text-primary">{t.scheduled_start ? fmtTime(t.scheduled_start) : t.code}</span>
-        <span className={`w-2 h-2 rounded-full border ${priorityStyle[t.priority]}`} />
+        <span className="font-mono text-[13px] font-semibold">{t.scheduled_start ? fmtTime(t.scheduled_start) : t.code}</span>
+        <span className={`w-2 h-2 rounded-full border ${priorityStyle[t.priority]}`} title={`Ưu tiên: ${priorityLabel[t.priority]}`} />
       </div>
-      <Link href={`/phieu/${t.id}`} onClick={(e) => e.stopPropagation()} className="block font-medium leading-snug mt-0.5 hover:text-primary">{t.title || "—"}</Link>
-      <p className="text-[13px] text-muted">{statusLabel[t.status]}</p>
+      <Link href={`/phieu/${t.id}`} onClick={(e) => e.stopPropagation()} className="block font-medium leading-snug mt-0.5 text-fg hover:underline">{t.title || "—"}</Link>
+      <p className="text-[13px] font-semibold">{statusLabel[t.status]}</p>
     </div>
   );
 
@@ -48,6 +48,13 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
     <div className={pending ? "opacity-70 pointer-events-none" : ""}>
       {error && <p className="text-sm text-danger bg-danger-soft border border-danger/30 rounded-lg px-3 py-2 mb-3" role="alert">{error}</p>}
       {canEdit && picked && <p className="hidden md:block text-sm text-primary-strong bg-primary-soft rounded-lg px-3 py-2 mb-3">Bấm vào ô (kỹ thuật viên, ngày) để chuyển phiếu đã chọn.</p>}
+
+      {/* Chú thích màu theo trạng thái (đã hủy không hiện trên lịch) */}
+      <div className="flex flex-wrap gap-1.5 mb-3" aria-label="Chú thích màu">
+        {(Object.keys(statusLabel) as TicketStatus[]).filter((k) => k !== "cancelled").map((k) => (
+          <span key={k} className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[13px] font-medium ${statusStyle[k]}`}>{statusLabel[k]}</span>
+        ))}
+      </div>
 
       {canEdit && (
         <section className="card p-3 mb-4">
@@ -115,13 +122,13 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit }: { days:
                 <ul className="space-y-2">
                   {list.map((t) => (
                     <li key={t.id}>
-                      <Link href={`/phieu/${t.id}`} className="flex gap-3 rounded-lg border border-line p-2.5">
-                        <span className="font-mono text-[13px] text-primary w-12 shrink-0 pt-0.5">{fmtTime(t.scheduled_start)}</span>
+                      <Link href={`/phieu/${t.id}`} className={`flex gap-3 rounded-lg border p-2.5 ${statusStyle[t.status]}`}>
+                        <span className="font-mono text-[13px] font-semibold w-12 shrink-0 pt-0.5">{fmtTime(t.scheduled_start)}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[15px] font-medium break-words">{t.title || "—"}</span>
-                          <span className="block text-[13px] text-muted break-words">{techs.find((p) => p.id === t.technician_id)?.full_name || "—"} · {statusLabel[t.status]}</span>
+                          <span className="block text-[15px] font-medium break-words text-fg">{t.title || "—"}</span>
+                          <span className="block text-[13px] text-muted break-words">{techs.find((p) => p.id === t.technician_id)?.full_name || "—"} · <b className="font-semibold">{statusLabel[t.status]}</b></span>
                         </span>
-                        <span className={`w-2 h-2 rounded-full border mt-1.5 shrink-0 ${priorityStyle[t.priority]}`} />
+                        <span className={`w-2 h-2 rounded-full border mt-1.5 shrink-0 ${priorityStyle[t.priority]}`} title={`Ưu tiên: ${priorityLabel[t.priority]}`} />
                       </Link>
                     </li>
                   ))}

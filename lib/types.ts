@@ -23,11 +23,11 @@ export const roleLabel: Record<Role, string> = { admin: "Quản trị viên", ma
 export const statusLabel: Record<TicketStatus, string> = {
   new: "Mới", assigned: "Đã phân công", in_progress: "Đang sửa", waiting_parts: "Chờ linh kiện", done: "Hoàn thành", cancelled: "Đã hủy",
 };
-// Badge thống nhất: teal = đang xử lý; xanh lá = xong; vàng = chờ; xám = mới/hủy. Đỏ chỉ cho khẩn/quá hạn/lỗi.
+// Badge thống nhất (dùng cả cho thẻ lịch): teal = đã phân công; tím = đang sửa; xanh lá = xong; vàng = chờ; xám = mới/hủy. Đỏ chỉ cho khẩn/quá hạn/lỗi.
 export const statusStyle: Record<TicketStatus, string> = {
   new: "bg-slate-100 text-slate-700 border-slate-200",
   assigned: "bg-primary-soft text-primary-strong border-primary-line",
-  in_progress: "bg-sky-50 text-sky-700 border-sky-200",
+  in_progress: "bg-violet-50 text-violet-700 border-violet-200",
   waiting_parts: "bg-amber-50 text-amber-800 border-amber-200",
   done: "bg-emerald-50 text-emerald-700 border-emerald-200",
   cancelled: "bg-slate-100 text-slate-600 border-slate-200 line-through",
