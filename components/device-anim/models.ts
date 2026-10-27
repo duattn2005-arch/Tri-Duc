@@ -17,7 +17,7 @@ export type DeviceModel = {
   match: RegExp;          // khớp tên/model thiết bị trong database
   image: string;
   imgW: number; imgH: number;
-  lid: { x: number; w: number }; // vị trí nắp kính (% chiều ngang ảnh) để nối khung nhìn
+  glass: { x: number; y: number; w: number; h: number; tilt: number }; // ô kính nắp máy (% ảnh) + góc nghiêng 3D của mặt trong
   led: Pt;                // đèn trạng thái trên mặt máy (% ảnh)
   cycleMs: number;        // 1 chu trình = 1 xét nghiệm (6 s ≈ 600 test/giờ)
   throughput: number;
@@ -32,9 +32,9 @@ export const deviceModels: DeviceModel[] = [
     name: "DIRUI CS-680",
     match: /cs[\s-]?680/i,
     image: "/devices/cs-680.png",
-    imgW: 324, imgH: 266,
-    lid: { x: 20, w: 60 },
-    led: { x: 86, y: 33 },
+    imgW: 246, imgH: 266,
+    glass: { x: 9.8, y: 0.4, w: 66.7, h: 9.2, tilt: 66 },
+    led: { x: 92, y: 33 },
     cycleMs: 6000,
     throughput: 600,
     incubation: "37,0°C",

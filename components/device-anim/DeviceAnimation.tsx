@@ -2,15 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "motion/react";
-import { Building2, Cpu, UserRound, Wrench } from "lucide-react";
 import { deviceModels, deviceStatusLabel, type DeviceModel, type DeviceStatus } from "./models";
 
-// Mô phỏng máy xét nghiệm sinh hóa đang chạy: ảnh máy + khung nhìn xuyên nắp kính (SVG nhìn từ trên xuống).
-// Chỉ animate transform/opacity; dừng hẳn khi ra khỏi màn hình; giảm chuyển động thì chỉ còn đèn LED.
-// Khung thiết kế 440×330: mọi vị trí bên dưới là % của khung này.
-const pct = (v: number, of: number) => `${(v / of) * 100}%`;
-const X = (v: number) => pct(v, 440), Y = (v: number) => pct(v, 330);
-
+// Mô phỏng máy xét nghiệm sinh hóa đang chạy: bên trong máy (SVG nhìn từ trên xuống) đặt nghiêng 3D (perspective + rotateX)
+// đúng sau ô kính nắp máy trong ảnh, phủ lớp kính xanh + ánh phản chiếu. Chỉ animate transform/opacity;
+// dừng khi ra khỏi màn hình; giảm chuyển động thì chỉ còn đèn LED.
 const led: Record<DeviceStatus, string> = {
   running: "bg-emerald-400 shadow-[0_0_8px_2px_rgba(52,211,153,0.8)] animate-[led-blink_1.2s_ease-in-out_infinite]",
   idle: "bg-sky-400 shadow-[0_0_8px_2px_rgba(56,189,248,0.7)] animate-[led-breathe_3.2s_ease-in-out_infinite]",
@@ -18,98 +14,55 @@ const led: Record<DeviceStatus, string> = {
   error: "bg-red-500 shadow-[0_0_10px_3px_rgba(239,68,68,0.85)] animate-[led-blink_0.6s_steps(2,jump-none)_infinite]",
   off: "bg-slate-400",
 };
-const dot: Record<DeviceStatus, string> = { running: "bg-emerald-500", idle: "bg-sky-500", maintenance: "bg-amber-500", error: "bg-red-500", off: "bg-slate-400" };
 
-const corner = [
-  { text: "Thiết bị", icon: Cpu, x: 4, y: 18, to: [116, 136], mobile: true },
-  { text: "Kỹ thuật viên", icon: Wrench, x: 436, y: 18, to: [324, 136], mobile: true, right: true },
-  { text: "Bệnh viện", icon: Building2, x: 4, y: 292, to: [118, 292], mobile: false },
-  { text: "Người bệnh", icon: UserRound, x: 436, y: 292, to: [322, 292], mobile: false, right: true },
-];
-
-export function DeviceAnimation({ modelId, status = "running", className = "", baseCount }: { modelId: string; status?: DeviceStatus; className?: string; baseCount?: number }) {
+export function DeviceAnimation({ modelId, status = "running", className = "" }: { modelId: string; status?: DeviceStatus; className?: string }) {
   const model = deviceModels.find((m) => m.id === modelId) ?? deviceModels[0];
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.15 });
   const reduced = useReducedMotion();
   const live = status === "running" && inView && !reduced;
   const [cycle, setCycle] = useState(0);
-  const [count, setCount] = useState<number | null>(null);
-
-  // Số mẫu đã chạy: lấy từ dữ liệu thật nếu có, không thì ước theo giờ trong ngày (600 test/giờ từ 7:00)
-  useEffect(() => {
-    if (baseCount != null) return setCount(baseCount);
-    const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
-    setCount(Math.max(0, Math.round(((now.getHours() - 7) * 60 + now.getMinutes()) * (model.throughput / 60))));
-  }, [baseCount, model.throughput]);
   useEffect(() => {
     if (!live) return;
-    const t = setInterval(() => { setCycle((c) => c + 1); setCount((n) => (n ?? 0) + 1); }, model.cycleMs);
+    const t = setInterval(() => setCycle((c) => c + 1), model.cycleMs);
     return () => clearInterval(t);
   }, [live, model.cycleMs]);
 
-  const test = model.tests[cycle % model.tests.length];
   const off = status === "off";
+  const g = model.glass; // ô kính trên ảnh (% ảnh)
+  const shadowH = 7; // % chiều cao dành cho bóng dưới chân
+  const imgH = 100 - shadowH;
+  const gy = (v: number) => `${(v * imgH) / 100}%`; // % theo ảnh -> % theo khung
 
   return (
-    <div ref={ref} className={`relative w-full select-none ${className}`} style={{ aspectRatio: "440 / 330" }} aria-label={`${model.name}: ${deviceStatusLabel[status]}`} role="img">
-      {/* Đường nét đứt nối nhãn vào máy + khung nhìn xuống nắp kính */}
-      <svg viewBox="0 0 440 330" preserveAspectRatio="none" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden>
-        {corner.map((c) => (
-          <line key={c.text} x1={c.right ? c.x - 40 : c.x + 40} y1={c.y + 14} x2={c.to[0]} y2={c.to[1]} stroke="var(--c-primary)" strokeOpacity="0.35" strokeDasharray="3 4" vectorEffect="non-scaling-stroke"
-            className={c.mobile ? "" : "max-sm:hidden"} />
-        ))}
-        <path d="M95 104 L154 128 M345 104 L286 128" stroke="var(--c-primary)" strokeOpacity="0.3" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
-      </svg>
-
+    <div ref={ref} className={`relative w-full select-none ${className}`} style={{ aspectRatio: `${model.imgW} / ${(model.imgH * 100) / imgH}` }}
+      role="img" aria-label={`${model.name}: ${deviceStatusLabel[status]}`}>
       {/* Bóng dưới chân máy "thở" nhẹ */}
-      <motion.div className="absolute rounded-[50%] bg-[radial-gradient(closest-side,rgba(8,60,70,0.35),transparent)] dark:bg-[radial-gradient(closest-side,rgba(0,0,0,0.6),transparent)]"
-        style={{ left: X(115), top: Y(300), width: X(210), height: Y(20) }}
+      <motion.div className="absolute left-[8%] right-[8%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(8,60,70,0.35),transparent)] dark:bg-[radial-gradient(closest-side,rgba(0,0,0,0.6),transparent)]"
+        style={{ top: `${imgH - 3}%`, height: `${shadowH + 2}%` }}
         animate={live ? { scaleX: [1, 1.04, 1], opacity: [0.85, 1, 0.85] } : undefined} transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }} />
 
-      {/* Ảnh máy */}
+      {/* Ảnh máy (vỏ) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={model.image} alt="" draggable={false} className={`absolute object-contain transition ${off ? "grayscale opacity-60" : ""} ${status === "error" ? "drop-shadow-[0_0_0_rgba(0,0,0,0)]" : ""}`}
-        style={{ left: X(110), top: Y(128), width: X(220), height: Y(180.6) }} />
-      {status === "error" && <span className="absolute rounded-xl ring-2 ring-red-500/70 animate-pulse pointer-events-none" style={{ left: X(106), top: Y(124), width: X(228), height: Y(189) }} />}
+      <img src={model.image} alt="" draggable={false} className={`absolute left-0 top-0 w-full object-contain ${off ? "grayscale opacity-60" : ""}`}
+        style={{ height: `${imgH}%` }} />
+      {/* Bên trong máy nghiêng 3D, phủ đúng ô kính (hơi trong để vẫn thấy vân kính thật) */}
+      <div className={`absolute overflow-hidden rounded-t-[10%] ${off ? "grayscale opacity-50" : "opacity-[0.92]"}`}
+        style={{ left: `${g.x}%`, top: gy(g.y), width: `${g.w}%`, height: gy(g.h), perspective: "220px", perspectiveOrigin: "50% 0%" }}>
+        <div className="absolute left-[-6%] right-[-6%] bottom-0" style={{ aspectRatio: "300 / 120", transform: `rotateX(${g.tilt}deg)`, transformOrigin: "50% 100%" }}>
+          <ChemView model={model} status={status} live={live} cycle={cycle} color={model.tests[cycle % model.tests.length].color} />
+        </div>
+        {/* Kính xanh + ánh phản chiếu */}
+        <div className="absolute inset-0 bg-gradient-to-b from-sky-200/45 via-cyan-300/20 to-sky-500/30 mix-blend-multiply dark:from-sky-300/30 dark:to-sky-700/40" />
+        <div className="absolute inset-0 bg-[linear-gradient(105deg,transparent_30%,rgba(255,255,255,0.55)_42%,transparent_52%)]" />
+      </div>
+
+      {status === "error" && <span className="absolute -inset-x-[2%] -top-[2%] rounded-2xl ring-2 ring-red-500/70 animate-pulse pointer-events-none" style={{ height: `${imgH + 3}%` }} />}
 
       {/* Đèn trạng thái trên mặt máy */}
-      <span className={`absolute w-[1.6%] aspect-square rounded-full ${led[status]}`} style={{ left: X(110 + 0.86 * 220), top: Y(128 + 0.33 * 180.6) }} />
-
-      {/* Khung nhìn xuyên nắp kính */}
-      <div className={`absolute overflow-hidden rounded-2xl border border-white/70 dark:border-white/15 shadow-[0_10px_30px_-12px_rgba(14,124,134,0.45)] backdrop-blur-[2px] ${off ? "opacity-40 grayscale" : ""}`}
-        style={{ left: X(95), top: Y(4), width: X(250), height: Y(100) }}>
-        <ChemView model={model} status={status} live={live} cycle={cycle} color={test.color} />
-      </div>
-
-      {/* Nhãn 4 góc (điện thoại chỉ 2 nhãn trên) */}
-      {corner.map(({ text, icon: I, x, y, mobile, right }) => (
-        <span key={text} className={`absolute inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-surface/90 border border-line shadow-[0_4px_14px_-6px_rgba(15,60,70,0.25)] text-[11px] sm:text-xs font-medium whitespace-nowrap ${mobile ? "" : "max-sm:hidden"}`}
-          style={{ top: Y(y), ...(right ? { right: X(440 - x) } : { left: X(x) }) }}>
-          <I className="w-3.5 h-3.5 text-primary" />{text}
-        </span>
-      ))}
-
-      {/* Nhãn dữ liệu cạnh máy */}
-      <div className="absolute flex flex-col gap-1.5" style={{ left: X(4), top: Y(150) }}>
-        <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] sm:text-xs font-semibold whitespace-nowrap bg-surface/90 ${status === "error" ? "border-red-300 text-red-600" : "border-line"}`}>
-          <i className={`w-2 h-2 rounded-full ${dot[status]} ${status === "running" ? "animate-[led-blink_1.2s_ease-in-out_infinite]" : ""}`} />{deviceStatusLabel[status]}
-          {status === "maintenance" && <Wrench className="w-3.5 h-3.5 text-amber-600" />}
-        </span>
-        {!off && <span className="max-sm:hidden px-2 py-1 rounded-lg bg-surface/90 border border-line text-[11px] sm:text-xs whitespace-nowrap"><b className="tabular-nums">{model.throughput}</b> test/giờ</span>}
-      </div>
-      {!off && (
-        <div className="absolute w-[26%] min-w-[96px] rounded-lg bg-surface/90 border border-line p-1.5 sm:p-2 text-[11px] sm:text-xs leading-tight shadow-[0_4px_14px_-6px_rgba(15,60,70,0.25)]" style={{ right: X(4), top: Y(146) }}>
-          <p className="font-semibold text-primary-strong">{status === "running" ? test.name : status === "error" ? "Dừng giữa chu trình" : "—"}</p>
-          <p className="text-muted mt-0.5">Mẫu <b className="text-fg tabular-nums">{count == null ? "—" : `#${count.toLocaleString("vi-VN")}`}</b></p>
-          <p className="text-muted max-sm:hidden">Ủ <b className="text-fg">{model.incubation}</b></p>
-          <div className="mt-1 h-1 rounded-full bg-soft overflow-hidden">
-            {live
-              ? <motion.div key={cycle} className="h-full bg-primary origin-left" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: model.cycleMs / 1000, ease: "linear" }} />
-              : <div className={`h-full origin-left ${status === "error" ? "bg-red-500 scale-x-50" : "bg-line-strong scale-x-0"}`} />}
-          </div>
-        </div>
-      )}
+      <span className="absolute w-[2.2%] aspect-square rounded-full" style={{ left: `${model.led.x}%`, top: gy(model.led.y) }}>
+        <span className={`block w-full h-full rounded-full ${led[status]}`} />
+      </span>
     </div>
   );
 }

@@ -43,7 +43,7 @@ export function DashboardView({ data, name, avatar, unit, unread, staff, machine
         {/* Hero */}
         <StaggerItem as="div" className="md:col-span-2 lg:col-span-8">
           <section className="card hero-soft relative overflow-hidden p-4 lg:p-6 h-full lg:min-h-[360px] grid lg:grid-cols-[1fr_minmax(0,46%)] gap-2 lg:gap-4">
-            <div className="order-first lg:order-none lg:absolute lg:right-2 lg:top-12 lg:bottom-1 lg:w-[47%] flex items-center"><DeviceAnimation modelId={deviceModels[0].id} status={machine} /></div>
+            <div className="order-first lg:order-none lg:absolute lg:right-4 lg:top-16 lg:bottom-4 lg:w-[44%] flex items-center justify-center"><DeviceAnimation modelId={deviceModels[0].id} status={machine} className="max-w-[260px] lg:max-w-none lg:w-auto lg:h-full mx-auto" /></div>
             <div className="relative min-w-0 lg:col-start-1">
               <p className="text-[11px] lg:text-xs font-semibold tracking-[0.3em] text-primary uppercase">Triduc Medical Equipment</p>
               <h2 className="text-[26px] lg:text-[30px] 2xl:text-[36px] font-bold tracking-tight leading-tight mt-2">Hoạt động kỹ thuật</h2>
