@@ -108,7 +108,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
           </form>
         )}
       </div>
-      <Calendar kieu={kieu} days={days} techs={techs} tickets={(week ?? []) as unknown as CalTicket[]} unscheduled={(pool ?? []) as unknown as CalTicket[]} canEdit={staff} view={view} />
+      <Calendar kieu={kieu} days={days} techs={techs} tickets={(week ?? []) as unknown as CalTicket[]} unscheduled={(pool ?? []) as unknown as CalTicket[]} canEdit={staff} view={view} nav={{ prev: `${prevHref}${view === "ktv" ? "&xem=ktv" : ""}`, next: `${nextHref}${view === "ktv" ? "&xem=ktv" : ""}` }} />
     </>
   );
 }

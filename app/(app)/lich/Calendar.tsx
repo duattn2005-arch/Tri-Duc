@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Clock } from "lucide-react";
 import { dayKey, fmtTime } from "@/lib/format";
 import { priorityLabel, priorityStyle, statusDot, statusLabel, statusStyle, type Priority, type TicketStatus } from "@/lib/types";
@@ -32,7 +32,7 @@ const statusBorder: Record<TicketStatus, string> = {
 // Số phút từ 00:00 theo giờ VN
 const toMin = (iso: string) => { const [h, m] = fmtTime(iso).split(":").map(Number); return h * 60 + m; };
 
-export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = days.length > 7 ? "khoang" : "tuan", view = "gio" }: { days: string[]; techs: { id: string; full_name: string }[]; tickets: CalTicket[]; unscheduled: CalTicket[]; canEdit: boolean; kieu?: Kieu; view?: "gio" | "ktv" }) {
+export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = days.length > 7 ? "khoang" : "tuan", view = "gio", nav }: { days: string[]; techs: { id: string; full_name: string }[]; tickets: CalTicket[]; unscheduled: CalTicket[]; canEdit: boolean; kieu?: Kieu; view?: "gio" | "ktv"; nav?: { prev: string; next: string } }) {
   // Chọn bằng chạm (điện thoại) hoặc kéo thả (máy tính)
   const [picked, setPicked] = useState<string>();
   const [error, setError] = useState<string>();
@@ -84,89 +84,81 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = da
     </section>
   );
 
-  // Vạch "bây giờ" trên lưới giờ: chỉ tính phía trình duyệt (tránh lệch khi hydrate)
-  const [nowMin, setNowMin] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => setNowMin(toMin(new Date().toISOString()));
-    tick();
-    const t = setInterval(tick, 60_000);
-    return () => clearInterval(t);
-  }, []);
-
-  // Lưới giờ (máy tính, xem tuần): cột = ngày, hàng = giờ, thẻ phiếu dài theo giờ bắt đầu → kết thúc
+  // Lưới giờ kiểu thời khóa biểu (máy tính, xem tuần): hàng = giờ, cột = ngày.
+  // Hàng cao theo nội dung (giờ trống thấp gọn); phiếu chiếm các giờ nó phủ (rowSpan), phiếu trùng giờ gộp chung 1 ô xếp chồng
   const TimeGrid = () => {
     const perDay = days.map((d) => {
       const list = tickets
         .filter((t) => t.scheduled_start && dayKey(t.scheduled_start) === d && techs.some((p) => p.id === t.technician_id))
         .map((t) => {
           const st = toMin(t.scheduled_start!);
-          let en = !t.scheduled_end ? st + 120 : dayKey(t.scheduled_end) === d ? toMin(t.scheduled_end) : 24 * 60;
-          if (en <= st) en = st + 60;
-          return { t, st, en };
+          const en = !t.scheduled_end ? st + 120 : dayKey(t.scheduled_end) === d ? Math.max(toMin(t.scheduled_end), st + 30) : 24 * 60;
+          return { t, a: Math.floor(st / 60), b: Math.max(Math.ceil(en / 60), Math.floor(st / 60) + 1) };
         })
-        .sort((a, b) => a.st - b.st || b.en - a.en);
-      // Phiếu trùng giờ chia làn cạnh nhau
-      const lanes: number[] = [];
-      const placed = list.map((x) => {
-        let lane = lanes.findIndex((end) => end <= x.st);
-        if (lane < 0) { lane = lanes.length; lanes.push(x.en); } else lanes[lane] = x.en;
-        return { ...x, lane };
-      });
-      return placed.map((x) => ({ ...x, cols: 1 + Math.max(...placed.filter((y) => y.st < x.en && x.st < y.en).map((y) => y.lane)) }));
+        .sort((x, y) => x.a - y.a || y.b - x.b);
+      const groups: { a: number; b: number; items: CalTicket[] }[] = [];
+      for (const x of list) {
+        const g = groups[groups.length - 1];
+        if (g && x.a < g.b) { g.b = Math.max(g.b, x.b); g.items.push(x.t); } else groups.push({ a: x.a, b: x.b, items: [x.t] });
+      }
+      return groups;
     });
     const all = perDay.flat();
-    const h0 = Math.min(7, ...all.map((x) => Math.floor(x.st / 60)));
-    const h1 = Math.max(18, ...all.map((x) => Math.ceil(x.en / 60)));
-    const H = 84; // px mỗi giờ
-    const cols = { gridTemplateColumns: `60px repeat(${days.length}, minmax(0, 1fr))` };
+    const h0 = Math.min(7, ...all.map((g) => g.a));
+    const h1 = Math.max(18, ...all.map((g) => g.b));
     const hours = Array.from({ length: h1 - h0 }, (_, i) => h0 + i);
+    const tech = (t: CalTicket) => techs.find((p) => p.id === t.technician_id)?.full_name ?? "—";
     return (
-      <div className="card overflow-hidden hidden md:block">
-        <div className="grid bg-soft/70 border-b border-line" style={cols}>
-          <span />
-          {days.map((d) => {
-            const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
-            return (
-              <div key={d} className={`px-2 py-2.5 text-center text-[13px] border-l border-line ${d === today ? "text-primary font-bold" : "text-fg font-semibold"}`}>
-                {wd === 0 ? "Chủ nhật" : `Thứ ${wd + 1}`} <span className={`font-normal ${d === today ? "" : "text-muted"}`}>({d.slice(8)}/{d.slice(5, 7)})</span>
-              </div>
-            );
-          })}
-        </div>
-        <div className="grid" style={cols}>
-          <div>{hours.map((h) => <div key={h} style={{ height: H }} className="pr-2 text-right text-xs font-mono text-muted -translate-y-2 first:translate-y-0">{String(h).padStart(2, "0")}:00</div>)}</div>
-          {days.map((d, di) => (
-            <div key={d} className={`relative border-l border-line ${d === today ? "bg-primary-soft/25" : ""}`}
-              style={{ height: hours.length * H, backgroundImage: `repeating-linear-gradient(to bottom, var(--c-line) 0 1px, transparent 1px ${H}px)` }}>
-              {perDay[di].map(({ t, st, en, lane, cols: n }) => {
-                const h = Math.max(((en - st) / 60) * H - 3, 44);
-                // Thẻ ngắn hoặc bị chia làn: chỉ tên + giờ cho đỡ rối (đủ thông tin ở tooltip và trong phiếu)
-                const compact = h < 110 || n > 1;
-                const full = !compact && h >= 200; // đủ chỗ cho mã, nơi, trạng thái, "Xem phiếu"
+      <div className="hidden md:block overflow-hidden rounded-[20px] border border-line bg-surface shadow-[0_6px_20px_-8px_rgba(15,60,70,0.08)]">
+        <table className="w-full table-fixed border-collapse text-xs">
+          <thead>
+            <tr>
+              <th className="w-[72px] bg-primary text-white">
+                {nav && <span className="flex justify-center gap-1">
+                  <Link href={nav.prev} aria-label="Tuần trước" className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-white/15">←</Link>
+                  <Link href={nav.next} aria-label="Tuần sau" className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-white/15">→</Link>
+                </span>}
+              </th>
+              {days.map((d) => {
+                const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
                 return (
-                <Link key={t.id} href={`/phieu/${t.id}`} title={`${t.title} · ${t.code} · ${techs.find((p) => p.id === t.technician_id)?.full_name ?? ""} · ${fmtTime(t.scheduled_start)} → ${t.scheduled_end ? fmtTime(t.scheduled_end) : ""}`}
-                  style={{ top: ((st - h0 * 60) / 60) * H + 1, height: h, left: `calc(${(lane / n) * 100}% + 3px)`, width: `calc(${100 / n}% - 6px)` }}
-                  className={`absolute overflow-hidden rounded-md border border-l-[3px] px-2 py-1.5 text-xs leading-[1.45] text-fg flex flex-col hover:shadow-md hover:z-10 transition ${statusStyle[t.status]} ${statusBorder[t.status]}`}>
-                  {/* Như thời khóa biểu: tên (mã) → các dòng có nhãn → giờ → gạch đứt → xem phiếu */}
-                  <p className={`font-semibold text-fg ${compact ? "line-clamp-2" : ""}`}>{t.title || "—"}{full && <span className="font-normal text-muted"> ({t.code})</span>}</p>
-                  {!compact && <p className="text-fg"><b className="font-semibold">KTV:</b> {techs.find((p) => p.id === t.technician_id)?.full_name ?? "—"}</p>}
-                  {!compact && h >= 150 && (t.devices?.location || t.customers?.name) && <p className="text-fg"><b className="font-semibold">Nơi:</b> {[t.devices?.location, t.customers?.name].filter(Boolean).join(" – ")}</p>}
-                  {full && <>
-                    <p className="text-fg"><b className="font-semibold">Trạng thái:</b> {statusLabel[t.status]}</p>
-                  </>}
-                  <p className="font-semibold text-fg flex items-center gap-1 whitespace-nowrap mt-0.5"><Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />{fmtTime(t.scheduled_start)}{n === 1 && <> → {t.scheduled_end ? fmtTime(t.scheduled_end) : "—"}</>}</p>
-                  {full && <p className="mt-auto pt-1.5 border-t border-dashed border-current/30 text-center italic text-muted">Xem phiếu</p>}
-                </Link>
+                  <th key={d} className={`py-2.5 px-1 border-l border-b border-line text-[13px] ${d === today ? "bg-primary-soft text-primary-strong" : "bg-surface text-fg"}`}>
+                    <span className="font-bold">{wd === 0 ? "Chủ nhật" : `Thứ ${wd + 1}`}</span> <span className="font-normal text-muted">({d.slice(8)}/{d.slice(5, 7)})</span>
+                  </th>
                 );
               })}
-              {d === today && nowMin != null && nowMin >= h0 * 60 && nowMin <= h1 * 60 && (
-                <div className="absolute inset-x-0 z-20 pointer-events-none" style={{ top: ((nowMin - h0 * 60) / 60) * H }}>
-                  <div className="h-0.5 bg-danger relative"><span className="absolute -left-1 -top-1 w-2.5 h-2.5 rounded-full bg-danger" /></div>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+            </tr>
+          </thead>
+          <tbody>
+            {hours.map((h) => (
+              <tr key={h}>
+                <th className="h-10 bg-primary text-white text-[13px] font-semibold border-t border-white/15 align-middle">{String(h).padStart(2, "0")}:00</th>
+                {days.map((d, di) => {
+                  const g = perDay[di].find((x) => x.a === h);
+                  if (!g && perDay[di].some((x) => x.a < h && h < x.b)) return null; // ô đã bị phiếu phía trên chiếm
+                  return (
+                    <td key={d} rowSpan={g ? g.b - g.a : 1} className={`p-0 align-top border-l border-t border-line ${g ? "h-px" : ""} ${d === today && !g ? "bg-primary-soft/25" : ""}`}>
+                      {g && (
+                        <div className="h-full flex flex-col">
+                          {g.items.map((t) => (
+                            <Link key={t.id} href={`/phieu/${t.id}`} className={`flex-1 flex flex-col px-2 pt-1.5 pb-1 border ${statusBorder[t.status].replace("border-l-", "border-")} ${statusStyle[t.status]} text-fg leading-[1.5] hover:brightness-[0.97]`}>
+                              <p className="font-semibold text-fg">{t.title || "—"} <span className="font-normal text-muted">({t.code})</span></p>
+                              <p className="text-fg"><b className="font-semibold">KTV:</b> {tech(t)}</p>
+                              {(t.devices?.location || t.customers?.name) && <p className="text-fg"><b className="font-semibold">Nơi:</b> {[t.devices?.location, t.customers?.name].filter(Boolean).join(" – ")}</p>}
+                              <p className="text-fg"><b className="font-semibold">Trạng thái:</b> {statusLabel[t.status]}</p>
+                              <p className="font-semibold text-fg flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />{fmtTime(t.scheduled_start)} → {t.scheduled_end ? fmtTime(t.scheduled_end) : "—"}</p>
+                              <p className="mt-auto pt-1 border-t border-dashed border-current/30 text-center italic text-muted">Xem phiếu</p>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     );
   };

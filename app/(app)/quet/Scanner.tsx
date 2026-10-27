@@ -170,10 +170,13 @@ export function Scanner({ initialToken }: { initialToken?: string }) {
             <button type="button" onClick={() => setAttempt((n) => n + 1)} className="btn-outline w-full mt-2"><RefreshCw className="w-4 h-4" />Thử lại</button>
           </div>
         )}
-        <label className="btn-outline w-full mt-3 cursor-pointer">
-          <Camera className="w-4 h-4" />Chụp ảnh mã QR
-          <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { readPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-        </label>
+        {/* Bình thường chỉ cần lia camera; chụp ảnh chỉ là đường lui khi camera trực tiếp không mở được */}
+        {camError && (
+          <label className="btn-outline w-full mt-3 cursor-pointer">
+            <Camera className="w-4 h-4" />Chụp ảnh mã QR
+            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { readPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+        )}
       </div>
     );
 
