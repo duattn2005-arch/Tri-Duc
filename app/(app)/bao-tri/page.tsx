@@ -9,9 +9,10 @@ import { dayKey, fmtDate } from "@/lib/format";
 import { getOptions, type Options } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
 import type { TicketStatus } from "@/lib/types";
-import { catalogFor, categories } from "@/lib/catalog";
+import { catalogFor, catalogImage } from "@/lib/catalog";
 import { deletePlan, savePlan, setPlanActive } from "./actions";
 import { PlanTemplate } from "./PlanTemplate";
+import { DevicePicker } from "./DevicePicker";
 
 type Plan = {
   id: string; title: string; customer_id: string; device_id: string | null; technician_id: string | null; interval_months: number;
@@ -30,21 +31,8 @@ function PlanFields({ o, p }: { o: Options; p?: Plan }) {
       {!p && <PlanTemplate />}
       <Field label="Tên kế hoạch *"><input name="title" required defaultValue={p?.title} className="input" placeholder="VD: Bảo dưỡng máy thở khoa ICU" /></Field>
       <div className="grid sm:grid-cols-2 gap-3">
-        <Field label="Bệnh viện *">
-          <select name="customer_id" required defaultValue={p?.customer_id ?? ""} className="input">
-            <option value="">— Chọn bệnh viện —</option>
-            {o.customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Thiết bị (bỏ trống = cả viện)">
-          <select name="device_id" defaultValue={p?.device_id ?? ""} className="input">
-            <option value="">Toàn bộ thiết bị của viện</option>
-            {o.customers.map((c) => {
-              const list = o.devices.filter((d) => d.customer_id === c.id);
-              return list.length ? <optgroup key={c.id} label={c.name}>{list.map((d) => { const c = catalogFor(d); return <option key={d.id} value={d.id}>{d.code} · {d.name}{c ? ` (${categories[c.category].label})` : ""}</option>; })}</optgroup> : null;
-            })}
-          </select>
-        </Field>
+        <DevicePicker customers={o.customers} customerId={p?.customer_id} deviceId={p?.device_id ?? ""}
+          devices={o.devices.map((d) => { const c = catalogFor(d); return { id: d.id, code: d.code, name: d.name, customer_id: d.customer_id, img: c ? catalogImage(c.id) : null, cat: c?.category ?? null }; })} />
         <Field label="Chu kỳ *">
           <select name="interval_months" defaultValue={p?.interval_months ?? 3} className="input">
             {intervals.map((m) => <option key={m} value={m}>{m} tháng/lần</option>)}
