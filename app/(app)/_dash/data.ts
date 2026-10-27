@@ -14,7 +14,7 @@ export type Stat = { n: number; delta: number | null };
 export type TechState = "working" | "moving" | "offline";
 export type DashData = {
   hero: { open: number; inProgress: number; overdue: number; doneMonth: number };
-  perf: { month: string; months: string[]; rate: number; done: Stat; overdue: Stat; active: Stat; series: { m: string; n: number }[] };
+  perf: { month: string; maxMonth: string; rate: number; done: Stat; overdue: Stat; active: Stat; series: { m: string; n: number }[] };
   queue: { id: string; code: string; title: string; device: string; place: string; customer: string; status: TicketStatus; priority: Priority; ago: string }[];
   schedule: { day: string; today: boolean; items: { id: string; time: string; title: string; tech: string; place: string; live: boolean }[] };
   trend: Record<"7" | "30" | "90" | "365", { label: string; n: number }[]>;
@@ -29,7 +29,6 @@ export const addMonth = (m: string, k: number) => {
   const d = new Date(Date.UTC(y, mo - 1 + k, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 };
-const pct = (n: number, prev: number) => (prev ? Math.round(((n - prev) / prev) * 100) : n ? 100 : 0);
 
 // Trạng thái phiếu tại thời điểm `at` (dựng lại từ created_at/completed_at; phiếu hủy không tính)
 const openAt = (t: RawTicket, at: number) =>
@@ -50,8 +49,8 @@ export function buildDashboard(
 ): DashData {
   const today = dayKey(new Date(now));
   const curMonth = today.slice(0, 7);
-  const months = Array.from({ length: 12 }, (_, i) => addMonth(curMonth, -i));
-  const month = wantMonth && months.includes(wantMonth) ? wantMonth : curMonth;
+  // Chọn được mọi tháng từ 2020 tới tháng hiện tại
+  const month = wantMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(wantMonth) && wantMonth >= "2020-01" && wantMonth <= curMonth ? wantMonth : curMonth;
 
   const open = tickets.filter((t) => t.status !== "done" && t.status !== "cancelled");
   const doneIn = (m: string) => tickets.filter((t) => t.completed_at && dayKey(t.completed_at).startsWith(m)).length;
@@ -121,9 +120,9 @@ export function buildDashboard(
       overdue: open.filter((t) => t.scheduled_end && ms(t.scheduled_end) < now).length, doneMonth: doneIn(curMonth),
     },
     perf: {
-      month, months, rate: cur.done + cur.active ? Math.round((cur.done / (cur.done + cur.active)) * 100) : 0,
-      done: { n: cur.done, delta: pct(cur.done, prev.done) }, overdue: { n: cur.overdue, delta: pct(cur.overdue, prev.overdue) },
-      active: { n: cur.active, delta: pct(cur.active, prev.active) }, series,
+      month, maxMonth: curMonth, rate: cur.done + cur.active ? Math.round((cur.done / (cur.done + cur.active)) * 100) : 0,
+      done: { n: cur.done, delta: cur.done - prev.done }, overdue: { n: cur.overdue, delta: cur.overdue - prev.overdue },
+      active: { n: cur.active, delta: cur.active - prev.active }, series,
     },
     queue,
     schedule: { day, today: day === today, items },
