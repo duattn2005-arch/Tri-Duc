@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { must, run, str } from "@/lib/action";
-import { catalog } from "@/lib/catalog";
+import { isCategory } from "@/lib/catalog";
 
 const refresh = () => revalidatePath("/thiet-bi");
 
@@ -16,7 +16,6 @@ export async function saveDevice(id: string | null, fd: FormData) {
     const name = str(fd, "name");
     if (!code || !name) throw new Error("Nhập mã và tên thiết bị");
     const catalog_id = str(fd, "catalog_id");
-    if (catalog_id && !catalog.some((c) => c.id === catalog_id)) throw new Error("Dòng máy không hợp lệ");
     const row = { code, name, model: str(fd, "model"), serial: str(fd, "serial"), customer_id: str(fd, "customer_id"), location: str(fd, "location"), catalog_id };
     const supabase = await createClient();
     const res = id ? await supabase.from("devices").update(row).eq("id", id) : await supabase.from("devices").insert(row);
@@ -69,5 +68,38 @@ export async function deleteCustomer(id: string) {
     const supabase = await createClient();
     must(await supabase.from("customers").delete().eq("id", id));
     refresh();
+  });
+}
+
+// Sản phẩm (danh mục máy): ảnh là đường dẫn trong bucket "products" (tải lên từ trình duyệt) hoặc đường dẫn tĩnh /devices/...
+export async function saveProduct(id: string | null, fd: FormData) {
+  return run(async () => {
+    await requireRole("admin", "manager");
+    const name = str(fd, "name");
+    if (!name) throw new Error("Nhập tên sản phẩm");
+    const category = String(fd.get("category") ?? "khac");
+    if (!isCategory(category)) throw new Error("Loại máy không hợp lệ");
+    const url = str(fd, "url");
+    if (url && !/^https?:\/\//.test(url)) throw new Error("Link phải bắt đầu bằng http:// hoặc https://");
+    const image = str(fd, "image");
+    if (image && (image.includes("..") || /^(javascript|data):/i.test(image))) throw new Error("Ảnh không hợp lệ");
+    const row = { name, title: str(fd, "title") ?? name, code: str(fd, "code") ?? "", category, brand: str(fd, "brand") ?? "", origin: str(fd, "origin") ?? "", summary: str(fd, "summary") ?? "", url, image };
+    const supabase = await createClient();
+    must(id ? await supabase.from("products").update(row).eq("id", id) : await supabase.from("products").insert(row));
+    revalidatePath("/thiet-bi");
+    revalidatePath("/bao-tri");
+  });
+}
+
+export async function deleteProduct(id: string) {
+  return run(async () => {
+    await requireRole("admin", "manager");
+    const supabase = await createClient();
+    const p = must(await supabase.from("products").select("image").eq("id", id).maybeSingle());
+    must(await supabase.from("products").delete().eq("id", id));
+    // Ảnh tải lên (không phải ảnh tĩnh có sẵn) thì xóa khỏi Storage; thiết bị đang gắn dòng máy này sẽ tự đoán lại theo tên
+    if (p?.image && !p.image.startsWith("/") && !p.image.startsWith("http")) await supabase.storage.from("products").remove([p.image]);
+    revalidatePath("/thiet-bi");
+    revalidatePath("/bao-tri");
   });
 }

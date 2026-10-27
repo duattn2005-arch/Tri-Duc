@@ -264,4 +264,11 @@ assert.ok(due > 80, `next_due phải sang kỳ sau, còn ${due} ngày`);
 assert.equal((await as(QL, `select generate_maintenance_tickets() as n`)).rows[0].n, 0);
 await assert.rejects(as(KTV1, `select generate_maintenance_tickets()`), /quyền/);
 console.log("maintenance ok");
+
+// Sản phẩm: 25 máy có sẵn; KTV chỉ xem, quản lý thêm được
+assert.equal((await rowsOf(KTV1, `select id from products`)).length, 25);
+await assert.rejects(as(KTV1, `insert into products (name) values ('x')`));
+await as(QL, `insert into products (name, category) values ('Máy thử', 'khac')`);
+assert.equal((await rowsOf(QL, `select id from products`)).length, 26);
+console.log("products ok");
 console.log("ALL PASSED");

@@ -673,3 +673,60 @@ grant execute on function generate_maintenance_tickets to authenticated;
 
 -- Dòng máy theo danh mục lib/catalog.ts (ảnh + mẫu bảo dưỡng); để trống thì app đoán theo mã máy trong tên/model
 alter table devices add column if not exists catalog_id text;
+
+-- ===== Sản phẩm (danh mục máy): quản lý trong app, tab Sản phẩm ở /thiet-bi; devices.catalog_id trỏ tới products.id =====
+create table if not exists products (
+  id text primary key default gen_random_uuid()::text,
+  name text not null,
+  title text not null default '',
+  code text not null default '',
+  category text not null default 'khac',
+  brand text not null default '',
+  origin text not null default '',
+  summary text not null default '',
+  url text,
+  image text,
+  sort int not null default 1000,
+  created_at timestamptz not null default now()
+);
+alter table products enable row level security;
+drop policy if exists products_select on products;
+create policy products_select on products for select to authenticated using (my_role() is not null);
+drop policy if exists products_write on products;
+create policy products_write on products for all to authenticated using (is_staff()) with check (is_staff());
+
+-- Ảnh sản phẩm tải lên: bucket công khai, chỉ quản lý/admin được ghi
+insert into storage.buckets (id, name, public) values ('products', 'products', true) on conflict (id) do nothing;
+drop policy if exists products_img_insert on storage.objects;
+create policy products_img_insert on storage.objects for insert to authenticated with check (bucket_id = 'products' and public.is_staff());
+drop policy if exists products_img_delete on storage.objects;
+create policy products_img_delete on storage.objects for delete to authenticated using (bucket_id = 'products' and public.is_staff());
+
+-- 25 máy xét nghiệm có sẵn (tên + ảnh theo thietbiytegroup.com); chạy lại không ghi đè chỗ đã sửa trong app
+insert into products (id, name, title, code, category, brand, origin, summary, url, image, sort) values
+  ('cs-t180', 'DIRUI CS-T180', 'Máy xét nghiệm sinh hóa tự động DIRUI CS-T180', 'CS-T180', 'sinh-hoa', 'Dirui', 'Trung Quốc', '180 test/h, 80 vị trí mẫu & thuốc thử, 12 bước sóng', 'https://thietbiytegroup.com/san-pham/chi-tiet/cs-t180', '/devices/cs-t180.webp', 0),
+  ('cs-680', 'DIRUI CS-680', 'Máy xét nghiệm sinh hóa tự động DIRUI CS-680', 'CS-680', 'sinh-hoa', 'Dirui', 'Trung Quốc', '600 test/h (1.000 với ISE), 112 vị trí thuốc thử, 12 bước sóng', 'https://thietbiytegroup.com/san-pham/chi-tiet/cs-680', '/devices/cs-680.webp', 1),
+  ('cs-600b', 'DIRUI CS-600B', 'Máy xét nghiệm sinh hóa tự động DIRUI CS-600B', 'CS-600B', 'sinh-hoa', 'Dirui', 'Trung Quốc', '600 test/h, 88 test so màu đồng thời, 3 kim hút ceramic', 'https://thietbiytegroup.com/san-pham/chi-tiet/cs-600b', '/devices/cs-600b.webp', 2),
+  ('cs-480', 'DIRUI CS-480', 'Máy xét nghiệm sinh hóa tự động DIRUI CS-480', 'CS-480', 'sinh-hoa', 'Dirui', 'Trung Quốc', '400 test/h, 115 vị trí mẫu, 112 vị trí thuốc thử, dải 3.6 Abs', 'https://thietbiytegroup.com/san-pham/chi-tiet/cs-480', '/devices/cs-480.webp', 3),
+  ('cs-400', 'DIRUI CS-400', 'Máy xét nghiệm sinh hóa tự động DIRUI CS-400', 'CS-400', 'sinh-hoa', 'Dirui', 'Trung Quốc', '400 test/h, 3 kim hút riêng, cảm biến phát hiện cục đông', 'https://thietbiytegroup.com/san-pham/chi-tiet/cs-400', '/devices/cs-400.webp', 4),
+  ('cs-300b', 'DIRUI CS-300B', 'Máy xét nghiệm sinh hóa tự động DIRUI CS-300B', 'CS-300B', 'sinh-hoa', 'Dirui', 'Trung Quốc', '300 test/h (450 với ISE), 115 vị trí mẫu, 20 vị trí STAT', 'https://thietbiytegroup.com/san-pham/chi-tiet/cs-300b', '/devices/cs-300b.webp', 5),
+  ('cs-1600', 'DIRUI CS-1600', 'Máy xét nghiệm sinh hóa tự động DIRUI CS-1600', 'CS-1600', 'sinh-hoa', 'Dirui', 'Trung Quốc', 'tới 7.040 test/h, nạp mẫu đường ray tự động', 'https://thietbiytegroup.com/san-pham/chi-tiet/cs-1600', '/devices/cs-1600.webp', 6),
+  ('cs-t240', 'DIRUI CS-T240', 'Máy xét nghiệm sinh hóa tự động DIRUI CS-T240', 'CS-T240', 'sinh-hoa', 'Dirui', 'Trung Quốc', '240 test/h, khay làm mát 67 vị trí, kim hút nano chống va chạm', 'https://thietbiytegroup.com/san-pham/chi-tiet/cs-t240', '/devices/cs-t240.webp', 7),
+  ('cs-t300', 'DIRUI CS-T300', 'Máy xét nghiệm sinh hóa tự động DIRUI CS-T300', 'CS-T300', 'sinh-hoa', 'Dirui', 'Trung Quốc', '300 test/h, 67 vị trí mẫu & thuốc thử làm mát 24/24, kết nối LIS', 'https://thietbiytegroup.com/san-pham/chi-tiet/cs-t300', '/devices/cs-t300.webp', 8),
+  ('cs-1200', 'DIRUI CS-1200', 'Máy xét nghiệm sinh hóa tự động DIRUI CS-1200', 'CS-1200', 'sinh-hoa', 'Dirui', 'Trung Quốc', '800 test/h sinh hóa, 160 cuvette phản ứng, 140 vị trí mẫu', 'https://thietbiytegroup.com/san-pham/chi-tiet/cs-1200', '/devices/cs-1200.webp', 9),
+  ('bf-6900', 'DIRUI BF-6900', 'Máy xét nghiệm huyết học tự động Dirui BF-6900', 'BF-6900', 'huyet-hoc', 'Dirui', 'Trung Quốc', '35 thông số, 60 test/h, 25 µL mẫu', 'https://thietbiytegroup.com/san-pham/chi-tiet/bf-6900', '/devices/bf-6900.webp', 10),
+  ('bcc-3900', 'DIRUI BCC-3900', 'Máy xét nghiệm huyết học Dirui BCC-3900', 'BCC-3900', 'huyet-hoc', 'Dirui', 'Trung Quốc', '21 thông số, 70 test/h, chỉ 6 µL máu, lưu 500.000 kết quả', 'https://thietbiytegroup.com/san-pham/chi-tiet/bcc-3900', '/devices/bcc-3900.webp', 11),
+  ('hc-300', 'DIRUI HC-300', 'Máy xét nghiệm nước tiểu DIRUI HC-300', 'HC-300', 'nuoc-tieu', 'Dirui', 'Trung Quốc', 'màn hình cảm ứng màu, 120 test/h, 14 thông số, lưu 10.000 kết quả qua thẻ SD', 'https://thietbiytegroup.com/san-pham/chi-tiet/hc-300', '/devices/hc-300.webp', 12),
+  ('h-1600', 'DIRUI H-1600', 'Máy xét nghiệm nước tiểu tự động DIRUI H-1600', 'H-1600', 'nuoc-tieu', 'Dirui', 'Trung Quốc', '240 test/h, 14 thông số sinh hóa + 4 thông số vật lý, kết nối LIS 2 chiều', 'https://thietbiytegroup.com/san-pham/chi-tiet/h-1600', '/devices/h-1600.webp', 13),
+  ('h-800', 'DIRUI H-800', 'Máy xét nghiệm nước tiểu tự động DIRUI H-800', 'H-800', 'nuoc-tieu', 'Dirui', 'Trung Quốc', '240 mẫu/h, công nghệ nhỏ giọt chống nhiễm chéo, màn hình cảm ứng, đọc mã vạch', 'https://thietbiytegroup.com/san-pham/chi-tiet/h-800', '/devices/h-800.webp', 14),
+  ('h-500', 'DIRUI H-500', 'Máy xét nghiệm nước tiểu DIRUI H-500', 'H-500', 'nuoc-tieu', 'Dirui', 'Trung Quốc', '514 test/giờ, 11 thông số, in kết quả ngay', 'https://thietbiytegroup.com/san-pham/chi-tiet/may-xet-nghiem-nuoc-tieu-dirui-h-500', '/devices/h-500.webp', 15),
+  ('h-100', 'DIRUI H-100', 'Máy xét nghiệm nước tiểu DIRUI H-100', 'H-100', 'nuoc-tieu', 'Dirui', 'Trung Quốc', '60/120 que/giờ, nguồn sáng lạnh 4 bước sóng, xử lý que thải tự động, in kết quả ngay', 'https://thietbiytegroup.com/san-pham/chi-tiet/h-100', '/devices/h-100.webp', 16),
+  ('dus-r-720', 'DFI DUS R-720', 'Máy xét nghiệm nước tiểu DFI DUS R-720', 'DUS R-720', 'nuoc-tieu', 'DFI', 'Hàn Quốc', '720 test/giờ, tự phân tích sau khi đặt que, kết nối LIS', 'https://thietbiytegroup.com/san-pham/chi-tiet/dus-r-720', '/devices/dus-r-720.webp', 17),
+  ('dus-r-300', 'DFI DUS R-300', 'Máy xét nghiệm nước tiểu DFI DUS R-300', 'DUS R-300', 'nuoc-tieu', 'DFI', 'Hàn Quốc', '300 test/giờ, tối đa 1.000 test/giờ, khay nhiều que, kết nối LIS', 'https://thietbiytegroup.com/san-pham/chi-tiet/dus-r-300', '/devices/dus-r-300.webp', 18),
+  ('dus-r-50s', 'DFI DUS R-50S', 'Máy xét nghiệm nước tiểu DFI DUS R-50S', 'DUS R-50S', 'nuoc-tieu', 'DFI', 'Hàn Quốc', 'kết quả sau 60 giây, tối đa 120 test/giờ, đo Microalbumin', 'https://thietbiytegroup.com/san-pham/chi-tiet/dus-r-50s', '/devices/dus-r-50s.webp', 19),
+  ('ac9803', 'Audicom AC9803', 'Máy xét nghiệm điện giải Audicom AC9803 gồm các chất NA, K, CL, CA/LI', 'AC9803', 'dien-giai', 'Audicom', 'Trung Quốc', 'Máy xét nghiệm điện giải Audicom AC9803 đo K, Na, Cl, Ca hoặc Li, pH trong ≤90 giây, 26 vị trí mẫu, đọc mã vạch', 'https://thietbiytegroup.com/san-pham/chi-tiet/ac9803', '/devices/ac9803.webp', 20),
+  ('ac9203', 'Audicom AC9203', 'Máy xét nghiệm điện giải Audicom AC9203', 'AC9203', 'dien-giai', 'Audicom', 'Trung Quốc', 'Máy xét nghiệm điện giải Audicom AC9203 đo K, Na, Cl, Ca, pH trong ≤45 giây với 160 µL mẫu, màn hình cảm ứng', 'https://thietbiytegroup.com/san-pham/chi-tiet/ac9203', '/devices/ac9203.webp', 21),
+  ('quo-test', 'EKF Quo-Test HbA1c', 'Máy xét nghiệm HbA1c EKF', 'Quo-Test', 'hba1c', 'EKF', 'Đức', '4 µL máu đầu ngón tay, kết quả theo %, mmol/mol và eAG, lưu 7.000 kết quả', 'https://thietbiytegroup.com/san-pham/chi-tiet/hba1c', '/devices/quo-test.webp', 22),
+  ('istar-500', 'YHLO iStar 500', 'Máy xét nghiệm miễn dịch hóa phát quang - iStar 500 YHLO', 'iStar 500', 'mien-dich', 'YHLO', 'Trung Quốc', 'đơn test, 36 test/giờ, kết quả đầu tiên sau 11 phút, 5 vị trí mẫu', 'https://thietbiytegroup.com/san-pham/chi-tiet/istar-500', '/devices/istar-500.webp', 23),
+  ('ocg-102', 'Wondfo OCG-102', 'Máy xét nghiệm đông máu Wondfo OCG-102', 'OCG-102', 'dong-mau', 'Wondfo', 'Trung Quốc', 'que khô PT/INR, APTT, FIB, nặng 850 g, pin sạc, kết nối LIS', 'https://thietbiytegroup.com/san-pham/chi-tiet/ocg-102', '/devices/ocg-102.webp', 24)
+on conflict (id) do nothing;

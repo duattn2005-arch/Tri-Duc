@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Building2, CalendarClock, Cpu, MapPin } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { DeviceImage, PriorityBadge, StatusBadge } from "@/components/ui";
-import { catalogFor, categories } from "@/lib/catalog";
+import { catalogFor, categories, productCategory } from "@/lib/catalog";
+import { getProducts } from "@/lib/products";
 import { getProfile } from "@/lib/auth";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -22,7 +23,8 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
   ]);
   if (!d) notFound();
   const device = d as unknown as { id: string; code: string; name: string; model: string | null; serial: string | null; location: string | null; catalog_id: string | null; customers: { name: string } | null };
-  const kind = catalogFor(device);
+  const products = await getProducts();
+  const kind = catalogFor(device, products);
   const tickets = (t ?? []) as T[];
   const open = tickets.filter((x) => x.status !== "done" && x.status !== "cancelled");
 
@@ -33,14 +35,14 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
       <div className="grid gap-4 lg:grid-cols-12">
         <section className="card p-4 lg:p-5 lg:col-span-12">
           <div className="flex flex-col sm:flex-row gap-4">
-          <DeviceImage d={device} size={160} className="mx-auto sm:mx-0" />
+          <DeviceImage d={device} products={products} size={160} className="mx-auto sm:mx-0" />
           <div className="min-w-0 flex-1">
           <h2 className="text-[17px] font-semibold mb-3">Thông tin thiết bị</h2>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-muted flex items-center gap-1.5"><Cpu className="w-4 h-4" />Model</dt><dd>{device.model ?? "—"}{device.serial && <span className="font-mono text-subtle"> · {device.serial}</span>}</dd>
             <dt className="text-muted flex items-center gap-1.5"><Building2 className="w-4 h-4" />Bệnh viện</dt><dd>{device.customers?.name ?? "—"}</dd>
             <dt className="text-muted flex items-center gap-1.5"><MapPin className="w-4 h-4" />Vị trí</dt><dd>{device.location ?? "—"}</dd>
-            {kind && <><dt className="text-muted">Dòng máy</dt><dd>{kind.name} · {categories[kind.category].label}</dd></>}
+            {kind && <><dt className="text-muted">Dòng máy</dt><dd>{kind.name} · {categories[productCategory(kind)].label}</dd></>}
             <dt className="text-muted">Phiếu đang mở</dt><dd className="font-semibold">{open.length}</dd>
           </dl>
           </div>

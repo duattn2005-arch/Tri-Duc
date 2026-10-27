@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AlertCircle, AlertTriangle, ArrowDown, ChevronRight, Cpu, Inbox, Minus } from "lucide-react";
-import { imageFor } from "@/lib/catalog";
+import { imageFor, type Product } from "@/lib/catalog";
 import type { LucideIcon } from "lucide-react";
 import { CountUp } from "./CountUp";
 import { MoreMenu } from "./MoreMenu";
@@ -30,8 +30,8 @@ export const UserAvatar = ({ name, path, size = 36, className = "bg-primary-soft
 );
 
 // Ảnh dòng máy (theo danh mục); không có thì hiện biểu tượng
-export const DeviceImage = ({ d, size = 44, className = "" }: { d: { catalog_id?: string | null; name?: string | null; model?: string | null }; size?: number; className?: string }) => {
-  const img = imageFor(d);
+export const DeviceImage = ({ d, products, size = 44, className = "" }: { d: { catalog_id?: string | null; name?: string | null; model?: string | null }; products: Product[]; size?: number; className?: string }) => {
+  const img = imageFor(d, products);
   return (
     <span style={{ width: size, height: size }} className={`rounded-xl bg-white border border-line flex items-center justify-center shrink-0 overflow-hidden ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}

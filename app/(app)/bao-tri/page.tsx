@@ -9,7 +9,8 @@ import { dayKey, fmtDate } from "@/lib/format";
 import { getOptions, type Options } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
 import type { TicketStatus } from "@/lib/types";
-import { categoryFor, imageFor } from "@/lib/catalog";
+import { categoryFor, imageFor, type Product } from "@/lib/catalog";
+import { getProducts } from "@/lib/products";
 import { deletePlan, savePlan, setPlanActive } from "./actions";
 import { DevicePicker } from "./DevicePicker";
 
@@ -24,13 +25,13 @@ type Row = Plan & { open: PlanTicket | null; lastDone: string | null; days: numb
 const intervals = [1, 2, 3, 6, 12, 24];
 const daysUntil = (d: string, today: string) => Math.round((Date.parse(d) - Date.parse(today)) / 864e5);
 
-function PlanFields({ o, p }: { o: Options; p?: Plan }) {
+function PlanFields({ o, p, products }: { o: Options; p?: Plan; products: Product[] }) {
   return (
     <>
       <Field label="Tên kế hoạch *"><input name="title" required defaultValue={p?.title} className="input" placeholder="VD: Bảo dưỡng máy thở khoa ICU" /></Field>
       <div className="grid sm:grid-cols-2 gap-3">
         <DevicePicker customers={o.customers} customerId={p?.customer_id} deviceId={p?.device_id ?? ""}
-          devices={o.devices.map((d) => ({ id: d.id, code: d.code, name: d.name, customer_id: d.customer_id, img: imageFor(d), cat: categoryFor(d) }))} />
+          devices={o.devices.map((d) => ({ id: d.id, code: d.code, name: d.name, customer_id: d.customer_id, img: imageFor(d, products), cat: categoryFor(d, products) }))} />
         <Field label="Chu kỳ *">
           <select name="interval_months" defaultValue={p?.interval_months ?? 3} className="input">
             {intervals.map((m) => <option key={m} value={m}>{m} tháng/lần</option>)}
@@ -57,10 +58,11 @@ export default async function MaintenancePage() {
   const supabase = await createClient();
   // Dự phòng khi Cron chưa chạy: tạo phiếu cho kế hoạch tới hạn (không tạo trùng)
   if (staff) await supabase.rpc("generate_maintenance_tickets");
-  const [{ data: p }, { data: t }, o] = await Promise.all([
+  const [{ data: p }, { data: t }, o, products] = await Promise.all([
     supabase.from("maintenance_plans").select("*, customers(name), devices(code, name, model, catalog_id), technician:profiles!technician_id(full_name)").order("next_due"),
     supabase.from("tickets").select("id, code, status, maintenance_plan_id, completed_at").not("maintenance_plan_id", "is", null).order("created_at", { ascending: false }).limit(2000),
     staff ? getOptions() : null,
+    getProducts(),
   ]);
   const today = dayKey(new Date());
   const tickets = (t ?? []) as PlanTicket[];
@@ -83,7 +85,7 @@ export default async function MaintenancePage() {
         title="Bảo trì định kỳ"
         actions={staff && o && (
           <Modal title="Thêm kế hoạch bảo trì" triggerClassName="fab" label="Thêm kế hoạch" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm kế hoạch</span></>}>
-            <ActionForm action={savePlan.bind(null, null)} submit="Tạo kế hoạch" resetOnSuccess><PlanFields o={o} /></ActionForm>
+            <ActionForm action={savePlan.bind(null, null)} submit="Tạo kế hoạch" resetOnSuccess><PlanFields o={o} products={products} /></ActionForm>
           </Modal>
         )}
       />
@@ -104,7 +106,7 @@ export default async function MaintenancePage() {
           {
             header: "Kế hoạch", cell: (r) => (
               <div className="flex items-start gap-2.5 min-w-0">
-                {r.devices && <DeviceImage d={r.devices} size={40} />}
+                {r.devices && <DeviceImage d={r.devices} products={products} size={40} />}
                 <div className="min-w-0">
                 <p className="font-semibold leading-snug">{r.title}</p>
                 <p className="text-[13px] text-muted font-normal">{r.interval_months} tháng/lần{r.lastDone && ` · lần gần nhất ${fmtDate(r.lastDone)}`}</p>
@@ -131,7 +133,7 @@ export default async function MaintenancePage() {
             header: "Thao tác", cell: (r: Row) => (
               <MoreMenu label="Thao tác kế hoạch">
                 <Modal title={`Sửa · ${r.title}`} triggerClassName="btn-outline w-full" label="Sửa kế hoạch" trigger={<><Pencil className="w-4 h-4" />Sửa kế hoạch</>}>
-                  <ActionForm action={savePlan.bind(null, r.id)}><PlanFields o={o} p={r} /></ActionForm>
+                  <ActionForm action={savePlan.bind(null, r.id)}><PlanFields o={o} p={r} products={products} /></ActionForm>
                 </Modal>
                 <ActionButton action={setPlanActive.bind(null, r.id, !r.active)} className="btn-outline w-full" done={r.active ? "Đã tạm dừng" : "Đã áp dụng lại"}>
                   {r.active ? <><Pause className="w-4 h-4" />Tạm dừng</> : <><Play className="w-4 h-4" />Áp dụng lại</>}
