@@ -42,19 +42,22 @@ export function DashboardView({ data, name, avatar, unread, staff, machine = "ru
       <StaggerList as="div" className="grid grid-cols-1 gap-3 lg:gap-4 md:grid-cols-2 lg:grid-cols-12 [&>*]:min-w-0">
         {/* Hero */}
         <StaggerItem as="div" className="md:col-span-2 lg:col-span-8">
-          <section className="card hero-soft relative overflow-hidden p-3.5 lg:p-6 h-full grid lg:grid-cols-[1fr_minmax(0,44%)] gap-2 lg:gap-4">
-            <div className="order-first lg:order-none lg:col-start-2 lg:row-start-1 flex items-center lg:pt-10"><DeviceAnimation modelId="cs-680" status={machine} className="max-w-[420px] mx-auto" /></div>
-            <div className="relative min-w-0 lg:col-start-1 lg:row-start-1">
-              <h2 className="text-[20px] lg:text-[30px] 2xl:text-[36px] font-bold tracking-tight leading-tight">Hoạt động kỹ thuật</h2>
-              <div className="grid grid-cols-3 mt-3 lg:mt-6 divide-x divide-line">
+          {/* Máy tính: chỉ số xếp dọc bên trái lấp đầy chiều cao thẻ, tấm kính ở giữa cột phải; điện thoại: kính trên, 3 chỉ số 1 hàng */}
+          <section className="card hero-soft relative overflow-hidden p-3.5 lg:p-6 h-full grid lg:grid-cols-[minmax(0,1fr)_minmax(0,54%)] gap-2 lg:gap-6">
+            <div className="order-first lg:order-none lg:col-start-2 lg:row-start-1 flex items-center justify-center"><DeviceAnimation modelId="cs-680" status={machine} className="max-w-[420px] lg:max-w-none mx-auto" /></div>
+            <div className="relative min-w-0 lg:col-start-1 lg:row-start-1 flex flex-col">
+              <h2 className="text-[20px] lg:text-[28px] 2xl:text-[32px] font-bold tracking-tight leading-tight">Hoạt động kỹ thuật</h2>
+              <div className="grid grid-cols-3 lg:grid-cols-1 mt-3 lg:mt-4 lg:flex-1 divide-x lg:divide-x-0 lg:divide-y divide-line">
                 {metrics.map(([label, n, hint, I, tone, href]) => (
-                  <Link key={label} href={href} className="px-2 first:pl-0 lg:px-4 lg:first:pl-0 group min-w-0">
-                    <div className="flex flex-col lg:flex-row lg:items-center gap-2">
+                  <Link key={label} href={href} className="px-2 first:pl-0 lg:px-0 lg:py-3 group min-w-0 lg:flex lg:items-center lg:gap-4">
+                    <div className="flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-3 lg:w-[7.5rem] shrink-0">
                       <span className={`w-10 h-10 2xl:w-11 2xl:h-11 rounded-full border-2 bg-surface/70 flex items-center justify-center shrink-0 ${tone}`}><I className="w-5 h-5" /></span>
                       <span className={`text-[28px] 2xl:text-[34px] font-bold leading-none tabular-nums ${label === "Quá hạn" && n ? "text-danger" : ""}`}><CountUp value={n} /></span>
                     </div>
-                    <p className="text-[13px] 2xl:text-[15px] font-semibold mt-2 group-hover:text-primary leading-snug">{label}</p>
-                    {hint && <p className="text-xs text-muted leading-snug">{hint}</p>}
+                    <div className="min-w-0">
+                      <p className="text-[13px] lg:text-[15px] font-semibold mt-2 lg:mt-0 group-hover:text-primary leading-snug">{label}</p>
+                      {hint && <p className="text-xs text-muted leading-snug">{hint}</p>}
+                    </div>
                   </Link>
                 ))}
               </div>
