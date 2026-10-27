@@ -1,6 +1,6 @@
 // Service worker: có mạng thì luôn lấy trang mới; mất mạng thì trả bản đã lưu của trang (chỉ xem)
 const CACHE = "triduc-v5"; // tài nguyên tĩnh
-const PAGES = "triduc-pages-v2"; // HTML các trang đã xem, dùng khi mất mạng
+const PAGES = "triduc-pages-v3"; // HTML các trang đã xem, dùng khi mất mạng
 const OFFLINE = "/offline.html";
 // Trang chính lưu sẵn (/dang-nhap để đăng nhập ngoại tuyến)
 const WARM = ["/", "/phieu", "/lich", "/thiet-bi", "/lich-su-quet", "/thong-bao", "/quet", "/dong-bo", "/dang-nhap"];

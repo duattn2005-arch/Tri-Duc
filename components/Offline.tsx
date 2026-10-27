@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { toast } from "./Toaster";
 
-// Mất/có mạng lại: báo ngắn bằng toast (trạng thái thường trực đã có ở SyncStatus trên header) + chuyển trang bằng tải trang thật (service worker trả bản đã lưu).
+// Mất mạng: chỉ hiện "Ngoại tuyến" ở SyncStatus trên header (không dải/toast) + chuyển trang bằng tải trang thật (service worker trả bản đã lưu).
 // Có mạng: nhờ service worker lưu trang đang xem và các trang chính để dùng khi mất mạng.
 export function Offline() {
   const [offline, setOffline] = useState(false);
@@ -13,12 +12,10 @@ export function Offline() {
 
   useEffect(() => {
     const update = () => setOffline(!navigator.onLine);
-    const off = () => { update(); toast("Mất mạng: thay đổi được lưu trên máy"); };
-    const on = () => { update(); toast("Đã có mạng, đang đồng bộ"); };
     update();
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
   }, []);
 
   // Router Next đứng chờ có mạng mới chuyển trang -> khi mất mạng tự tải trang thật
@@ -50,8 +47,8 @@ export function Offline() {
       const sw = navigator.serviceWorker?.controller;
       if (!sw || !navigator.onLine) return;
       try {
-        if (Date.now() - Number(localStorage.getItem("warm-at") ?? 0) < 600000) return;
-        localStorage.setItem("warm-at", String(Date.now()));
+        if (Date.now() - Number(localStorage.getItem("warm-at-v3") ?? 0) < 600000) return;
+        localStorage.setItem("warm-at-v3", String(Date.now()));
       } catch {}
       sw.postMessage({ type: "warm" });
     }, 5000);
