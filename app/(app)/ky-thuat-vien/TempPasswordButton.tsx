@@ -18,7 +18,7 @@ export function TempPasswordButton({ id, name, highlight }: { id: string; name: 
     <button
       type="button"
       disabled={pending}
-      className={`${highlight ? "btn-primary" : "btn-outline"} px-2.5`}
+      className={`${highlight ? "btn-primary" : "btn-outline"} px-2.5 whitespace-nowrap`}
       title="Cấp mật khẩu tạm"
       onClick={() => {
         if (!window.confirm(`Cấp mật khẩu tạm mới cho ${name}? Mật khẩu cũ sẽ không dùng được nữa.`)) return;
@@ -29,7 +29,7 @@ export function TempPasswordButton({ id, name, highlight }: { id: string; name: 
         });
       }}
     >
-      <KeyRound className="w-4 h-4" />{highlight ? "Cấp mật khẩu tạm" : <span className="lg:sr-only">Cấp mật khẩu tạm</span>}
+      <KeyRound className="w-4 h-4" />{highlight ? "Cấp MK tạm" : <span className="lg:sr-only">Cấp mật khẩu tạm</span>}
     </button>
   );
 }

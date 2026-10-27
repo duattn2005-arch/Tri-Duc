@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { Clock, MapPin } from "lucide-react";
 import { dayKey, fmtTime } from "@/lib/format";
 import { priorityLabel, priorityStyle, statusDot, statusLabel, statusStyle, type Priority, type TicketStatus } from "@/lib/types";
 import { moveTicket } from "./actions";
 
-export type CalTicket = { id: string; code: string; title: string; status: TicketStatus; priority: Priority; technician_id: string | null; scheduled_start: string | null };
+export type CalTicket = { id: string; code: string; title: string; status: TicketStatus; priority: Priority; technician_id: string | null; scheduled_start: string | null; scheduled_end?: string | null; devices?: { location: string | null } | null; customers?: { name: string } | null };
 
 const weekday = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const monHead = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
@@ -25,8 +26,10 @@ const monthCells = (first: string) => {
   return cells;
 };
 const weekHref = (d: string) => `/lich?kieu=tuan&ngay=${d}`;
+// Số phút từ 00:00 theo giờ VN
+const toMin = (iso: string) => { const [h, m] = fmtTime(iso).split(":").map(Number); return h * 60 + m; };
 
-export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = days.length > 7 ? "khoang" : "tuan" }: { days: string[]; techs: { id: string; full_name: string }[]; tickets: CalTicket[]; unscheduled: CalTicket[]; canEdit: boolean; kieu?: Kieu }) {
+export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = days.length > 7 ? "khoang" : "tuan", view = "gio" }: { days: string[]; techs: { id: string; full_name: string }[]; tickets: CalTicket[]; unscheduled: CalTicket[]; canEdit: boolean; kieu?: Kieu; view?: "gio" | "ktv" }) {
   // Chọn bằng chạm (điện thoại) hoặc kéo thả (máy tính)
   const [picked, setPicked] = useState<string>();
   const [error, setError] = useState<string>();
@@ -78,6 +81,90 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = da
     </section>
   );
 
+  // Vạch "bây giờ" trên lưới giờ: chỉ tính phía trình duyệt (tránh lệch khi hydrate)
+  const [nowMin, setNowMin] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNowMin(toMin(new Date().toISOString()));
+    tick();
+    const t = setInterval(tick, 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Lưới giờ (máy tính, xem tuần): cột = ngày, hàng = giờ, thẻ phiếu dài theo giờ bắt đầu → kết thúc
+  const TimeGrid = () => {
+    const perDay = days.map((d) => {
+      const list = tickets
+        .filter((t) => t.scheduled_start && dayKey(t.scheduled_start) === d && techs.some((p) => p.id === t.technician_id))
+        .map((t) => {
+          const st = toMin(t.scheduled_start!);
+          let en = !t.scheduled_end ? st + 120 : dayKey(t.scheduled_end) === d ? toMin(t.scheduled_end) : 24 * 60;
+          if (en <= st) en = st + 60;
+          return { t, st, en };
+        })
+        .sort((a, b) => a.st - b.st || b.en - a.en);
+      // Phiếu trùng giờ chia làn cạnh nhau
+      const lanes: number[] = [];
+      const placed = list.map((x) => {
+        let lane = lanes.findIndex((end) => end <= x.st);
+        if (lane < 0) { lane = lanes.length; lanes.push(x.en); } else lanes[lane] = x.en;
+        return { ...x, lane };
+      });
+      return placed.map((x) => ({ ...x, cols: 1 + Math.max(...placed.filter((y) => y.st < x.en && x.st < y.en).map((y) => y.lane)) }));
+    });
+    const all = perDay.flat();
+    const h0 = Math.min(7, ...all.map((x) => Math.floor(x.st / 60)));
+    const h1 = Math.max(18, ...all.map((x) => Math.ceil(x.en / 60)));
+    const H = 84; // px mỗi giờ
+    const cols = { gridTemplateColumns: `60px repeat(${days.length}, minmax(0, 1fr))` };
+    const hours = Array.from({ length: h1 - h0 }, (_, i) => h0 + i);
+    return (
+      <div className="card overflow-hidden hidden md:block">
+        <div className="grid bg-soft/70 border-b border-line" style={cols}>
+          <span />
+          {days.map((d) => {
+            const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
+            return (
+              <div key={d} className={`px-2 py-2.5 text-center text-[13px] border-l border-line ${d === today ? "text-primary font-bold" : "text-fg font-semibold"}`}>
+                {wd === 0 ? "Chủ nhật" : `Thứ ${wd + 1}`} <span className={`font-normal ${d === today ? "" : "text-muted"}`}>({d.slice(8)}/{d.slice(5, 7)})</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="grid" style={cols}>
+          <div>{hours.map((h) => <div key={h} style={{ height: H }} className="pr-2 text-right text-xs font-mono text-muted -translate-y-2 first:translate-y-0">{String(h).padStart(2, "0")}:00</div>)}</div>
+          {days.map((d, di) => (
+            <div key={d} className={`relative border-l border-line ${d === today ? "bg-primary-soft/25" : ""}`}
+              style={{ height: hours.length * H, backgroundImage: `repeating-linear-gradient(to bottom, var(--c-line) 0 1px, transparent 1px ${H}px)` }}>
+              {perDay[di].map(({ t, st, en, lane, cols: n }) => {
+                const h = Math.max(((en - st) / 60) * H - 3, 44);
+                // Thẻ ngắn hoặc bị chia làn: chỉ tên + giờ cho đỡ rối (đủ thông tin ở tooltip và trong phiếu)
+                const compact = h < 120 || n > 1;
+                return (
+                <Link key={t.id} href={`/phieu/${t.id}`} title={`${t.title} · ${t.code} · ${techs.find((p) => p.id === t.technician_id)?.full_name ?? ""} · ${fmtTime(t.scheduled_start)} → ${t.scheduled_end ? fmtTime(t.scheduled_end) : ""}`}
+                  style={{ top: ((st - h0 * 60) / 60) * H + 1, height: h, left: `calc(${(lane / n) * 100}% + 3px)`, width: `calc(${100 / n}% - 6px)` }}
+                  className={`absolute overflow-hidden rounded-lg border px-2 py-1.5 text-xs leading-snug shadow-xs hover:shadow-md hover:z-10 transition ${statusStyle[t.status]}`}>
+                  <p className="font-semibold flex items-center gap-1 whitespace-nowrap">{n === 1 && <Clock className="w-3 h-3" />}{fmtTime(t.scheduled_start)}{n === 1 && <> → {t.scheduled_end ? fmtTime(t.scheduled_end) : "—"}</>}</p>
+                  <p className={`font-semibold text-fg text-[13px] mt-0.5 ${compact ? "line-clamp-2" : ""}`}>{t.title || "—"}</p>
+                  {!compact && <>
+                    <p className="text-muted"><span className="font-mono">{t.code}</span> · {techs.find((p) => p.id === t.technician_id)?.full_name ?? "—"}</p>
+                    {(t.devices?.location || t.customers?.name) && <p className="text-muted flex gap-1"><MapPin className="w-3 h-3 mt-0.5 shrink-0" />{[t.devices?.location, t.customers?.name].filter(Boolean).join(" · ")}</p>}
+                  </>}
+                  {compact && h >= 84 && n === 1 && <p className="text-muted">{techs.find((p) => p.id === t.technician_id)?.full_name ?? "—"}</p>}
+                </Link>
+                );
+              })}
+              {d === today && nowMin != null && nowMin >= h0 * 60 && nowMin <= h1 * 60 && (
+                <div className="absolute inset-x-0 z-20 pointer-events-none" style={{ top: ((nowMin - h0 * 60) / 60) * H }}>
+                  <div className="h-0.5 bg-danger relative"><span className="absolute -left-1 -top-1 w-2.5 h-2.5 rounded-full bg-danger" /></div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   const drop = (ticketId: string | undefined, techId: string, day: string) => {
     if (!canEdit || !ticketId) return;
     setPicked(undefined);
@@ -106,7 +193,7 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = da
   return (
     <div className={pending ? "opacity-70 pointer-events-none" : ""}>
       {error && <p className="text-sm text-danger bg-danger-soft border border-danger/30 rounded-lg px-3 py-2 mb-3" role="alert">{error}</p>}
-      {canEdit && picked && <p className="hidden md:block text-sm text-primary-strong bg-primary-soft rounded-lg px-3 py-2 mb-3">Bấm vào ô (kỹ thuật viên, ngày) để chuyển phiếu đã chọn.</p>}
+      {canEdit && picked && view === "ktv" && <p className="hidden md:block text-sm text-primary-strong bg-primary-soft rounded-lg px-3 py-2 mb-3">Bấm vào ô (kỹ thuật viên, ngày) để chuyển phiếu đã chọn.</p>}
 
       {/* Chú thích màu theo trạng thái (đã hủy không hiện trên lịch) */}
       {/* Điện thoại: lưới 3 cột (3+2, không chip lẻ, không vuốt); màn rộng: 1 hàng */}
@@ -124,7 +211,7 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = da
       {months.length > 0 && kieu !== "thang" && <h2 className="font-semibold mb-2">Danh sách lịch hẹn</h2>}
 
       {/* Kho phiếu chưa lên lịch chỉ ở xem tuần (nơi kéo thả được) */}
-      {canEdit && !long && (
+      {canEdit && !long && view === "ktv" && (
         <section className="card p-3 mb-4">
           <h2 className="text-sm font-semibold mb-2">Chưa lên lịch ({unscheduled.length}) <span className="font-normal text-muted hidden md:inline">· kéo vào lịch để phân công</span></h2>
           {unscheduled.length ? (
@@ -135,7 +222,8 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = da
         </section>
       )}
 
-      <div className={`card overflow-x-auto hidden ${long ? "" : "md:block"}`}>
+      {!long && view === "gio" && <TimeGrid />}
+      <div className={`card overflow-x-auto hidden ${long || view === "gio" ? "" : "md:block"}`}>
         <table className="w-full min-w-[900px] table-fixed text-sm">
           <thead className="bg-soft border-b border-line">
             <tr>

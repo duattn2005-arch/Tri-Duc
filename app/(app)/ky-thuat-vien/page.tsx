@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { DataTable, Pill, StatusBadge, UserAvatar } from "@/components/ui";
+import { MoreMenu } from "@/components/MoreMenu";
 import { getProfile, isStaff } from "@/lib/auth";
 import { dayKey, fmtDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -116,7 +117,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
               </>
             ),
           },
-          { header: "Liên hệ", icon: Phone, cell: (p) => <><span className="whitespace-nowrap">{p.phone ?? "—"}</span><span className="block text-subtle">{isPhoneEmail(p.email) ? "Đăng nhập bằng SĐT" : p.email || "—"}</span></> },
+          { header: "Liên hệ", icon: Phone, cell: (p) => <><span className="whitespace-nowrap">{p.phone ?? "—"}</span><span className="block text-subtle whitespace-nowrap">{isPhoneEmail(p.email) ? "Đăng nhập bằng SĐT" : p.email || "—"}</span></> },
           ...(staff ? [
             { header: "Công việc", icon: BarChart3, cell: (p: Row) => <span className="flex flex-wrap gap-x-3"><span className="whitespace-nowrap">{p.open} đang mở</span><span className="whitespace-nowrap">{p.doneMonth} xong tháng này</span><span className="whitespace-nowrap">{p.scansMonth} lượt quét</span></span> },
             {
@@ -165,11 +166,12 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
               {admin && <>
               <TempPasswordButton id={p.id} name={p.full_name} highlight={!!p.reset_requested_at} />
               {!p.active && (
-                <ActionButton action={approveUser.bind(null, p.id)} confirm={`Duyệt / mở khóa tài khoản ${p.full_name}${p.phone ? ` (${p.phone})` : ""}?`} className="btn-primary px-2.5">
-                  <UserCheck className="w-4 h-4" />Duyệt / Mở khóa
+                <ActionButton action={approveUser.bind(null, p.id)} confirm={`Duyệt / mở khóa tài khoản ${p.full_name}${p.phone ? ` (${p.phone})` : ""}?`} className="btn-primary px-2.5 whitespace-nowrap">
+                  <UserCheck className="w-4 h-4" />Duyệt
                 </ActionButton>
               )}
-              <Modal title={`Sửa · ${p.full_name}`} triggerClassName="btn-outline px-2.5" label="Sửa" trigger={<><Pencil className="w-4 h-4" /><span className="lg:sr-only">Sửa tài khoản</span></>}>
+              <MoreMenu label="Thao tác tài khoản">
+              <Modal title={`Sửa · ${p.full_name}`} triggerClassName="btn-outline w-full" label="Sửa tài khoản" trigger={<><Pencil className="w-4 h-4" />Sửa tài khoản</>}>
                 <ActionForm action={updateUser.bind(null, p.id)}>
                   <Field label="Họ tên"><input name="full_name" required defaultValue={p.full_name} className="input" /></Field>
                   <div className="grid sm:grid-cols-2 gap-3">
@@ -181,11 +183,12 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
                 </ActionForm>
               </Modal>
               {p.id !== profile.id && (
-                <ActionButton action={deleteUser.bind(null, p.id)} done="Đã xóa tài khoản" className="btn-outline px-2.5 text-danger hover:text-danger hover:bg-danger-soft hover:border-danger/30" aria-label={`Xóa tài khoản ${p.full_name}`}
+                <ActionButton action={deleteUser.bind(null, p.id)} done="Đã xóa tài khoản" className="btn-outline w-full text-danger hover:text-danger hover:bg-danger-soft hover:border-danger/30" aria-label={`Xóa tài khoản ${p.full_name}`}
                   confirm={`Xóa hẳn tài khoản ${p.full_name}${p.phone ? ` (${p.phone})` : ""}? Không hoàn tác được. Phiếu đang giao cho người này sẽ thành "chưa phân công", lịch sử quét vẫn giữ. Nếu chỉ muốn tạm ngừng, hãy dùng Sửa → bỏ chọn "Đang hoạt động".`}>
-                  <Trash2 className="w-4 h-4" /><span className="lg:sr-only">Xóa tài khoản</span>
+                  <Trash2 className="w-4 h-4" />Xóa tài khoản
                 </ActionButton>
               )}
+              </MoreMenu>
               </>}
               </>
             ),

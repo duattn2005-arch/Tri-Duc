@@ -47,7 +47,7 @@ function range(kieu: Kieu, anchor: string, tu?: string, den?: string) {
   return { from, to: addMonths(from, step), prev: addMonths(from, -step), next: addMonths(from, step), label };
 }
 
-export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ kieu?: string; ngay?: string; tuan?: string; tu?: string; den?: string }> }) {
+export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ kieu?: string; ngay?: string; tuan?: string; tu?: string; den?: string; xem?: string }> }) {
   const sp = await searchParams;
   const kieu: Kieu = sp.kieu && sp.kieu in kieuLabel ? (sp.kieu as Kieu) : "tuan";
   const anchor = isDay(sp.ngay) ? sp.ngay! : isDay(sp.tuan) ? sp.tuan! : dayKey(new Date());
@@ -61,10 +61,12 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   // Nút giữa gọi đúng tên kỳ đang xem; xa hơn ±1 kỳ thì thành nút quay về kỳ hiện tại
   const cur = range(kieu, dayKey(new Date()));
   const [, nowName, prevName, nextName] = kieuLabel[kieu];
+  // Xem tuần trên máy tính: theo giờ (mặc định) hoặc theo KTV (kéo thả phân công)
+  const view = sp.xem === "ktv" ? "ktv" : "gio";
   const relName = r.from === cur.from ? nowName : r.from === cur.prev ? prevName : r.from === cur.next ? nextName : `Về ${nowName.toLowerCase()}`;
 
   const supabase = await createClient();
-  const cols = "id, code, title, status, priority, technician_id, scheduled_start";
+  const cols = "id, code, title, status, priority, technician_id, scheduled_start, scheduled_end, devices(location), customers(name)";
   const [{ data: week }, { data: pool }, o] = await Promise.all([
     supabase.from("tickets").select(cols).gte("scheduled_start", `${r.from}T00:00:00+07:00`).lt("scheduled_start", `${r.to}T00:00:00+07:00`).neq("status", "cancelled").order("scheduled_start").limit(2000),
     staff ? supabase.from("tickets").select(cols).is("scheduled_start", null).not("status", "in", "(done,cancelled)").order("created_at") : { data: [] },
@@ -90,6 +92,13 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
           <Link href={nextHref} className="btn-outline px-2" aria-label="Kỳ sau"><ChevronRight className="w-4 h-4" /></Link>
           <span className="text-sm font-semibold ml-1 whitespace-nowrap">{r.label}</span>
         </div>
+        {kieu === "tuan" && (
+          <nav className="hidden md:flex p-1 bg-soft rounded-xl ml-auto" aria-label="Cách xem tuần">
+            {([["gio", "Theo giờ"], ["ktv", "Theo KTV"]] as const).map(([v, label]) => (
+              <Link key={v} href={link("tuan", anchor, v === "ktv" ? "&xem=ktv" : "")} className={`px-2.5 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap ${view === v ? "bg-surface shadow-sm text-primary" : "text-muted"}`}>{label}</Link>
+            ))}
+          </nav>
+        )}
         {kieu === "khoang" && (
           <form action="/lich" className="flex flex-wrap items-end gap-2 w-full sm:w-auto">
             <input type="hidden" name="kieu" value="khoang" />
@@ -99,7 +108,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
           </form>
         )}
       </div>
-      <Calendar kieu={kieu} days={days} techs={techs} tickets={(week ?? []) as CalTicket[]} unscheduled={(pool ?? []) as CalTicket[]} canEdit={staff} />
+      <Calendar kieu={kieu} days={days} techs={techs} tickets={(week ?? []) as unknown as CalTicket[]} unscheduled={(pool ?? []) as unknown as CalTicket[]} canEdit={staff} view={view} />
     </>
   );
 }
