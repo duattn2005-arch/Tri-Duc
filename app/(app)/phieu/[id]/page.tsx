@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil, Printer, Trash2, X } from "lucide-react";
+import { ArrowLeft, Pencil, Printer, ScanLine, Trash2, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, Field, Modal } from "@/components/forms";
 import { PhotoUpload } from "@/components/PhotoUpload";
@@ -57,6 +57,11 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
         subtitle={t.code}
         actions={(
           <>
+            {t.device_id && t.status !== "done" && t.status !== "cancelled" && (
+              <Link href={`/quet?ticket=${t.id}`} className="btn-outline text-primary">
+                <ScanLine className="w-4 h-4" />Quét QR máy
+              </Link>
+            )}
             <Link href={`/in/phieu/${t.id}`} target="_blank" className="btn-primary"><Printer className="w-4 h-4" />In biên bản</Link>
             {staff && o && (
           <>

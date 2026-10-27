@@ -11,7 +11,7 @@ export type CalTicket = { id: string; code: string; title: string; status: Ticke
 
 const weekday = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const monHead = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
-export type Kieu = "tuan" | "thang" | "quy" | "nam" | "khoang";
+export type Kieu = "ngay" | "tuan" | "thang" | "quy" | "nam" | "khoang";
 
 const addDays = (d: string, n: number) => {
   const x = new Date(`${d}T00:00:00Z`);

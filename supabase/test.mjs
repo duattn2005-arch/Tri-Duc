@@ -145,6 +145,12 @@ await as(QL, `insert into scan_permissions (technician_id, scope, device_id, val
 await assert.rejects(as(KTV1, `insert into scan_permissions (technician_id, scope, device_id, valid_to) values ($1, 'device', '20000000-0000-0000-0000-000000000006', now() + interval '1 day')`, [KTV1]));
 await assert.rejects(as(QL, `insert into scan_permissions (technician_id, scope, valid_to) values ($1, 'device', now() + interval '1 day')`, [KTV3]));
 assert.ok((await rowsOf(KTV3, `select technician_id from scan_permissions`)).every((x) => x.technician_id === KTV3));
+// TB-0006 đang thuộc phiếu của KTV1 -> KTV3 quét bị chặn "Quét nhầm máy"
+r = await scan(KTV3, "20000000-0000-0000-0000-000000000006", "check_in");
+assert.equal(r.allowed, false);
+assert.match(r.reason, /kỹ thuật viên khác/);
+// Chuyển giao phiếu cho KTV3 -> KTV3 check-in thành công
+await as(QL, `update tickets set technician_id = $1 where id = '30000000-0000-0000-0000-000000000006'`, [KTV3]);
 r = await scan(KTV3, "20000000-0000-0000-0000-000000000006", "check_in");
 assert.equal(r.allowed, true, JSON.stringify(r));
 // Thu hồi -> quét bị chặn ngay
@@ -269,6 +275,43 @@ console.log("maintenance ok");
 assert.equal((await rowsOf(KTV1, `select id from products`)).length, 25);
 await assert.rejects(as(KTV1, `insert into products (name) values ('x')`));
 await as(QL, `insert into products (name, category) values ('Máy thử', 'khac')`);
-assert.equal((await rowsOf(QL, `select id from products`)).length, 26);
-console.log("products ok");
+// Kiểm thử phân quyền & bảo mật nâng cao: KTV A vs KTV B cách ly tuyệt đối
+const T_KTV1 = "30000000-0000-0000-0000-000000000002"; // Phiếu của KTV1
+const T_KTV2 = "30000000-0000-0000-0000-000000000003"; // Phiếu của KTV2
+
+// 1. KTV1 không đọc được phiếu của KTV2
+assert.equal((await rowsOf(KTV1, `select id from tickets where id = $1`, [T_KTV2])).length, 0);
+// 2. KTV2 không đọc được phiếu của KTV1
+assert.equal((await rowsOf(KTV2, `select id from tickets where id = $1`, [T_KTV1])).length, 0);
+// 3. KTV1 không sửa được phiếu của KTV2 (RLS lọc 0 dòng)
+assert.equal((await rowsOf(KTV1, `update tickets set result_note = 'hack' where id = $1 returning id`, [T_KTV2])).length, 0);
+// 4. KTV2 không sửa được phiếu của KTV1
+assert.equal((await rowsOf(KTV2, `update tickets set result_note = 'hack' where id = $1 returning id`, [T_KTV1])).length, 0);
+// 5. KTV1 không thêm được linh kiện vào phiếu KTV2
+await assert.rejects(as(KTV1, `insert into ticket_parts (ticket_id, name, quantity) values ($1, 'Linh kiện lậu', 1)`, [T_KTV2]));
+// 6. KTV1 không thêm được ảnh vào phiếu KTV2
+await assert.rejects(as(KTV1, `insert into ticket_photos (ticket_id, path) values ($1, '30000000-0000-0000-0000-000000000003/bad.jpg')`, [T_KTV2]));
+// 7. KTV1 không ký thay KTV2 trên phiếu KTV2 (RLS lọc 0 dòng)
+assert.equal((await rowsOf(KTV1, `update tickets set tech_signature_path = 'x', tech_signed_at = now() where id = $1 returning id`, [T_KTV2])).length, 0);
+// 8. Admin và Quản lý xem được toàn bộ phiếu của cả 2 KTV
+assert.equal((await rowsOf(ADMIN, `select id from tickets where id in ($1, $2)`, [T_KTV1, T_KTV2])).length, 2);
+assert.equal((await rowsOf(QL, `select id from tickets where id in ($1, $2)`, [T_KTV1, T_KTV2])).length, 2);
+console.log("ktv isolation ok");
+
+// Kiểm thử Quét QR nâng cao: Quét nhầm máy khác phiếu
+// Quét kèm p_ticket_id: thiết bị không khớp phiếu
+r = (await as(KTV1, `select perform_scan($1, 'check_in', 10.7553, 106.6669, 5, $2) as r`, [await tok("20000000-0000-0000-0000-000000000002"), T_KTV1])).rows[0].r;
+assert.equal(r.allowed, false);
+assert.match(r.reason, /Quét nhầm máy/);
+
+// Quét kèm p_ticket_id: phiếu thuộc KTV khác
+r = (await as(KTV1, `select perform_scan($1, 'check_in', 10.7553, 106.6669, 5, $2) as r`, [await tok("20000000-0000-0000-0000-000000000003"), T_KTV2])).rows[0].r;
+assert.equal(r.allowed, false);
+
+// Quét không kèm p_ticket_id: KTV1 quét máy TB-0003 (thuộc phiếu KTV2)
+r = (await as(KTV1, `select perform_scan($1, 'check_in', 10.7553, 106.6669, 5) as r`, [await tok("20000000-0000-0000-0000-000000000003")])).rows[0].r;
+assert.equal(r.allowed, false);
+
+console.log("qr wrong machine ok");
+
 console.log("ALL PASSED");

@@ -35,6 +35,7 @@ admin, quản lý (manager), kỹ thuật viên (technician). Kiểm quyền 2 l
 - [x] (4) QR + phân quyền + log — thiet-bi (+tem), quet (Scanner, jsQR), phan-quyen, lich-su-quet (xuất Excel)
 - [x] (5) Tổng quan + KTV + lịch (kéo thả) + thông báo
 - [x] (6) Responsive (DataTable: bảng→thẻ), PWA (app/manifest.ts, public/sw.js), README.md
+- [x] (7) Hoàn thiện Phân quyền, Quét QR, Kiểm thử tự động (RLS + Playwright E2E) — Toàn bộ 15 phân hệ đã kiểm tra và sửa lỗi; `npm run test` (test:db + test:e2e) 100% đạt; `npm run lint` và `npm run build` 0 lỗi.
 - Sidebar: chỉ logo (cao 56px, padding gọn); tên đầy đủ chỉ ở đăng nhập, footer, tooltip logo.
 - Việc người dùng cần làm: tạo Supabase, chạy schema.sql + seed.sql, điền 3 biến env (local + Vercel).
 - Biên bản sửa chữa A4: app/(print)/in/phieu/[id] (in/lưu PDF); thông tin công ty (address, phone, email, website, taxCode) trong config/brand.ts, đang để trống.

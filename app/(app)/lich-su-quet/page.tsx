@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Clock, Cpu, MapPin } from "lucide-react";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
@@ -18,6 +19,7 @@ const actionLabel = { check_in: "Check-in", check_out: "Check-out" };
 export default async function ScanHistoryPage({ searchParams }: { searchParams: Promise<{ tu?: string; den?: string; ktv?: string; ket_qua?: string; hanh_dong?: string; thiet_bi?: string }> }) {
   const f = await searchParams;
   const profile = await getProfile();
+  if (!isStaff(profile.role)) redirect("/");
   const staff = isStaff(profile.role);
   const supabase = await createClient();
   const isDate = (v?: string) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);

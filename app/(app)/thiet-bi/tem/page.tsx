@@ -1,14 +1,16 @@
+import { redirect } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { PrintButton } from "@/components/PrintButton";
 import { QrImage } from "@/components/QrImage";
 import { Empty } from "@/components/ui";
 import { brand } from "@/config/brand";
-import { requireRole } from "@/lib/auth";
+import { getProfile, isStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Device } from "@/lib/types";
 
 export default async function LabelsPage({ searchParams }: { searchParams: Promise<{ ids?: string | string[] }> }) {
-  await requireRole("admin", "manager");
+  const profile = await getProfile();
+  if (!isStaff(profile.role)) redirect("/thiet-bi");
   const { ids } = await searchParams;
   const list = [...new Set([ids ?? []].flat())];
   const supabase = await createClient();

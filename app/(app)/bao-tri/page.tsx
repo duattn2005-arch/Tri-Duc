@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CalendarClock, Building2, Pause, Pencil, Play, Plus, Trash2, UserRound, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
@@ -54,6 +55,7 @@ function PlanFields({ o, p, products }: { o: Options; p?: Plan; products: Produc
 
 export default async function MaintenancePage() {
   const profile = await getProfile();
+  if (!isStaff(profile.role)) redirect("/");
   const staff = isStaff(profile.role);
   const supabase = await createClient();
   // Dự phòng khi Cron chưa chạy: tạo phiếu cho kế hoạch tới hạn (không tạo trùng)

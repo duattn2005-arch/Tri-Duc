@@ -39,7 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
 
   return (
-    <AppShell user={{ id: profile.id, name: profile.full_name, role: roleLabel[profile.role], avatar: profile.avatar_path }} account={account} unread={count ?? 0}>
+    <AppShell user={{ id: profile.id, name: profile.full_name, role: roleLabel[profile.role], rawRole: profile.role, avatar: profile.avatar_path }} account={account} unread={count ?? 0}>
       {children}
     </AppShell>
   );

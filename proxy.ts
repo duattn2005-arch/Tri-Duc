@@ -21,12 +21,28 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
 
   const publicPath = ["/dang-nhap", "/dang-ky", "/quen-mat-khau", "/api/push/send", "/api/cron/"].some((p) => request.nextUrl.pathname.startsWith(p));
-  if (!data?.claims && !publicPath) {
+  const claims = data?.claims as Record<string, any> | undefined;
+  if (!claims && !publicPath) {
     const to = request.nextUrl.clone();
     to.pathname = "/dang-nhap";
     to.search = `?next=${encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search)}`;
     return NextResponse.redirect(to);
   }
+
+  // Phân quyền theo vai trò ngay tại proxy: kỹ thuật viên vào trang quản trị bị chuyển hướng ngay
+  if (claims) {
+    const role = (claims.app_metadata?.role || claims.user_metadata?.role) as string | undefined;
+    if (role === "technician") {
+      const p = request.nextUrl.pathname;
+      if (["/phan-quyen", "/ky-thuat-vien", "/bao-tri", "/lich-su-quet"].some((prefix) => p === prefix || p.startsWith(`${prefix}/`))) {
+        return NextResponse.redirect(new URL("/", request.url));
+      }
+      if (p === "/thiet-bi/tem" || p.startsWith("/thiet-bi/tem/")) {
+        return NextResponse.redirect(new URL("/thiet-bi", request.url));
+      }
+    }
+  }
+
   return response;
 }
 

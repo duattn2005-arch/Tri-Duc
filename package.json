@@ -7,7 +7,9 @@
     "build": "node scripts/db-setup.mjs && next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "test:db": "node supabase/test.mjs"
+    "test:db": "node supabase/test.mjs",
+    "test:e2e": "playwright test",
+    "test": "npm run test:db && npm run test:e2e"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -28,6 +30,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.11",
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^22.14.0",
     "@types/qrcode": "^1.5.6",

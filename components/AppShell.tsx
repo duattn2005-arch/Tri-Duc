@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { navItems, bottomNav, secondaryNav } from "@/config/nav";
+import { getVisibleNav, getVisibleSecondaryNav, bottomNav, navItems } from "@/config/nav";
 import { brand } from "@/config/brand";
 import { BrandLogo } from "./BrandLogo";
 import { UserAvatar } from "./ui";
@@ -17,6 +17,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Realtime } from "./Realtime";
 import { SyncStatus } from "./SyncStatus";
 import { OfflineBoot } from "./OfflineBoot";
+import type { Role } from "@/lib/types";
 
 // So theo đoạn đường dẫn: "/lich" không được khớp "/lich-su-quet"
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
@@ -26,7 +27,7 @@ const Badge = ({ n, dot = false }: { n: number; dot?: boolean }) =>
     ? <span className="absolute top-1 right-1/2 translate-x-4 w-2.5 h-2.5 rounded-full bg-danger ring-2 ring-surface" />
     : <span className="ml-auto min-w-5 h-5 px-1 rounded-full bg-danger text-white text-xs font-bold flex items-center justify-center">{n > 99 ? "99+" : n}</span>;
 
-type User = { id: string; name: string; role: string; avatar?: string | null };
+type User = { id: string; name: string; role: string; rawRole?: Role; avatar?: string | null };
 
 const Avatar = ({ name, avatar, size = 36 }: { name: string; avatar?: string | null; size?: number }) => <UserAvatar name={name} path={avatar} size={size} className="bg-primary text-white" />;
 
@@ -34,6 +35,8 @@ const Avatar = ({ name, avatar, size = 36 }: { name: string; avatar?: string | n
 export function AppShell({ children, user, account, unread = 0 }: { children: React.ReactNode; user: User; account: React.ReactNode; unread?: number }) {
   const path = usePathname();
   const [menu, setMenu] = useState(false);
+  const visibleNav = getVisibleNav(user.rawRole);
+  const visibleSecondary = getVisibleSecondaryNav(user.rawRole);
 
   // Nút avatar trên header trang (Tổng quan, máy tính) mở cùng menu tài khoản
   useEffect(() => {
@@ -51,7 +54,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
           <span className="hidden lg:block"><BrandLogo height={52} /></span>
         </Link>
         <nav className="flex-1 overflow-y-auto px-2 lg:px-3 py-3 space-y-1" aria-label="Điều hướng chính">
-          {navItems.map(({ href, label, short, icon: Icon }) => {
+          {visibleNav.map(({ href, label, short, icon: Icon }) => {
             const on = isActive(path, href);
             return (
               <Link
@@ -134,7 +137,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
           </div>
         </div>
         <nav className="grid grid-cols-2 gap-2 md:hidden" aria-label="Mục khác">
-          {secondaryNav.map(({ href, label, icon: Icon }) => (
+          {visibleSecondary.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} onClick={() => setMenu(false)} className={`flex items-center gap-2.5 p-3 rounded-xl border text-sm font-medium active:scale-95 transition ${isActive(path, href) ? "border-primary bg-primary-soft text-primary-strong" : "border-line text-fg"}`}>
               <Icon className="w-5 h-5 text-primary shrink-0" />{label}
             </Link>

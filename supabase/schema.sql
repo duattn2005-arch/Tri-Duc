@@ -290,7 +290,7 @@ returns double precision language sql immutable as $$
 $$;
 
 -- Quét QR: kiểm quyền + ghi log (cả khi bị từ chối) + thông báo khi từ chối
-create or replace function perform_scan(p_token text, p_action scan_action, p_lat double precision, p_lng double precision, p_accuracy double precision)
+create or replace function perform_scan(p_token text, p_action scan_action, p_lat double precision, p_lng double precision, p_accuracy double precision, p_ticket_id uuid default null)
 returns json
 language plpgsql security definer set search_path = public as $$
 declare
@@ -334,18 +334,36 @@ begin
         or (sp.scope = 'ticket' and t.device_id = v_device.id and t.status not in ('done', 'cancelled')))
   ) then
     v_reason := 'Không có quyền quét còn hạn cho thiết bị này';
+  elsif p_ticket_id is not null and exists (select 1 from tickets where id = p_ticket_id and device_id is distinct from v_device.id) then
+    v_reason := 'Quét nhầm máy: mã QR không khớp với thiết bị của phiếu đang xử lý';
+  elsif p_ticket_id is not null and exists (select 1 from tickets where id = p_ticket_id and technician_id is distinct from v_uid) then
+    v_reason := 'Quét nhầm máy: phiếu này được giao cho kỹ thuật viên khác';
   else
-    select action into v_last from scan_logs
-      where technician_id = v_uid and device_id = v_device.id and allowed
-      order by created_at desc limit 1;
-    if p_action = 'check_out' and v_last is distinct from 'check_in' then
-      v_reason := 'Chưa check-in thiết bị này';
-    elsif p_action = 'check_in' and v_last = 'check_in' then
-      v_reason := 'Đã check-in, cần check-out trước';
+    if p_ticket_id is not null then
+      select id into v_ticket from tickets where id = p_ticket_id and device_id = v_device.id and technician_id = v_uid and status not in ('done', 'cancelled');
+    elsif v_device.id is not null then
+      select id into v_ticket from tickets
+        where device_id = v_device.id and technician_id = v_uid and status not in ('done', 'cancelled')
+        order by created_at desc limit 1;
+    end if;
+
+    if v_ticket is null and exists (select 1 from tickets where device_id = v_device.id and technician_id is not null and technician_id is distinct from v_uid and status not in ('done', 'cancelled')) then
+      v_reason := 'Quét nhầm máy: thiết bị này thuộc phiếu của kỹ thuật viên khác';
+    elsif v_ticket is null and exists (select 1 from tickets where customer_id = v_device.customer_id and technician_id = v_uid and status not in ('done', 'cancelled')) then
+      v_reason := 'Quét nhầm máy: bạn có phiếu khác tại khách hàng này nhưng không phải thiết bị này';
+    else
+      select action into v_last from scan_logs
+        where technician_id = v_uid and device_id = v_device.id and allowed
+        order by created_at desc limit 1;
+      if p_action = 'check_out' and v_last is distinct from 'check_in' then
+        v_reason := 'Chưa check-in thiết bị này';
+      elsif p_action = 'check_in' and v_last = 'check_in' then
+        v_reason := 'Đã check-in, cần check-out trước';
+      end if;
     end if;
   end if;
 
-  if v_device.id is not null then
+  if v_device.id is not null and v_ticket is null and p_ticket_id is null then
     select id into v_ticket from tickets
       where device_id = v_device.id and technician_id = v_uid and status not in ('done', 'cancelled')
       order by created_at desc limit 1;
@@ -505,7 +523,7 @@ create policy "sync_ops xóa của mình" on sync_ops for delete using (user_id 
 alter table scan_logs add column if not exists offline boolean not null default false;
 
 -- Như perform_scan nhưng kiểm tra tại thời điểm p_at và ghi created_at = p_at
-create or replace function perform_scan_offline(p_token text, p_action scan_action, p_lat double precision, p_lng double precision, p_accuracy double precision, p_at timestamptz)
+create or replace function perform_scan_offline(p_token text, p_action scan_action, p_lat double precision, p_lng double precision, p_accuracy double precision, p_at timestamptz, p_ticket_id uuid default null)
 returns json
 language plpgsql security definer set search_path = public as $$
 declare
@@ -552,18 +570,36 @@ begin
         or (sp.scope = 'ticket' and t.device_id = v_device.id and t.status not in ('done', 'cancelled')))
   ) then
     v_reason := 'Không có quyền quét còn hạn cho thiết bị này';
+  elsif p_ticket_id is not null and exists (select 1 from tickets where id = p_ticket_id and device_id is distinct from v_device.id) then
+    v_reason := 'Quét nhầm máy: mã QR không khớp với thiết bị của phiếu đang xử lý';
+  elsif p_ticket_id is not null and exists (select 1 from tickets where id = p_ticket_id and technician_id is distinct from v_uid) then
+    v_reason := 'Quét nhầm máy: phiếu này được giao cho kỹ thuật viên khác';
   else
-    select action into v_last from scan_logs
-      where technician_id = v_uid and device_id = v_device.id and allowed and created_at <= p_at
-      order by created_at desc limit 1;
-    if p_action = 'check_out' and v_last is distinct from 'check_in' then
-      v_reason := 'Chưa check-in thiết bị này';
-    elsif p_action = 'check_in' and v_last = 'check_in' then
-      v_reason := 'Đã check-in, cần check-out trước';
+    if p_ticket_id is not null then
+      select id into v_ticket from tickets where id = p_ticket_id and device_id = v_device.id and technician_id = v_uid and status not in ('done', 'cancelled');
+    elsif v_device.id is not null then
+      select id into v_ticket from tickets
+        where device_id = v_device.id and technician_id = v_uid and status not in ('done', 'cancelled')
+        order by created_at desc limit 1;
+    end if;
+
+    if v_ticket is null and exists (select 1 from tickets where device_id = v_device.id and technician_id is not null and technician_id is distinct from v_uid and status not in ('done', 'cancelled')) then
+      v_reason := 'Quét nhầm máy: thiết bị này thuộc phiếu của kỹ thuật viên khác';
+    elsif v_ticket is null and exists (select 1 from tickets where customer_id = v_device.customer_id and technician_id = v_uid and status not in ('done', 'cancelled')) then
+      v_reason := 'Quét nhầm máy: bạn có phiếu khác tại khách hàng này nhưng không phải thiết bị này';
+    else
+      select action into v_last from scan_logs
+        where technician_id = v_uid and device_id = v_device.id and allowed and created_at <= p_at
+        order by created_at desc limit 1;
+      if p_action = 'check_out' and v_last is distinct from 'check_in' then
+        v_reason := 'Chưa check-in thiết bị này';
+      elsif p_action = 'check_in' and v_last = 'check_in' then
+        v_reason := 'Đã check-in, cần check-out trước';
+      end if;
     end if;
   end if;
 
-  if v_device.id is not null then
+  if v_device.id is not null and v_ticket is null and p_ticket_id is null then
     select id into v_ticket from tickets
       where device_id = v_device.id and technician_id = v_uid and status not in ('done', 'cancelled')
       order by created_at desc limit 1;

@@ -22,12 +22,24 @@ const isDay = (v?: string) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(+ne
 const dmy = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 const daysBetween = (a: string, b: string) => Math.round((+new Date(b) - +new Date(a)) / 864e5);
 
-type Kieu = "tuan" | "thang" | "quy" | "nam" | "khoang";
+type Kieu = "ngay" | "tuan" | "thang" | "quy" | "nam" | "khoang";
 // [tên tab, kỳ hiện tại, kỳ trước, kỳ sau]
-const kieuLabel: Record<Kieu, [string, string, string, string]> = { tuan: ["Tuần", "Tuần này", "Tuần trước", "Tuần sau"], thang: ["Tháng", "Tháng này", "Tháng trước", "Tháng sau"], quy: ["Quý", "Quý này", "Quý trước", "Quý sau"], nam: ["Năm", "Năm nay", "Năm trước", "Năm sau"], khoang: ["Tùy chọn", "", "", ""] };
+const kieuLabel: Record<Kieu, [string, string, string, string]> = {
+  ngay: ["Ngày", "Hôm nay", "Hôm trước", "Hôm sau"],
+  tuan: ["Tuần", "Tuần này", "Tuần trước", "Tuần sau"],
+  thang: ["Tháng", "Tháng này", "Tháng trước", "Tháng sau"],
+  quy: ["Quý", "Quý này", "Quý trước", "Quý sau"],
+  nam: ["Năm", "Năm nay", "Năm trước", "Năm sau"],
+  khoang: ["Tùy chọn", "", "", ""]
+};
 
 // Khoảng [from, to) theo kiểu xem + mốc kỳ trước/sau + nhãn
 function range(kieu: Kieu, anchor: string, tu?: string, den?: string) {
+  if (kieu === "ngay") {
+    const from = anchor;
+    const to = addDays(anchor, 1);
+    return { from, to, prev: addDays(anchor, -1), next: addDays(anchor, 1), label: dmy(anchor) };
+  }
   if (kieu === "tuan") {
     const from = addDays(anchor, -((new Date(`${anchor}T00:00:00Z`).getUTCDay() + 6) % 7));
     const to = addDays(from, 7);

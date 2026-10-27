@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Ban, CalendarRange, Crosshair, Plus, Trash2 } from "lucide-react";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
@@ -20,6 +21,7 @@ type Perm = {
 export default async function PermissionsPage({ searchParams }: { searchParams: Promise<{ hieu_luc?: string; ktv?: string }> }) {
   const { hieu_luc, ktv } = await searchParams;
   const profile = await getProfile();
+  if (!isStaff(profile.role)) redirect("/");
   const staff = isStaff(profile.role);
   const supabase = await createClient();
   const now = new Date().toISOString();

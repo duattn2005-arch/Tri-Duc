@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { BarChart3, Eye, MapPin, Pencil, Phone, Trash2, UserCheck, UserPlus } from "lucide-react";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
@@ -26,6 +27,7 @@ type Row = Profile & { open: number; doneMonth: number; scansMonth: number; onSi
 export default async function TechniciansPage({ searchParams }: { searchParams: Promise<{ vai_tro?: string; q?: string }> }) {
   const { vai_tro, q } = await searchParams;
   const profile = await getProfile();
+  if (!isStaff(profile.role)) redirect("/");
   const staff = isStaff(profile.role);
   const admin = profile.role === "admin";
   const supabase = await createClient();
