@@ -183,7 +183,7 @@ export function PerfCard({ perf }: { perf: DashData["perf"] }) {
               <span className="min-w-[36px] text-right"><Delta v={s.delta} goodUp={goodUp} /></span>
             </li>
           ))}
-          <li className="text-xs text-subtle text-right">So với {monthLabel(addMonth(perf.month, -1)).toLowerCase()}</li>
+          {rows.some(([, , s]) => s.delta != null) && <li className="text-xs text-subtle text-right">So với {monthLabel(addMonth(perf.month, -1)).toLowerCase()}</li>}
         </ul>
       </div>
       <div className="h-[120px] mt-3 -mx-1 flex-1 min-h-[110px]">

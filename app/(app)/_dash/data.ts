@@ -35,6 +35,9 @@ const openAt = (t: RawTicket, at: number) =>
   t.status !== "cancelled" && ms(t.created_at) < at && !(t.completed_at && ms(t.completed_at) < at) && !(t.status === "done" && !t.completed_at);
 const overdueAt = (t: RawTicket, at: number) => openAt(t, at) && !!t.scheduled_end && ms(t.scheduled_end) < at;
 
+// Tháng trước = 0 thì chênh lệch trùng chính con số -> không hiện
+const diff = (n: number, prev: number) => (prev ? n - prev : null);
+
 export const timeAgo = (v: string, now: number) => {
   const m = Math.max(0, Math.round((now - ms(v)) / 6e4));
   if (m < 1) return "Vừa xong";
@@ -121,8 +124,8 @@ export function buildDashboard(
     },
     perf: {
       month, maxMonth: curMonth, rate: cur.done + cur.active ? Math.round((cur.done / (cur.done + cur.active)) * 100) : 0,
-      done: { n: cur.done, delta: cur.done - prev.done }, overdue: { n: cur.overdue, delta: cur.overdue - prev.overdue },
-      active: { n: cur.active, delta: cur.active - prev.active }, series,
+      done: { n: cur.done, delta: diff(cur.done, prev.done) }, overdue: { n: cur.overdue, delta: diff(cur.overdue, prev.overdue) },
+      active: { n: cur.active, delta: diff(cur.active, prev.active) }, series,
     },
     queue,
     schedule: { day, today: day === today, items },
