@@ -1,0 +1,66 @@
+// Cấu hình mô phỏng từng dòng máy. Thêm máy mới: thêm 1 mục vào `deviceModels`.
+// Toạ độ "view" tính trong mặt trong máy (viewBox 300×120).
+
+export type Pt = { x: number; y: number };
+export type ChemLayout = {
+  sample: Pt & { r: number; tubes: number };   // đĩa mẫu (ống nghiệm)
+  reaction: Pt & { r: number; cuvettes: number }; // đĩa phản ứng (cuvette)
+  reagent: Pt & { r: number; bottles: number };  // đĩa hóa chất (làm lạnh)
+  sampleArm: Pt & { len: number; at: number; to: number };  // trục kim mẫu: góc ở ống mẫu -> góc ở cuvette
+  reagentArm: Pt & { len: number; at: number; to: number }; // trục kim hóa chất
+  mixerArm: Pt & { len: number; at: number; to: number };   // trục que khuấy: góc nghỉ -> góc trên cuvette khuấy
+  mixer: Pt; photometer: Pt; wash: Pt;          // các trạm trên đĩa phản ứng
+};
+
+export type DeviceModel = {
+  id: string;
+  name: string;
+  match: RegExp;          // khớp tên/model thiết bị trong database
+  cycleMs: number;        // 1 chu trình = 1 xét nghiệm (6 s ≈ 600 test/giờ)
+  throughput: number;
+  incubation: string;
+  tests: { name: string; color: string }[]; // màu dung dịch sau phản ứng
+  view: ChemLayout;
+};
+
+export const deviceModels: DeviceModel[] = [
+  {
+    id: "cs-680",
+    name: "DIRUI CS-680",
+    match: /cs[\s-]?680/i,
+    cycleMs: 6000,
+    throughput: 600,
+    incubation: "37,0°C",
+    tests: [
+      { name: "Glucose", color: "#f472b6" },
+      { name: "ALT", color: "#a78bfa" },
+      { name: "AST", color: "#c084fc" },
+      { name: "Ure", color: "#fb923c" },
+      { name: "Creatinin", color: "#f59e0b" },
+      { name: "Cholesterol", color: "#ec4899" },
+    ],
+    view: {
+      sample: { x: 52, y: 62, r: 38, tubes: 12 },
+      reaction: { x: 150, y: 62, r: 27, cuvettes: 24 },
+      reagent: { x: 246, y: 62, r: 38, bottles: 10 },
+      sampleArm: { x: 108, y: 22, len: 32, at: 145, to: 55 },
+      reagentArm: { x: 196, y: 18, len: 37, at: 47, to: 128 },
+      mixerArm: { x: 196, y: 112, len: 51, at: 0, to: 206.6 },
+      mixer: { x: 150, y: 89 }, photometer: { x: 123, y: 62 }, wash: { x: 177, y: 62 },
+    },
+  },
+];
+
+export const findModel = (...texts: (string | null | undefined)[]) => deviceModels.find((m) => texts.some((t) => t && m.match.test(t)));
+
+export type DeviceStatus = "running" | "idle" | "maintenance" | "error" | "off";
+export const deviceStatusLabel: Record<DeviceStatus, string> = {
+  running: "Đang phân tích", idle: "Đang chờ", maintenance: "Đang bảo trì", error: "Cần kiểm tra", off: "Đã tắt",
+};
+
+// Trạng thái máy suy ra từ phiếu đang mở của thiết bị: đang sửa = bảo trì; có phiếu báo lỗi chưa xử lý = cần kiểm tra
+export function statusFromTickets(open: { status: string }[]): DeviceStatus {
+  if (open.some((t) => t.status === "in_progress")) return "maintenance";
+  if (open.some((t) => t.status === "new" || t.status === "assigned" || t.status === "waiting_parts")) return "error";
+  return "running";
+}
