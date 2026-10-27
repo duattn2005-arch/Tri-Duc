@@ -136,7 +136,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
             header: "Thiết bị", cell: (d) => (
               <div className="flex items-start gap-2.5">
                 {staff && <input type="checkbox" name="ids" value={d.id} form="print-form" className="hidden lg:block mt-1 accent-primary w-4 h-4" aria-label={`Chọn in tem ${d.code}`} />}
-                <div className="min-w-0"><span className="font-mono text-[13px] text-primary wrap-anywhere">{d.code}</span><p className="font-semibold wrap-break-word">{d.name}</p></div>
+                <Link href={`/thiet-bi/${d.id}`} className="min-w-0 hover:text-primary"><span className="font-mono text-[13px] text-primary wrap-anywhere">{d.code}</span><p className="font-semibold wrap-break-word">{d.name}</p></Link>
               </div>
             ),
           },

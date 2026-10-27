@@ -8,7 +8,9 @@ import { MoreMenu } from "@/components/MoreMenu";
 import { StaggerItem, StaggerList } from "@/components/Motion";
 import { PriorityBadge, StatusBadge, UserAvatar } from "@/components/ui";
 import type { DashData, TechState } from "./data";
-import { HeroArt, PerfCard, Topbar, TrendCard } from "./Client";
+import { PerfCard, Topbar, TrendCard } from "./Client";
+import { DeviceAnimation } from "@/components/device-anim/DeviceAnimation";
+import { deviceModels, type DeviceStatus } from "@/components/device-anim/models";
 
 const stateStyle: Record<TechState, [string, string]> = {
   working: ["Đang làm việc", "bg-emerald-50 text-emerald-700 border-emerald-200"],
@@ -24,7 +26,7 @@ const SeeAll = ({ href }: { href: string }) => (
 const addDay = (d: string, k: number) => new Date(Date.parse(`${d}T00:00:00Z`) + k * 864e5).toISOString().slice(0, 10);
 const dmy = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
-export function DashboardView({ data, name, avatar, unit, unread, staff }: { data: DashData; name: string; avatar?: string | null; unit: string; unread: number; staff: boolean }) {
+export function DashboardView({ data, name, avatar, unit, unread, staff, machine = "running" }: { data: DashData; name: string; avatar?: string | null; unit: string; unread: number; staff: boolean; machine?: DeviceStatus }) {
   const { hero, queue, schedule, techs } = data;
   const metrics: [string, number, string, LucideIcon, string, string][] = [
     ["Phiếu đang mở", hero.open, `${hero.inProgress} đang sửa`, ClipboardList, "text-primary border-primary/40", "/phieu?trang_thai=mo"],
@@ -40,20 +42,20 @@ export function DashboardView({ data, name, avatar, unit, unread, staff }: { dat
       <StaggerList as="div" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 [&>*]:min-w-0">
         {/* Hero */}
         <StaggerItem as="div" className="md:col-span-2 lg:col-span-8">
-          <section className="card hero-soft relative overflow-hidden p-4 lg:p-6 h-full grid lg:grid-cols-[1fr_minmax(0,42%)] gap-2 lg:gap-4">
-            <HeroArt className="h-40 sm:h-48 lg:h-auto lg:absolute lg:right-4 lg:top-16 lg:bottom-4 lg:w-[42%] order-first lg:order-none" />
+          <section className="card hero-soft relative overflow-hidden p-4 lg:p-6 h-full lg:min-h-[360px] grid lg:grid-cols-[1fr_minmax(0,46%)] gap-2 lg:gap-4">
+            <div className="order-first lg:order-none lg:absolute lg:right-2 lg:top-12 lg:bottom-1 lg:w-[47%] flex items-center"><DeviceAnimation modelId={deviceModels[0].id} status={machine} /></div>
             <div className="relative min-w-0 lg:col-start-1">
               <p className="text-[11px] lg:text-xs font-semibold tracking-[0.3em] text-primary uppercase">Triduc Medical Equipment</p>
-              <h2 className="text-[26px] lg:text-[36px] font-bold tracking-tight leading-tight mt-2">Hoạt động kỹ thuật</h2>
+              <h2 className="text-[26px] lg:text-[30px] 2xl:text-[36px] font-bold tracking-tight leading-tight mt-2">Hoạt động kỹ thuật</h2>
               <p className="text-[15px] text-muted mt-2 max-w-md">Theo dõi, xử lý và đảm bảo thiết bị y tế luôn sẵn sàng phục vụ người bệnh.</p>
               <div className="grid grid-cols-3 mt-5 lg:mt-7 divide-x divide-line">
                 {metrics.map(([label, n, hint, I, tone, href]) => (
                   <Link key={label} href={href} className="px-2 first:pl-0 lg:px-4 lg:first:pl-0 group min-w-0">
                     <div className="flex flex-col lg:flex-row lg:items-center gap-2">
-                      <span className={`w-10 h-10 lg:w-11 lg:h-11 rounded-full border-2 bg-surface/70 flex items-center justify-center shrink-0 ${tone}`}><I className="w-5 h-5" /></span>
-                      <span className={`text-[28px] lg:text-[34px] font-bold leading-none tabular-nums ${label === "Quá hạn" && n ? "text-danger" : ""}`}><CountUp value={n} /></span>
+                      <span className={`w-10 h-10 2xl:w-11 2xl:h-11 rounded-full border-2 bg-surface/70 flex items-center justify-center shrink-0 ${tone}`}><I className="w-5 h-5" /></span>
+                      <span className={`text-[28px] 2xl:text-[34px] font-bold leading-none tabular-nums ${label === "Quá hạn" && n ? "text-danger" : ""}`}><CountUp value={n} /></span>
                     </div>
-                    <p className="text-[13px] lg:text-[15px] font-semibold mt-2 group-hover:text-primary leading-snug">{label}</p>
+                    <p className="text-[13px] 2xl:text-[15px] font-semibold mt-2 group-hover:text-primary leading-snug">{label}</p>
                     <p className="text-xs text-muted leading-snug">{hint}</p>
                   </Link>
                 ))}

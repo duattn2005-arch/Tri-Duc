@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
-import { ArrowDown, ArrowUp, Bell, Building2, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Cpu, Moon, Search, Sun, Sunset, UserRound, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Moon, Search, Sun, Sunset } from "lucide-react";
 import { CountUp } from "@/components/CountUp";
 import { UserAvatar } from "@/components/ui";
 import { addMonth, type DashData, type Stat } from "./data";
@@ -53,49 +53,6 @@ export function Topbar({ name, avatar, unit, unread }: { name: string; avatar?: 
         </button>
       </div>
     </header>
-  );
-}
-
-// Hình minh họa: chữ thập y tế phát sáng giữa các vòng đồng tâm, nhãn nổi trôi nhẹ, chấm sáng chạy theo quỹ đạo
-// 4 nhãn đối xứng 2 bên (trái/phải cùng hàng), trôi nhẹ cùng nhịp
-const labels = [
-  { text: "Thiết bị", icon: Cpu, cls: "left-0 top-[16%]", d: 0 },
-  { text: "Kỹ thuật viên", icon: Wrench, cls: "right-0 top-[16%]", d: 0 },
-  { text: "Bệnh viện", icon: Building2, cls: "left-0 bottom-[16%]", d: 2 },
-  { text: "Người bệnh", icon: UserRound, cls: "right-0 bottom-[16%]", d: 2 },
-];
-export function HeroArt({ className = "" }: { className?: string }) {
-  const still = useReducedMotion();
-  const orbit = (r: number, dur: number, from: number) => (
-    <g transform={`rotate(${from} 200 130)`}>
-      <circle cx={200 + r} cy={130} r={4} fill="#22b3c0" filter="url(#dot-glow)">
-        {!still && <animateTransform attributeName="transform" type="rotate" from="0 200 130" to="360 200 130" dur={`${dur}s`} repeatCount="indefinite" />}
-      </circle>
-    </g>
-  );
-  return (
-    <div className={`relative ${className}`} aria-hidden>
-      <svg viewBox="0 0 400 260" className="w-full h-full">
-        <defs>
-          <radialGradient id="core" cx="50%" cy="45%" r="60%"><stop offset="0%" stopColor="#ffffff" /><stop offset="55%" stopColor="#c8f3f7" /><stop offset="100%" stopColor="#7fdbe4" stopOpacity="0" /></radialGradient>
-          <linearGradient id="cross" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#5fe0ea" /><stop offset="100%" stopColor="#0e9aa7" /></linearGradient>
-          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8" /></filter>
-          <filter id="dot-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="1.5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
-        </defs>
-        {[96, 68].map((r, i) => <circle key={r} cx="200" cy="130" r={r} fill="none" stroke="#0e7c86" strokeOpacity={0.12 + i * 0.06} />)}
-        <motion.circle cx="200" cy="130" r="48" fill="url(#core)" animate={still ? undefined : { r: [46, 52, 46], opacity: [0.85, 1, 0.85] }} transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }} />
-        <g filter="url(#glow)" opacity="0.7"><path d="M188 104h24v14h14v24h-14v14h-24v-14h-14v-24h14z" fill="#38c9d5" /></g>
-        <path d="M190 106a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v14h14a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-14v14a4 4 0 0 1-4 4h-12a4 4 0 0 1-4-4v-14h-14a4 4 0 0 1-4-4v-12a4 4 0 0 1 4-4h14z" fill="url(#cross)" />
-        <path d="M194 108h12v16h16v12" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" />
-        {orbit(96, 20, 0)}{orbit(68, 14, 180)}
-      </svg>
-      {labels.map(({ text, icon: I, cls, d }) => (
-        <motion.span key={text} className={`absolute ${cls} inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface/90 border border-line shadow-[0_4px_14px_-6px_rgba(15,60,70,0.25)] text-xs font-medium text-fg whitespace-nowrap`}
-          animate={still ? undefined : { y: [0, -4, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: d }}>
-          <I className="w-3.5 h-3.5 text-primary" />{text}
-        </motion.span>
-      ))}
-    </div>
   );
 }
 
