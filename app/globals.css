@@ -11,7 +11,7 @@
   --c-primary-line: #98f0fb;
   --c-danger: #e53935;
   --c-danger-soft: #fdecea;
-  --c-bg: #f6f8fa;
+  --c-bg: #f3f7f9;
   --c-surface: #ffffff;
   --c-soft: #f1f5f9;
   --c-line: #e2e8f0;
@@ -21,18 +21,14 @@
   --c-subtle: #5f6f84; /* ≥4.5:1 trên nền ngà/teal nhạt (WCAG AA) */
   --c-brand: #283891;
   /* Nền app: mesh gradient + khối tròn mờ, thẻ kính */
-  --bg-mesh:
-    radial-gradient(at 0% 0%, #fdfbf5 0, transparent 55%),
-    radial-gradient(at 100% 0%, #e3f6f5 0, transparent 50%),
-    radial-gradient(at 100% 100%, #e3eefc 0, transparent 55%),
-    radial-gradient(at 0% 100%, #eaf7f4 0, transparent 50%),
-    #f6f9f9;
-  --blob-1: rgba(14, 124, 134, 0.22);
-  --blob-2: rgba(59, 130, 246, 0.18);
-  --blob-3: rgba(250, 236, 200, 0.5);
-  --glass: rgba(255, 255, 255, 0.85);
-  --glass-line: rgba(15, 23, 42, 0.08);
-  --glass-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -12px rgba(15, 60, 70, 0.18);
+  /* Nền xám xanh nhạt phẳng, thẻ trắng bóng rất mềm */
+  --bg-mesh: #f3f7f9;
+  --blob-1: transparent;
+  --blob-2: transparent;
+  --blob-3: transparent;
+  --glass: #ffffff;
+  --glass-line: rgba(15, 23, 42, 0.06);
+  --glass-shadow: 0 1px 2px rgba(16, 24, 40, 0.03), 0 6px 20px -8px rgba(15, 60, 70, 0.08);
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -180,15 +176,15 @@ body {
 
 @layer components {
   .card {
-    @apply rounded-xl border;
+    @apply rounded-[20px] border;
     background-color: var(--glass); border-color: var(--glass-line); box-shadow: var(--glass-shadow);
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   }
   /* Thẻ/menu nổi dạng kính (sheet, menu ⋯, thanh điều hướng) */
   .glass { background-color: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); }
-  /* Dải nổi bật teal cho trang Tổng quan: chữ trắng (tương phản ≥4.5:1 trên #0E7C86) */
-  .hero-teal { @apply relative overflow-hidden rounded-xl text-white p-4 sm:p-5 bg-[linear-gradient(135deg,#0b6f78_0%,#0e7c86_45%,#1d6fa5_100%)] shadow-[0_12px_32px_-14px_rgba(14,124,134,0.7)]; }
-  .hero-teal .text-muted, .hero-teal .text-subtle { color: rgba(255, 255, 255, 0.85); }
+  /* Thẻ hero nền teal rất nhạt (Tổng quan) */
+  .hero-soft { background: linear-gradient(135deg, #f2fbfc 0%, #e4f5f7 55%, #d6eef2 100%); }
+  [data-theme="dark"] .hero-soft { background: linear-gradient(135deg, #10242b 0%, #0f2a30 55%, #0d2530 100%); }
   /* Thẻ bấm được: nổi khi rê chuột, lún khi nhấn */
   .card-hover { @apply transition duration-200 hover:shadow-[0_8px_24px_-10px_rgba(14,124,134,0.35)] hover:border-primary-line active:scale-[0.985]; }
   .btn-primary { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-4 py-2 bg-primary hover:bg-primary-strong text-white rounded-xl text-sm font-semibold shadow-[0_4px_14px_-6px_rgba(14,124,134,0.6)] transition duration-150 active:scale-[0.96] disabled:opacity-50 disabled:active:scale-100; }
@@ -207,3 +203,6 @@ body {
 /* Vùng cuộn ngang không hiện thanh cuộn (vẫn vuốt được) */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Icon lucide nét mảnh toàn app */
+.lucide { stroke-width: 1.75; }

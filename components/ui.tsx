@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Inbox } from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowDown, ChevronRight, Inbox, Minus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { CountUp } from "./CountUp";
 import { MoreMenu } from "./MoreMenu";
@@ -11,30 +11,12 @@ export const Pill = ({ className, children }: { className: string; children: Rea
   <span className={`inline-flex items-center gap-1 whitespace-nowrap min-h-6 px-2 py-0.5 rounded-full border text-xs leading-tight font-semibold before:w-1.5 before:h-1.5 before:rounded-full before:bg-current before:opacity-80 ${className}`}>{children}</span>
 );
 export const StatusBadge = ({ s }: { s: TicketStatus }) => <Pill className={statusStyle[s]}>{statusLabel[s]}</Pill>;
-export const PriorityBadge = ({ p }: { p: Priority }) => <Pill className={priorityStyle[p]}>{priorityLabel[p]}</Pill>;
-
-const tones = {
-  teal: "bg-primary-soft text-primary", amber: "bg-amber-50 text-amber-700", red: "bg-danger-soft text-danger",
-  emerald: "bg-emerald-50 text-emerald-700", sky: "bg-sky-50 text-sky-700",
+// Mức độ: pill có icon thay cho chấm (Khẩn cấp/Cao/Bình thường/Thấp)
+const priorityIcon = { urgent: AlertCircle, high: AlertTriangle, normal: Minus, low: ArrowDown };
+export const PriorityBadge = ({ p }: { p: Priority }) => {
+  const Icon = priorityIcon[p];
+  return <span className={`inline-flex items-center gap-1 whitespace-nowrap min-h-6 px-2 py-0.5 rounded-full border text-xs leading-tight font-semibold ${priorityStyle[p]}`}><Icon className="w-3.5 h-3.5" />{priorityLabel[p]}</span>;
 };
-
-// Ô KPI: bấm vào mở danh sách đã lọc tương ứng
-export function Kpi({ label, value, hint, icon: Icon, tone = "teal", href }: { label: string; value: React.ReactNode; hint?: React.ReactNode; icon: LucideIcon; tone?: keyof typeof tones; href?: string }) {
-  const body = (
-    <>
-      <div className="flex items-center justify-between gap-2">
-        <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${tones[tone]}`}><Icon className="w-4 h-4" /></span>
-        {href && <ChevronRight className="w-4 h-4 text-subtle" />}
-      </div>
-      <p className={`text-[28px] font-bold mt-2 leading-none tabular-nums ${tone === "red" && value ? "text-danger" : ""}`}>{typeof value === "number" ? <CountUp value={value} /> : value}</p>
-      <p className="text-[13px] font-medium text-fg mt-1.5 leading-tight">{label}</p>
-      {hint && <p className="text-xs text-muted mt-0.5">{hint}</p>}
-    </>
-  );
-  return href
-    ? <Link href={href} className="card card-hover p-3 block">{body}</Link>
-    : <div className="card p-3">{body}</div>;
-}
 
 export const Empty = ({ children = "Chưa có dữ liệu" }: { children?: React.ReactNode }) => (
   <div className="card p-10 text-center text-sm text-muted">
@@ -58,16 +40,16 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
     <>
       <div className="hidden lg:block card overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-soft border-b border-line">
+          <thead className="bg-soft/70">
             <tr>
               {columns.map((c) => (
-                <th key={c.header} className={`px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted ${c.className ?? ""}`}>{c.header}</th>
+                <th key={c.header} className={`px-4 py-3 text-left text-[13px] font-medium text-muted ${c.className ?? ""}`}>{c.header}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((r) => (
-              <tr key={r.id} className="hover:bg-primary-soft/50 transition-colors align-top">
+              <tr key={r.id} className="hover:bg-soft/70 transition-colors align-top">
                 {columns.map((c, i) => (
                   <td key={c.header} className={`px-4 py-3 ${c.mobile === "badge" ? "md:whitespace-nowrap" : ""} ${c.className ?? ""}`}>
                     {i === 0 && href ? <Link href={href(r)} className="hover:text-primary">{c.cell(r)}</Link>

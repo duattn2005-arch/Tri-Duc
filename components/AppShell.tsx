@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { navItems, bottomNav, secondaryNav } from "@/config/nav";
 import { brand } from "@/config/brand";
@@ -39,6 +39,13 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
   const path = usePathname();
   const [menu, setMenu] = useState(false);
 
+  // Nút avatar trên header trang (Tổng quan, máy tính) mở cùng menu tài khoản
+  useEffect(() => {
+    const open = () => setMenu(true);
+    window.addEventListener("open-account-menu", open);
+    return () => window.removeEventListener("open-account-menu", open);
+  }, []);
+
   return (
     <div className="min-h-dvh md:flex">
       {/* Rail (tablet) / sidebar (máy tính) */}
@@ -57,7 +64,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
                 title={label}
                 className={`relative flex flex-col lg:flex-row items-center gap-1 lg:gap-3 px-1 lg:px-3 py-2 lg:py-2.5 rounded-xl text-xs lg:text-sm font-medium transition active:scale-95 ${on ? "text-primary-strong font-semibold" : "text-muted hover:bg-soft hover:text-fg"}`}
               >
-                {on && <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-primary-soft" />}
+                {on && <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-primary-soft border border-primary-line/70" />}
                 <Icon className={`relative w-5 h-5 ${on ? "text-primary" : ""}`} />
                 <span className="relative lg:hidden text-center leading-tight">{short}</span>
                 <span className="relative hidden lg:inline">{label}</span>
