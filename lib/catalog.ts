@@ -60,3 +60,26 @@ export function catalogFor(d: { catalog_id?: string | null; name?: string | null
   const text = norm(`${d.name ?? ""} ${d.model ?? ""}`);
   return text ? byCodeLength.find((c) => text.includes(norm(c.code))) : undefined;
 }
+
+// Máy chưa gán dòng: đoán loại theo tên ("Máy xét nghiệm sinh hóa"...) để vẫn có ảnh thật đại diện + mẫu bảo dưỡng
+const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").toLowerCase();
+const keywords: [RegExp, Category][] = [
+  [/sinh hoa|biochem/, "sinh-hoa"], [/huyet hoc|cong thuc mau|hematolog/, "huyet-hoc"], [/nuoc tieu|urin/, "nuoc-tieu"],
+  [/dien giai|electrolyte|ise/, "dien-giai"], [/hba1c/, "hba1c"], [/mien dich|immuno/, "mien-dich"], [/dong mau|coagul/, "dong-mau"],
+];
+const representative: Record<Category, string> = {
+  "sinh-hoa": "cs-680", "huyet-hoc": "bf-6900", "nuoc-tieu": "h-800", "dien-giai": "ac9803", hba1c: "quo-test", "mien-dich": "istar-500", "dong-mau": "ocg-102",
+};
+type D = Parameters<typeof catalogFor>[0];
+export function categoryFor(d: D): Category | null {
+  const c = catalogFor(d);
+  if (c) return c.category;
+  const text = plain(`${d.name ?? ""} ${d.model ?? ""}`);
+  return keywords.find(([re]) => re.test(text))?.[1] ?? null;
+}
+export function imageFor(d: D): string | null {
+  const c = catalogFor(d);
+  if (c) return catalogImage(c.id);
+  const cat = categoryFor(d);
+  return cat ? catalogImage(representative[cat]) : null;
+}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Building2, Check, Cpu } from "lucide-react";
 import { categories, type Category } from "@/lib/catalog";
-import { fillTemplate } from "./PlanTemplate";
+import { fillTemplate } from "./fillTemplate";
 
 export type PickDevice = { id: string; code: string; name: string; customer_id: string | null; img: string | null; cat: Category | null };
 

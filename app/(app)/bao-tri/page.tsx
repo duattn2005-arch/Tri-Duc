@@ -9,9 +9,8 @@ import { dayKey, fmtDate } from "@/lib/format";
 import { getOptions, type Options } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
 import type { TicketStatus } from "@/lib/types";
-import { catalogFor, catalogImage } from "@/lib/catalog";
+import { categoryFor, imageFor } from "@/lib/catalog";
 import { deletePlan, savePlan, setPlanActive } from "./actions";
-import { PlanTemplate } from "./PlanTemplate";
 import { DevicePicker } from "./DevicePicker";
 
 type Plan = {
@@ -28,11 +27,10 @@ const daysUntil = (d: string, today: string) => Math.round((Date.parse(d) - Date
 function PlanFields({ o, p }: { o: Options; p?: Plan }) {
   return (
     <>
-      {!p && <PlanTemplate />}
       <Field label="Tên kế hoạch *"><input name="title" required defaultValue={p?.title} className="input" placeholder="VD: Bảo dưỡng máy thở khoa ICU" /></Field>
       <div className="grid sm:grid-cols-2 gap-3">
         <DevicePicker customers={o.customers} customerId={p?.customer_id} deviceId={p?.device_id ?? ""}
-          devices={o.devices.map((d) => { const c = catalogFor(d); return { id: d.id, code: d.code, name: d.name, customer_id: d.customer_id, img: c ? catalogImage(c.id) : null, cat: c?.category ?? null }; })} />
+          devices={o.devices.map((d) => ({ id: d.id, code: d.code, name: d.name, customer_id: d.customer_id, img: imageFor(d), cat: categoryFor(d) }))} />
         <Field label="Chu kỳ *">
           <select name="interval_months" defaultValue={p?.interval_months ?? 3} className="input">
             {intervals.map((m) => <option key={m} value={m}>{m} tháng/lần</option>)}
