@@ -32,7 +32,7 @@ export const deviceModels: DeviceModel[] = [
     name: "DIRUI CS-680",
     match: /cs[\s-]?680/i,
     image: "/devices/cs-680.png",
-    imgW: 246, imgH: 266,
+    imgW: 492, imgH: 532,
     glass: { x: 9.8, y: 0.4, w: 66.7, h: 9.2, tilt: 52, head: 0.2 },
     led: { x: 92, y: 33 },
     cycleMs: 6000,
