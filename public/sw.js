@@ -1,12 +1,12 @@
 // Service worker: có mạng thì luôn lấy trang mới; mất mạng thì trả bản đã lưu của trang (chỉ xem)
-const CACHE = "triduc-v4"; // tài nguyên tĩnh
+const CACHE = "triduc-v5"; // tài nguyên tĩnh
 const PAGES = "triduc-pages-v2"; // HTML các trang đã xem, dùng khi mất mạng
 const OFFLINE = "/offline.html";
 // Trang chính lưu sẵn (/dang-nhap để đăng nhập ngoại tuyến)
 const WARM = ["/", "/phieu", "/lich", "/thiet-bi", "/lich-su-quet", "/thong-bao", "/quet", "/dong-bo", "/dang-nhap"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/logo.png", "/icon-192.png"])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/logo.png", "/icon-192.png", "/icon-512.png"])));
   self.skipWaiting();
 });
 
@@ -67,6 +67,13 @@ self.addEventListener("fetch", (e) => {
         return (await c.match(key)) || (await c.match(url.pathname)) || (await caches.match(OFFLINE));
       }
     })());
+    return;
+  }
+  // Trang lưu từ bản cũ còn trỏ ảnh qua /_next/image: trả file gốc đã lưu sẵn (logo, biểu tượng)
+  if (url.pathname === "/_next/image") {
+    const src = url.searchParams.get("url") || "";
+    if (src.startsWith("/") && !src.startsWith("//"))
+      e.respondWith(caches.match(src).then((hit) => hit || fetch(req).catch(() => fetch(src))));
     return;
   }
   if (url.pathname.startsWith("/_next/static/") || /\.(png|svg|ico|woff2?)$/.test(url.pathname)) {
