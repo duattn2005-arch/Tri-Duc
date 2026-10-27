@@ -207,6 +207,3 @@ body {
 /* Icon lucide nét mảnh toàn app */
 .lucide { stroke-width: 1.75; }
 
-/* Đèn LED mô phỏng máy: chỉ đổi độ mờ, giữ cả khi bật "Giảm chuyển động" */
-@keyframes led-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-@keyframes led-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }

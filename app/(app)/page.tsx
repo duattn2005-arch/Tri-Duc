@@ -3,7 +3,6 @@ import { getProfile, isStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { buildDashboard, type RawLog, type RawTech, type RawTicket } from "./_dash/data";
 import { DashboardView } from "./_dash/View";
-import { statusFromTickets } from "@/components/device-anim/models";
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ thang?: string; ngay?: string }> }) {
   const sp = await searchParams;
@@ -21,14 +20,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", profile.id).is("read_at", null),
   ]);
 
-  // Máy mô phỏng trên Hero: thiết bị CS-680 trong database (nếu có), trạng thái theo phiếu đang mở của máy
-  const { data: dev } = await supabase.from("devices").select("id").or("name.ilike.%CS-680%,model.ilike.%CS-680%,name.ilike.%CS680%,model.ilike.%CS680%").limit(1).maybeSingle();
-  const { data: devOpen } = dev ? await supabase.from("tickets").select("status").eq("device_id", dev.id).not("status", "in", "(done,cancelled)") : { data: [] };
-  const machine = statusFromTickets(devOpen ?? []);
-
   const data = buildDashboard(
     { tickets: (t ?? []) as unknown as RawTicket[], logs: (l ?? []) as unknown as RawLog[], techs: p as RawTech[] | null },
     { month: sp.thang, day: sp.ngay },
   );
-  return <DashboardView data={data} name={profile.full_name ?? ""} avatar={profile.avatar_path} unit={brand.companyName} unread={count ?? 0} staff={staff} machine={machine} />;
+  return <DashboardView data={data} name={profile.full_name ?? ""} avatar={profile.avatar_path} unit={brand.companyName} unread={count ?? 0} staff={staff} />;
 }

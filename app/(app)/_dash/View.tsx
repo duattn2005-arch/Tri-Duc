@@ -9,8 +9,6 @@ import { StaggerItem, StaggerList } from "@/components/Motion";
 import { PriorityBadge, StatusBadge, UserAvatar } from "@/components/ui";
 import type { DashData, TechState } from "./data";
 import { PerfCard, Topbar, TrendCard } from "./Client";
-import { DeviceAnimation } from "@/components/device-anim/DeviceAnimation";
-import { deviceModels, type DeviceStatus } from "@/components/device-anim/models";
 
 const stateStyle: Record<TechState, [string, string]> = {
   working: ["Đang làm việc", "bg-emerald-50 text-emerald-700 border-emerald-200"],
@@ -26,7 +24,7 @@ const SeeAll = ({ href }: { href: string }) => (
 const addDay = (d: string, k: number) => new Date(Date.parse(`${d}T00:00:00Z`) + k * 864e5).toISOString().slice(0, 10);
 const dmy = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
-export function DashboardView({ data, name, avatar, unit, unread, staff, machine = "running" }: { data: DashData; name: string; avatar?: string | null; unit: string; unread: number; staff: boolean; machine?: DeviceStatus }) {
+export function DashboardView({ data, name, avatar, unit, unread, staff }: { data: DashData; name: string; avatar?: string | null; unit: string; unread: number; staff: boolean }) {
   const { hero, queue, schedule, techs } = data;
   const metrics: [string, number, string, LucideIcon, string, string][] = [
     ["Phiếu đang mở", hero.open, `${hero.inProgress} đang sửa`, ClipboardList, "text-primary border-primary/40", "/phieu?trang_thai=mo"],
@@ -42,9 +40,8 @@ export function DashboardView({ data, name, avatar, unit, unread, staff, machine
       <StaggerList as="div" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 [&>*]:min-w-0">
         {/* Hero */}
         <StaggerItem as="div" className="md:col-span-2 lg:col-span-8">
-          <section className="card hero-soft relative overflow-hidden p-4 lg:p-6 h-full lg:min-h-[360px] grid lg:grid-cols-[1fr_minmax(0,46%)] gap-2 lg:gap-4">
-            <div className="order-first lg:order-none lg:absolute lg:right-2 lg:top-14 lg:bottom-2 lg:w-[48%] flex items-center justify-center"><DeviceAnimation modelId={deviceModels[0].id} status={machine} crop={0.58} className="max-w-[340px] lg:max-w-none lg:w-auto lg:h-full mx-auto" /></div>
-            <div className="relative min-w-0 lg:col-start-1">
+          <section className="card hero-soft relative overflow-hidden p-4 lg:p-6 h-full">
+            <div className="relative min-w-0">
               <p className="text-[11px] lg:text-xs font-semibold tracking-[0.3em] text-primary uppercase">Triduc Medical Equipment</p>
               <h2 className="text-[26px] lg:text-[30px] 2xl:text-[36px] font-bold tracking-tight leading-tight mt-2">Hoạt động kỹ thuật</h2>
               <p className="text-[15px] text-muted mt-2 max-w-md">Theo dõi, xử lý và đảm bảo thiết bị y tế luôn sẵn sàng phục vụ người bệnh.</p>
