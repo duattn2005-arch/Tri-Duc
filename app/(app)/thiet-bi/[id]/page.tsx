@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Building2, CalendarClock, Cpu, MapPin } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { PriorityBadge, StatusBadge } from "@/components/ui";
+import { DeviceImage, PriorityBadge, StatusBadge } from "@/components/ui";
+import { catalogFor, categories } from "@/lib/catalog";
 import { getProfile } from "@/lib/auth";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -15,12 +16,13 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
   await getProfile();
   const supabase = await createClient();
   const [{ data: d }, { data: t }, { data: plans }] = await Promise.all([
-    supabase.from("devices").select("id, code, name, model, serial, location, customers(name)").eq("id", id).maybeSingle(),
+    supabase.from("devices").select("id, code, name, model, serial, location, catalog_id, customers(name)").eq("id", id).maybeSingle(),
     supabase.from("tickets").select("id, code, title, status, priority, created_at, completed_at").eq("device_id", id).order("created_at", { ascending: false }).limit(20),
     supabase.from("maintenance_plans").select("id, title, next_due, interval_months, active").eq("device_id", id).order("next_due"),
   ]);
   if (!d) notFound();
-  const device = d as unknown as { id: string; code: string; name: string; model: string | null; serial: string | null; location: string | null; customers: { name: string } | null };
+  const device = d as unknown as { id: string; code: string; name: string; model: string | null; serial: string | null; location: string | null; catalog_id: string | null; customers: { name: string } | null };
+  const kind = catalogFor(device);
   const tickets = (t ?? []) as T[];
   const open = tickets.filter((x) => x.status !== "done" && x.status !== "cancelled");
 
@@ -30,13 +32,19 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
       <PageHeader title={device.name} subtitle={`${device.code}${device.model ? ` · ${device.model}` : ""}`} />
       <div className="grid gap-4 lg:grid-cols-12">
         <section className="card p-4 lg:p-5 lg:col-span-12">
+          <div className="flex flex-col sm:flex-row gap-4">
+          <DeviceImage d={device} size={160} className="mx-auto sm:mx-0" />
+          <div className="min-w-0 flex-1">
           <h2 className="text-[17px] font-semibold mb-3">Thông tin thiết bị</h2>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-muted flex items-center gap-1.5"><Cpu className="w-4 h-4" />Model</dt><dd>{device.model ?? "—"}{device.serial && <span className="font-mono text-subtle"> · {device.serial}</span>}</dd>
             <dt className="text-muted flex items-center gap-1.5"><Building2 className="w-4 h-4" />Bệnh viện</dt><dd>{device.customers?.name ?? "—"}</dd>
             <dt className="text-muted flex items-center gap-1.5"><MapPin className="w-4 h-4" />Vị trí</dt><dd>{device.location ?? "—"}</dd>
+            {kind && <><dt className="text-muted">Dòng máy</dt><dd>{kind.name} · {categories[kind.category].label}</dd></>}
             <dt className="text-muted">Phiếu đang mở</dt><dd className="font-semibold">{open.length}</dd>
           </dl>
+          </div>
+          </div>
           {(plans ?? []).length > 0 && (
             <div className="mt-4">
               <h3 className="text-sm font-semibold mb-1.5 flex items-center gap-1.5"><CalendarClock className="w-4 h-4 text-primary" />Bảo trì định kỳ</h3>

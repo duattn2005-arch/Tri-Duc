@@ -77,7 +77,7 @@ self.addEventListener("fetch", (e) => {
       e.respondWith(caches.match(src).then((hit) => hit || fetch(req).catch(() => fetch(src))));
     return;
   }
-  if (url.pathname.startsWith("/_next/static/") || /\.(png|svg|ico|woff2?)$/.test(url.pathname)) {
+  if (url.pathname.startsWith("/_next/static/") || /\.(png|webp|svg|ico|woff2?)$/.test(url.pathname)) {
     e.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         const copy = res.clone();

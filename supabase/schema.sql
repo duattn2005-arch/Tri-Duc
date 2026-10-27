@@ -670,3 +670,6 @@ begin
   return n;
 end $$;
 grant execute on function generate_maintenance_tickets to authenticated;
+
+-- Dòng máy theo danh mục lib/catalog.ts (ảnh + mẫu bảo dưỡng); để trống thì app đoán theo mã máy trong tên/model
+alter table devices add column if not exists catalog_id text;

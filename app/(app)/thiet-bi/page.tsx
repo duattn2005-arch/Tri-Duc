@@ -5,7 +5,8 @@ import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { QrImage } from "@/components/QrImage";
-import { DataTable } from "@/components/ui";
+import { DataTable, DeviceImage } from "@/components/ui";
+import { catalog, catalogFor, categories, type Category } from "@/lib/catalog";
 import { getProfile, isStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Customer, Device } from "@/lib/types";
@@ -16,6 +17,14 @@ function DeviceFields({ d, customers }: { d?: Device; customers: { id: string; n
     <div className="grid sm:grid-cols-2 gap-3">
       <Field label="Mã thiết bị *"><input name="code" required defaultValue={d?.code} className="input font-mono" placeholder="VD: TB-0007" /></Field>
       <Field label="Tên thiết bị *"><input name="name" required defaultValue={d?.name} className="input" /></Field>
+      <Field label="Dòng máy (ảnh + mẫu bảo dưỡng)">
+        <select name="catalog_id" defaultValue={d?.catalog_id ?? catalogFor(d ?? {})?.id ?? ""} className="input">
+          <option value="">— Khác / không có trong danh mục —</option>
+          {(Object.keys(categories) as Category[]).map((k) => (
+            <optgroup key={k} label={categories[k].label}>{catalog.filter((c) => c.category === k).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
+          ))}
+        </select>
+      </Field>
       <Field label="Model"><input name="model" defaultValue={d?.model ?? ""} className="input" /></Field>
       <Field label="Số serial"><input name="serial" defaultValue={d?.serial ?? ""} className="input font-mono" /></Field>
       <Field label="Khách hàng">
@@ -134,7 +143,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
             header: "Thiết bị", cell: (d) => (
               <div className="flex items-start gap-2.5">
                 {staff && <input type="checkbox" name="ids" value={d.id} form="print-form" className="hidden lg:block mt-1 accent-primary w-4 h-4" aria-label={`Chọn in tem ${d.code}`} />}
-                <Link href={`/thiet-bi/${d.id}`} className="min-w-0 hover:text-primary"><span className="font-mono text-[13px] text-primary wrap-anywhere">{d.code}</span><p className="font-semibold wrap-break-word">{d.name}</p></Link>
+                <DeviceImage d={d} /><Link href={`/thiet-bi/${d.id}`} className="min-w-0 hover:text-primary"><span className="font-mono text-[13px] text-primary wrap-anywhere">{d.code}</span><p className="font-semibold wrap-break-word">{d.name}</p></Link>
               </div>
             ),
           },

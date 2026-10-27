@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { AlertCircle, AlertTriangle, ArrowDown, ChevronRight, Inbox, Minus } from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowDown, ChevronRight, Cpu, Inbox, Minus } from "lucide-react";
+import { catalogFor, catalogImage } from "@/lib/catalog";
 import type { LucideIcon } from "lucide-react";
 import { CountUp } from "./CountUp";
 import { MoreMenu } from "./MoreMenu";
@@ -27,6 +28,17 @@ export const UserAvatar = ({ name, path, size = 36, className = "bg-primary-soft
     {path && <img src={avatarUrl(path)!} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />}
   </span>
 );
+
+// Ảnh dòng máy (theo danh mục); không có thì hiện biểu tượng
+export const DeviceImage = ({ d, size = 44, className = "" }: { d: { catalog_id?: string | null; name?: string | null; model?: string | null }; size?: number; className?: string }) => {
+  const c = catalogFor(d);
+  return (
+    <span style={{ width: size, height: size }} className={`rounded-xl bg-white border border-line flex items-center justify-center shrink-0 overflow-hidden ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {c ? <img src={catalogImage(c.id)} alt={c.name} loading="lazy" className="w-full h-full object-contain p-1" /> : <Cpu className="w-1/2 h-1/2 text-subtle" />}
+    </span>
+  );
+};
 
 export const Empty = ({ children = "Chưa có dữ liệu" }: { children?: React.ReactNode }) => (
   <div className="card p-10 text-center text-sm text-muted">

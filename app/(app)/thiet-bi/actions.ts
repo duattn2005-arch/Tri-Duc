@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { must, run, str } from "@/lib/action";
+import { catalog } from "@/lib/catalog";
 
 const refresh = () => revalidatePath("/thiet-bi");
 
@@ -14,7 +15,9 @@ export async function saveDevice(id: string | null, fd: FormData) {
     const code = str(fd, "code");
     const name = str(fd, "name");
     if (!code || !name) throw new Error("Nhập mã và tên thiết bị");
-    const row = { code, name, model: str(fd, "model"), serial: str(fd, "serial"), customer_id: str(fd, "customer_id"), location: str(fd, "location") };
+    const catalog_id = str(fd, "catalog_id");
+    if (catalog_id && !catalog.some((c) => c.id === catalog_id)) throw new Error("Dòng máy không hợp lệ");
+    const row = { code, name, model: str(fd, "model"), serial: str(fd, "serial"), customer_id: str(fd, "customer_id"), location: str(fd, "location"), catalog_id };
     const supabase = await createClient();
     const res = id ? await supabase.from("devices").update(row).eq("id", id) : await supabase.from("devices").insert(row);
     if (res.error?.code === "23505") throw new Error("Mã thiết bị đã tồn tại");

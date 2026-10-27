@@ -5,7 +5,7 @@ export type ScanScope = "device" | "customer" | "ticket";
 
 export type Profile = { id: string; full_name: string; email: string | null; phone: string | null; role: Role; active: boolean; created_at: string; reset_requested_at: string | null; avatar_path?: string | null };
 export type Customer = { id: string; name: string; address: string | null; contact_name: string | null; phone: string | null; lat: number | null; lng: number | null; radius_m: number };
-export type Device = { id: string; code: string; name: string; model: string | null; serial: string | null; customer_id: string | null; location: string | null; qr_token: string; customers?: { name: string } | null };
+export type Device = { id: string; code: string; name: string; model: string | null; serial: string | null; customer_id: string | null; location: string | null; qr_token: string; catalog_id?: string | null; customers?: { name: string } | null };
 export type Ticket = {
   id: string; code: string; title: string; description: string | null; device_id: string | null; customer_id: string | null;
   technician_id: string | null; status: TicketStatus; priority: Priority; scheduled_start: string | null; scheduled_end: string | null;

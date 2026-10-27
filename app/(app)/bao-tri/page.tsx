@@ -3,18 +3,20 @@ import { CalendarClock, Building2, Pause, Pencil, Play, Plus, Trash2, UserRound,
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { MoreMenu } from "@/components/MoreMenu";
-import { DataTable, Pill, StatusBadge } from "@/components/ui";
+import { DataTable, DeviceImage, Pill, StatusBadge } from "@/components/ui";
 import { getProfile, isStaff } from "@/lib/auth";
 import { dayKey, fmtDate } from "@/lib/format";
 import { getOptions, type Options } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
 import type { TicketStatus } from "@/lib/types";
+import { catalogFor, categories } from "@/lib/catalog";
 import { deletePlan, savePlan, setPlanActive } from "./actions";
+import { PlanTemplate } from "./PlanTemplate";
 
 type Plan = {
   id: string; title: string; customer_id: string; device_id: string | null; technician_id: string | null; interval_months: number;
   next_due: string; lead_days: number; active: boolean; note: string | null;
-  customers: { name: string } | null; devices: { code: string; name: string } | null; technician: { full_name: string } | null;
+  customers: { name: string } | null; devices: { code: string; name: string; model: string | null; catalog_id: string | null } | null; technician: { full_name: string } | null;
 };
 type PlanTicket = { id: string; code: string; status: TicketStatus; maintenance_plan_id: string; completed_at: string | null };
 type Row = Plan & { open: PlanTicket | null; lastDone: string | null; days: number };
@@ -25,6 +27,7 @@ const daysUntil = (d: string, today: string) => Math.round((Date.parse(d) - Date
 function PlanFields({ o, p }: { o: Options; p?: Plan }) {
   return (
     <>
+      {!p && <PlanTemplate />}
       <Field label="Tên kế hoạch *"><input name="title" required defaultValue={p?.title} className="input" placeholder="VD: Bảo dưỡng máy thở khoa ICU" /></Field>
       <div className="grid sm:grid-cols-2 gap-3">
         <Field label="Bệnh viện *">
@@ -38,7 +41,7 @@ function PlanFields({ o, p }: { o: Options; p?: Plan }) {
             <option value="">Toàn bộ thiết bị của viện</option>
             {o.customers.map((c) => {
               const list = o.devices.filter((d) => d.customer_id === c.id);
-              return list.length ? <optgroup key={c.id} label={c.name}>{list.map((d) => <option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}</optgroup> : null;
+              return list.length ? <optgroup key={c.id} label={c.name}>{list.map((d) => { const c = catalogFor(d); return <option key={d.id} value={d.id}>{d.code} · {d.name}{c ? ` (${categories[c.category].label})` : ""}</option>; })}</optgroup> : null;
             })}
           </select>
         </Field>
@@ -69,7 +72,7 @@ export default async function MaintenancePage() {
   // Dự phòng khi Cron chưa chạy: tạo phiếu cho kế hoạch tới hạn (không tạo trùng)
   if (staff) await supabase.rpc("generate_maintenance_tickets");
   const [{ data: p }, { data: t }, o] = await Promise.all([
-    supabase.from("maintenance_plans").select("*, customers(name), devices(code, name), technician:profiles!technician_id(full_name)").order("next_due"),
+    supabase.from("maintenance_plans").select("*, customers(name), devices(code, name, model, catalog_id), technician:profiles!technician_id(full_name)").order("next_due"),
     supabase.from("tickets").select("id, code, status, maintenance_plan_id, completed_at").not("maintenance_plan_id", "is", null).order("created_at", { ascending: false }).limit(2000),
     staff ? getOptions() : null,
   ]);
@@ -114,9 +117,12 @@ export default async function MaintenancePage() {
         columns={[
           {
             header: "Kế hoạch", cell: (r) => (
-              <div className="min-w-0">
+              <div className="flex items-start gap-2.5 min-w-0">
+                {r.devices && <DeviceImage d={r.devices} size={40} />}
+                <div className="min-w-0">
                 <p className="font-semibold leading-snug">{r.title}</p>
                 <p className="text-[13px] text-muted font-normal">{r.interval_months} tháng/lần{r.lastDone && ` · lần gần nhất ${fmtDate(r.lastDone)}`}</p>
+                </div>
               </div>
             ),
           },
