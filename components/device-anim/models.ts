@@ -17,7 +17,7 @@ export type DeviceModel = {
   match: RegExp;          // khớp tên/model thiết bị trong database
   image: string;
   imgW: number; imgH: number;
-  glass: { x: number; y: number; w: number; h: number; tilt: number }; // ô kính nắp máy (% ảnh) + góc nghiêng 3D của mặt trong
+  glass: { x: number; y: number; w: number; h: number; tilt: number; head: number }; // ô kính nắp máy (% ảnh), góc nghiêng 3D mặt trong, khoảng trống phía trên (tỉ lệ chiều cao ảnh)
   led: Pt;                // đèn trạng thái trên mặt máy (% ảnh)
   cycleMs: number;        // 1 chu trình = 1 xét nghiệm (6 s ≈ 600 test/giờ)
   throughput: number;
@@ -33,7 +33,7 @@ export const deviceModels: DeviceModel[] = [
     match: /cs[\s-]?680/i,
     image: "/devices/cs-680.png",
     imgW: 246, imgH: 266,
-    glass: { x: 9.8, y: 0.4, w: 66.7, h: 9.2, tilt: 66 },
+    glass: { x: 9.8, y: 0.4, w: 66.7, h: 9.2, tilt: 52, head: 0.2 },
     led: { x: 92, y: 33 },
     cycleMs: 6000,
     throughput: 600,

@@ -15,7 +15,7 @@ const led: Record<DeviceStatus, string> = {
   off: "bg-slate-400",
 };
 
-export function DeviceAnimation({ modelId, status = "running", className = "" }: { modelId: string; status?: DeviceStatus; className?: string }) {
+export function DeviceAnimation({ modelId, status = "running", className = "", crop }: { modelId: string; status?: DeviceStatus; className?: string; crop?: number }) {
   const model = deviceModels.find((m) => m.id === modelId) ?? deviceModels[0];
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.15 });
@@ -28,39 +28,47 @@ export function DeviceAnimation({ modelId, status = "running", className = "" }:
     return () => clearInterval(t);
   }, [live, model.cycleMs]);
 
+  // Đơn vị: điểm ảnh của ảnh gốc. Phía trên chừa chỗ cho mặt trong máy nhô lên dưới nắp kính trong;
+  // crop (0..1) chỉ hiện phần trên của máy (cận cảnh nắp + mặt máy), mờ dần ở đáy
+  const { imgW: W, imgH: H, glass: g } = model;
+  const head = H * g.head;
+  const shown = crop ? H * crop : H * 1.07;
+  const total = head + shown;
+  const L = (x: number) => `${(x / W) * 100}%`;
+  const T = (y: number) => `${((head + y) / total) * 100}%`;
+  const gx = (g.x / 100) * W, gw = (g.w / 100) * W, gb = ((g.y + g.h) / 100) * H; // ô kính: trái, rộng, đáy
   const off = status === "off";
-  const g = model.glass; // ô kính trên ảnh (% ảnh)
-  const shadowH = 7; // % chiều cao dành cho bóng dưới chân
-  const imgH = 100 - shadowH;
-  const gy = (v: number) => `${(v * imgH) / 100}%`; // % theo ảnh -> % theo khung
+  const fade = crop ? { WebkitMaskImage: "linear-gradient(#000 78%, transparent)", maskImage: "linear-gradient(#000 78%, transparent)" } : undefined;
 
   return (
-    <div ref={ref} className={`relative w-full select-none ${className}`} style={{ aspectRatio: `${model.imgW} / ${(model.imgH * 100) / imgH}` }}
+    <div ref={ref} className={`relative w-full select-none ${className}`} style={{ aspectRatio: `${W} / ${total}`, ...fade }}
       role="img" aria-label={`${model.name}: ${deviceStatusLabel[status]}`}>
-      {/* Bóng dưới chân máy "thở" nhẹ */}
-      <motion.div className="absolute left-[8%] right-[8%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(8,60,70,0.35),transparent)] dark:bg-[radial-gradient(closest-side,rgba(0,0,0,0.6),transparent)]"
-        style={{ top: `${imgH - 3}%`, height: `${shadowH + 2}%` }}
-        animate={live ? { scaleX: [1, 1.04, 1], opacity: [0.85, 1, 0.85] } : undefined} transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }} />
+      {/* Bóng dưới chân máy "thở" nhẹ (chỉ khi hiện cả máy) */}
+      {!crop && (
+        <motion.div className="absolute rounded-[50%] bg-[radial-gradient(closest-side,rgba(8,60,70,0.35),transparent)] dark:bg-[radial-gradient(closest-side,rgba(0,0,0,0.6),transparent)]"
+          style={{ left: "6%", right: "6%", top: T(H * 0.97), height: `${((H * 0.08) / total) * 100}%` }}
+          animate={live ? { scaleX: [1, 1.04, 1], opacity: [0.85, 1, 0.85] } : undefined} transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }} />
+      )}
 
       {/* Ảnh máy (vỏ) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={model.image} alt="" draggable={false} className={`absolute left-0 top-0 w-full object-contain ${off ? "grayscale opacity-60" : ""}`}
-        style={{ height: `${imgH}%` }} />
-      {/* Bên trong máy nghiêng 3D, phủ đúng ô kính (hơi trong để vẫn thấy vân kính thật) */}
-      <div className={`absolute overflow-hidden rounded-t-[10%] ${off ? "grayscale opacity-50" : "opacity-[0.92]"}`}
-        style={{ left: `${g.x}%`, top: gy(g.y), width: `${g.w}%`, height: gy(g.h), perspective: "220px", perspectiveOrigin: "50% 0%" }}>
-        <div className="absolute left-[-6%] right-[-6%] bottom-0" style={{ aspectRatio: "300 / 120", transform: `rotateX(${g.tilt}deg)`, transformOrigin: "50% 100%" }}>
+      <img src={model.image} alt="" draggable={false} className={`absolute max-w-none ${off ? "grayscale opacity-60" : ""}`}
+        style={{ left: 0, top: T(0), width: "100%", height: `${(H / total) * 100}%` }} />
+
+      {/* Mặt trong máy nghiêng 3D dưới nắp kính trong: đáy khớp mép dưới ô kính, nhô lên phía trên */}
+      <div className={`absolute ${off ? "grayscale opacity-50" : ""}`} style={{ left: L(gx), width: L(gw), top: 0, height: T(gb), perspective: `${gw * 2.2}px`, perspectiveOrigin: "50% 30%" }}>
+        <div className="absolute inset-x-0 bottom-0" style={{ aspectRatio: "300 / 120", transform: `rotateX(${g.tilt}deg)`, transformOrigin: "50% 100%" }}>
           <ChemView model={model} status={status} live={live} cycle={cycle} color={model.tests[cycle % model.tests.length].color} />
+          {/* Nắp kính trong: ánh xanh + vệt phản chiếu, viền sáng */}
+          <div className="absolute inset-0 rounded-[6%] ring-1 ring-white/80 bg-gradient-to-b from-white/10 via-sky-200/10 to-sky-400/25 shadow-[inset_0_0_18px_rgba(14,124,134,0.25)]" />
+          <div className="absolute inset-0 rounded-[6%] bg-[linear-gradient(110deg,transparent_28%,rgba(255,255,255,0.5)_40%,transparent_50%)]" />
         </div>
-        {/* Kính xanh + ánh phản chiếu */}
-        <div className="absolute inset-0 bg-gradient-to-b from-sky-200/45 via-cyan-300/20 to-sky-500/30 mix-blend-multiply dark:from-sky-300/30 dark:to-sky-700/40" />
-        <div className="absolute inset-0 bg-[linear-gradient(105deg,transparent_30%,rgba(255,255,255,0.55)_42%,transparent_52%)]" />
       </div>
 
-      {status === "error" && <span className="absolute -inset-x-[2%] -top-[2%] rounded-2xl ring-2 ring-red-500/70 animate-pulse pointer-events-none" style={{ height: `${imgH + 3}%` }} />}
+      {status === "error" && <span className="absolute inset-x-0 rounded-2xl ring-2 ring-red-500/70 animate-pulse pointer-events-none" style={{ top: T(-H * 0.02), bottom: crop ? "8%" : T(H * 1.0) }} />}
 
       {/* Đèn trạng thái trên mặt máy */}
-      <span className="absolute w-[2.2%] aspect-square rounded-full" style={{ left: `${model.led.x}%`, top: gy(model.led.y) }}>
+      <span className="absolute aspect-square rounded-full" style={{ width: `${crop ? 2.6 : 2.2}%`, left: `${model.led.x}%`, top: T((model.led.y / 100) * H) }}>
         <span className={`block w-full h-full rounded-full ${led[status]}`} />
       </span>
     </div>
