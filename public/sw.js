@@ -11,7 +11,8 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== PAGES).map((k) => caches.delete(k)))));
+  // Dọn bộ nhớ cũ rồi tự lưu lại các trang chính ngay (không chờ trang gửi yêu cầu, tránh bị bản SW cũ nhận mất)
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== PAGES).map((k) => caches.delete(k)))).then(() => warm(WARM)));
   self.clients.claim();
 });
 

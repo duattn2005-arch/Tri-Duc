@@ -8,6 +8,8 @@
     body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f7f9fb; color: #191c1e; font-family: system-ui, sans-serif; text-align: center; padding: 16px; }
     img { height: 48px; }
     h1 { font-size: 18px; color: #0e7c86; }
+    .links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 360px; margin: 0 auto 16px; }
+    .links a { color: #0e7c86; border: 1px solid #0e7c8655; border-radius: 8px; padding: 8px 12px; text-decoration: none; font-weight: 600; }
     button { background: #0e7c86; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; }
   </style>
 </head>
@@ -15,7 +17,8 @@
   <div>
     <img src="/logo.png" alt="Trí Đức" />
     <h1>Không có kết nối mạng</h1>
-    <p>Kiểm tra kết nối rồi thử lại. Check-in/check-out cần mạng để ghi nhận.</p>
+    <p>Trang này chưa được lưu trên máy. Mở một trang đã lưu:</p>
+    <p class="links"><a href="/">Tổng quan</a><a href="/phieu">Phiếu</a><a href="/quet">Quét QR</a><a href="/lich">Lịch</a><a href="/dong-bo">Chờ đồng bộ</a></p>
     <button onclick="location.reload()">Thử lại</button>
   </div>
 </body>

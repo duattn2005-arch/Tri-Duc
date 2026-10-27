@@ -21,7 +21,8 @@ export function SyncStatus() {
     };
   }, []);
 
-  const ops = useLiveQuery(() => db.ops.where("status").anyOf(open).toArray(), [], []);
+  // Máy không mở được IndexedDB (chế độ riêng tư...) thì coi như 0, không làm hỏng cả khung app
+  const ops = useLiveQuery(() => db.ops.where("status").anyOf(open).toArray().catch(() => []), [], []);
   const bad = ops.filter((o) => o.status === "failed" || o.status === "conflict").length;
   const syncing = ops.some((o) => o.status === "syncing");
   const waiting = ops.length - bad;
