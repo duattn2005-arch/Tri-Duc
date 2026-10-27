@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {};
+// Ảnh chỉ là logo/biểu tượng trong public/: dùng thẳng file gốc để service worker lưu sẵn, mất mạng vẫn hiện
+const nextConfig: NextConfig = { images: { unoptimized: true } };
 
 export default nextConfig;

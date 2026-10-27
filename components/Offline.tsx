@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { WifiOff } from "lucide-react";
+import { toast } from "./Toaster";
 
-// Mất mạng: dải báo + chuyển trang bằng tải trang thật (service worker trả bản đã lưu).
+// Mất/có mạng lại: báo ngắn bằng toast (trạng thái thường trực đã có ở SyncStatus trên header) + chuyển trang bằng tải trang thật (service worker trả bản đã lưu).
 // Có mạng: nhờ service worker lưu trang đang xem và các trang chính để dùng khi mất mạng.
 export function Offline() {
   const [offline, setOffline] = useState(false);
@@ -13,10 +13,12 @@ export function Offline() {
 
   useEffect(() => {
     const update = () => setOffline(!navigator.onLine);
+    const off = () => { update(); toast("Mất mạng: thay đổi được lưu trên máy"); };
+    const on = () => { update(); toast("Đã có mạng, đang đồng bộ"); };
     update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
   }, []);
 
   // Router Next đứng chờ có mạng mới chuyển trang -> khi mất mạng tự tải trang thật
@@ -56,11 +58,5 @@ export function Offline() {
     return () => clearTimeout(t);
   }, []);
 
-  if (!offline) return null;
-  return (
-    <div role="status" className="fixed inset-x-0 z-50 bottom-[calc(64px+env(safe-area-inset-bottom))] md:bottom-0 flex items-start gap-2 px-4 py-2 bg-amber-100 text-amber-900 border-t border-amber-300 text-sm print:hidden">
-      <WifiOff className="w-4 h-4 mt-0.5 shrink-0" />
-      <span>Đang mất mạng: đang dùng dữ liệu lưu trên máy. Quét QR và thay đổi được lưu lại, sẽ tự đồng bộ khi có mạng.</span>
-    </div>
-  );
+  return null;
 }
