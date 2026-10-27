@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { Clock, MapPin } from "lucide-react";
+import { Clock } from "lucide-react";
 import { dayKey, fmtTime } from "@/lib/format";
 import { priorityLabel, priorityStyle, statusDot, statusLabel, statusStyle, type Priority, type TicketStatus } from "@/lib/types";
 import { moveTicket } from "./actions";
@@ -26,6 +26,9 @@ const monthCells = (first: string) => {
   return cells;
 };
 const weekHref = (d: string) => `/lich?kieu=tuan&ngay=${d}`;
+const statusBorder: Record<TicketStatus, string> = {
+  new: "border-l-slate-400", assigned: "border-l-primary", in_progress: "border-l-violet-500", waiting_parts: "border-l-amber-500", done: "border-l-emerald-500", cancelled: "border-l-slate-300",
+};
 // Số phút từ 00:00 theo giờ VN
 const toMin = (iso: string) => { const [h, m] = fmtTime(iso).split(":").map(Number); return h * 60 + m; };
 
@@ -138,18 +141,21 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = da
               {perDay[di].map(({ t, st, en, lane, cols: n }) => {
                 const h = Math.max(((en - st) / 60) * H - 3, 44);
                 // Thẻ ngắn hoặc bị chia làn: chỉ tên + giờ cho đỡ rối (đủ thông tin ở tooltip và trong phiếu)
-                const compact = h < 120 || n > 1;
+                const compact = h < 110 || n > 1;
+                const full = !compact && h >= 200; // đủ chỗ cho mã, nơi, trạng thái, "Xem phiếu"
                 return (
                 <Link key={t.id} href={`/phieu/${t.id}`} title={`${t.title} · ${t.code} · ${techs.find((p) => p.id === t.technician_id)?.full_name ?? ""} · ${fmtTime(t.scheduled_start)} → ${t.scheduled_end ? fmtTime(t.scheduled_end) : ""}`}
                   style={{ top: ((st - h0 * 60) / 60) * H + 1, height: h, left: `calc(${(lane / n) * 100}% + 3px)`, width: `calc(${100 / n}% - 6px)` }}
-                  className={`absolute overflow-hidden rounded-lg border px-2 py-1.5 text-xs leading-snug shadow-xs hover:shadow-md hover:z-10 transition ${statusStyle[t.status]}`}>
-                  <p className="font-semibold flex items-center gap-1 whitespace-nowrap">{n === 1 && <Clock className="w-3 h-3" />}{fmtTime(t.scheduled_start)}{n === 1 && <> → {t.scheduled_end ? fmtTime(t.scheduled_end) : "—"}</>}</p>
-                  <p className={`font-semibold text-fg text-[13px] mt-0.5 ${compact ? "line-clamp-2" : ""}`}>{t.title || "—"}</p>
-                  {!compact && <>
-                    <p className="text-muted"><span className="font-mono">{t.code}</span> · {techs.find((p) => p.id === t.technician_id)?.full_name ?? "—"}</p>
-                    {(t.devices?.location || t.customers?.name) && <p className="text-muted flex gap-1"><MapPin className="w-3 h-3 mt-0.5 shrink-0" />{[t.devices?.location, t.customers?.name].filter(Boolean).join(" · ")}</p>}
+                  className={`absolute overflow-hidden rounded-md border border-l-[3px] px-2 py-1.5 text-xs leading-[1.45] text-fg flex flex-col hover:shadow-md hover:z-10 transition ${statusStyle[t.status]} ${statusBorder[t.status]}`}>
+                  {/* Như thời khóa biểu: tên (mã) → các dòng có nhãn → giờ → gạch đứt → xem phiếu */}
+                  <p className={`font-semibold text-fg ${compact ? "line-clamp-2" : ""}`}>{t.title || "—"}{full && <span className="font-normal text-muted"> ({t.code})</span>}</p>
+                  {!compact && <p className="text-fg"><b className="font-semibold">KTV:</b> {techs.find((p) => p.id === t.technician_id)?.full_name ?? "—"}</p>}
+                  {!compact && h >= 150 && (t.devices?.location || t.customers?.name) && <p className="text-fg"><b className="font-semibold">Nơi:</b> {[t.devices?.location, t.customers?.name].filter(Boolean).join(" – ")}</p>}
+                  {full && <>
+                    <p className="text-fg"><b className="font-semibold">Trạng thái:</b> {statusLabel[t.status]}</p>
                   </>}
-                  {compact && h >= 84 && n === 1 && <p className="text-muted">{techs.find((p) => p.id === t.technician_id)?.full_name ?? "—"}</p>}
+                  <p className="font-semibold text-fg flex items-center gap-1 whitespace-nowrap mt-0.5"><Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />{fmtTime(t.scheduled_start)}{n === 1 && <> → {t.scheduled_end ? fmtTime(t.scheduled_end) : "—"}</>}</p>
+                  {full && <p className="mt-auto pt-1.5 border-t border-dashed border-current/30 text-center italic text-muted">Xem phiếu</p>}
                 </Link>
                 );
               })}
