@@ -250,4 +250,18 @@ await as(KTV1, `update tickets set status = 'done' where id = $1`, [OT]);
 const ol = (await db.query(`select count(*)::int n from scan_logs where device_id = $1 and offline and allowed and created_at < now() - interval '5 minutes'`, [OD])).rows[0].n;
 assert.equal(ol, 2);
 console.log("offline flow ok");
+
+// Bảo trì định kỳ: kế hoạch tới hạn -> 1 phiếu (giao KTV, có thông báo), dời ngày sang kỳ sau; gọi lại không tạo trùng; KTV không gọi được
+const PLAN = "50000000-0000-0000-0000-0000000000a1";
+await as(QL, `insert into maintenance_plans (id, customer_id, device_id, title, interval_months, next_due, lead_days, technician_id)
+  values ($1, '10000000-0000-0000-0000-000000000001', $2, 'Máy thở ICU', 3, (now() at time zone 'Asia/Ho_Chi_Minh')::date + 3, 7, $3)`, [PLAN, OD, KTV1]);
+assert.equal((await as(QL, `select generate_maintenance_tickets() as n`)).rows[0].n, 1);
+const mt = (await db.query(`select status, technician_id, title from tickets where maintenance_plan_id = $1`, [PLAN])).rows;
+assert.equal(mt.length, 1); assert.equal(mt[0].status, "assigned"); assert.match(mt[0].title, /Bảo trì định kỳ/);
+assert.ok((await rowsOf(KTV1, `select title from notifications`)).some((x) => x.title.startsWith("Bạn được giao phiếu")));
+const due = (await db.query(`select next_due - (now() at time zone 'Asia/Ho_Chi_Minh')::date as d from maintenance_plans where id = $1`, [PLAN])).rows[0].d;
+assert.ok(due > 80, `next_due phải sang kỳ sau, còn ${due} ngày`);
+assert.equal((await as(QL, `select generate_maintenance_tickets() as n`)).rows[0].n, 0);
+await assert.rejects(as(KTV1, `select generate_maintenance_tickets()`), /quyền/);
+console.log("maintenance ok");
 console.log("ALL PASSED");

@@ -1,5 +1,6 @@
 import { Bell, CheckCheck, ClipboardList, ShieldX } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { PushToggle } from "@/components/PushToggle";
 import { Empty } from "@/components/ui";
 import { getProfile } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
@@ -18,9 +19,10 @@ export default async function NotificationsPage() {
       <PageHeader
         title="Thông báo"
         subtitle={unread ? `${unread} thông báo chưa đọc` : list.length ? "Bạn đã đọc hết thông báo" : undefined}
-        actions={unread > 0 && (
-          <form action={markAllRead}><button className="btn-outline"><CheckCheck className="w-4 h-4" />Đánh dấu đã đọc hết</button></form>
-        )}
+        actions={<>
+          <PushToggle />
+          {unread > 0 && <form action={markAllRead}><button className="btn-outline"><CheckCheck className="w-4 h-4" />Đánh dấu đã đọc hết</button></form>}
+        </>}
       />
       {!list.length ? <Empty>Chưa có thông báo. Bạn sẽ được báo khi được giao phiếu hoặc có lượt quét bị từ chối.</Empty> : (
         <ul className="card divide-y divide-line overflow-hidden">

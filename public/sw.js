@@ -3,7 +3,7 @@ const CACHE = "triduc-v5"; // tài nguyên tĩnh
 const PAGES = "triduc-pages-v3"; // HTML các trang đã xem, dùng khi mất mạng
 const OFFLINE = "/offline.html";
 // Trang chính lưu sẵn (/dang-nhap để đăng nhập ngoại tuyến)
-const WARM = ["/", "/phieu", "/lich", "/thiet-bi", "/lich-su-quet", "/thong-bao", "/quet", "/dong-bo", "/dang-nhap"];
+const WARM = ["/", "/phieu", "/lich", "/bao-tri", "/thiet-bi", "/lich-su-quet", "/thong-bao", "/quet", "/dong-bo", "/dang-nhap"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/logo.png", "/icon-192.png", "/icon-512.png"])));
@@ -86,4 +86,23 @@ self.addEventListener("fetch", (e) => {
       })),
     );
   }
+});
+
+// Thông báo đẩy: hiện thông báo hệ thống; bấm vào mở đúng trang (dùng cửa sổ app đang mở nếu có)
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch {}
+  e.waitUntil(self.registration.showNotification(d.title || "Trí Đức", {
+    body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png", data: { link: d.link || "/thong-bao" }, tag: d.link, renotify: true,
+  }));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const link = (e.notification.data && e.notification.data.link) || "/thong-bao";
+  const url = new URL(link.startsWith("/") ? link : "/thong-bao", self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    const win = list.find((c) => c.url.startsWith(self.location.origin));
+    return win ? win.focus().then((w) => w.navigate(url)) : self.clients.openWindow(url);
+  }));
 });

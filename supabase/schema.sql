@@ -589,3 +589,84 @@ begin
     'device', v_device.name, 'device_code', v_device.code, 'ticket_id', v_ticket);
 end $$;
 grant execute on function perform_scan_offline to authenticated;
+
+-- ===== Thông báo đẩy (Web Push): mỗi thông báo mới -> gọi /api/push/send qua pg_net =====
+create table if not exists push_subscriptions (
+  endpoint text primary key,
+  user_id uuid not null default auth.uid() references profiles on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+alter table push_subscriptions enable row level security;
+drop policy if exists push_own on push_subscriptions;
+create policy push_own on push_subscriptions for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Cấu hình nội bộ (địa chỉ + khóa gọi gửi đẩy), do scripts/db-setup.mjs ghi lúc build. RLS không policy: chỉ server đọc
+create table if not exists app_settings (key text primary key, value text not null);
+alter table app_settings enable row level security;
+do $$ begin create extension if not exists pg_net; exception when others then null; end $$;
+
+create or replace function notify_push() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_url text; v_secret text;
+begin
+  select value into v_url from app_settings where key = 'push_url';
+  select value into v_secret from app_settings where key = 'push_secret';
+  if v_url is not null and exists (select 1 from pg_extension where extname = 'pg_net') then
+    execute 'select net.http_post(url := $1, body := $2, headers := $3)'
+      using v_url, jsonb_build_object('id', new.id), jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', v_secret);
+  end if;
+  return new;
+exception when others then return new; -- lỗi gửi đẩy không được chặn việc tạo thông báo
+end $$;
+drop trigger if exists notifications_push on notifications;
+create trigger notifications_push after insert on notifications for each row execute function notify_push();
+
+-- ===== Bảo trì định kỳ cho bệnh viện: kế hoạch theo khách hàng (cả viện) hoặc từng thiết bị =====
+create table if not exists maintenance_plans (
+  id uuid primary key default gen_random_uuid(),
+  customer_id uuid not null references customers on delete cascade,
+  device_id uuid references devices on delete cascade,
+  title text not null,
+  interval_months int not null check (interval_months between 1 and 60),
+  next_due date not null,
+  lead_days int not null default 7 check (lead_days between 0 and 60),
+  technician_id uuid references profiles on delete set null,
+  active boolean not null default true,
+  note text,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+alter table tickets add column if not exists maintenance_plan_id uuid references maintenance_plans on delete set null;
+create index if not exists tickets_plan_idx on tickets (maintenance_plan_id);
+alter table maintenance_plans enable row level security;
+drop policy if exists plans_select on maintenance_plans;
+create policy plans_select on maintenance_plans for select to authenticated using (my_role() is not null);
+drop policy if exists plans_write on maintenance_plans;
+create policy plans_write on maintenance_plans for all to authenticated using (is_staff()) with check (is_staff());
+
+-- Tạo phiếu cho kế hoạch tới hạn (trước lead_days ngày), mỗi kế hoạch chỉ 1 phiếu bảo trì đang mở;
+-- rồi dời ngày tới hạn sang kỳ sau (bỏ qua các kỳ đã trôi qua). Gọi lại nhiều lần vẫn an toàn.
+create or replace function generate_maintenance_tickets() returns int
+language plpgsql security definer set search_path = public as $$
+declare p maintenance_plans%rowtype; n int := 0; v_today date := (now() at time zone 'Asia/Ho_Chi_Minh')::date; v_next date;
+begin
+  if auth.uid() is not null and not is_staff() then raise exception 'Bạn không có quyền thực hiện thao tác này'; end if;
+  for p in select * from maintenance_plans where active and next_due - lead_days <= v_today for update skip locked loop
+    if not exists (select 1 from tickets where maintenance_plan_id = p.id and status not in ('done', 'cancelled')) then
+      insert into tickets (title, description, customer_id, device_id, technician_id, priority, scheduled_start, scheduled_end, maintenance_plan_id, created_by)
+      values ('Bảo trì định kỳ: ' || p.title, p.note, p.customer_id, p.device_id, p.technician_id, 'normal',
+        (p.next_due + time '08:00') at time zone 'Asia/Ho_Chi_Minh', (p.next_due + time '10:00') at time zone 'Asia/Ho_Chi_Minh', p.id, p.created_by);
+      n := n + 1;
+    end if;
+    v_next := p.next_due;
+    loop
+      v_next := (v_next + make_interval(months => p.interval_months))::date;
+      exit when v_next - p.lead_days > v_today;
+    end loop;
+    update maintenance_plans set next_due = v_next where id = p.id;
+  end loop;
+  return n;
+end $$;
+grant execute on function generate_maintenance_tickets to authenticated;

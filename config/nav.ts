@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ClipboardList, QrCode, ScanLine, KeyRound,
-  History, Users, CalendarDays, Bell, CloudUpload, type LucideIcon,
+  History, Users, CalendarDays, CalendarClock, Bell, CloudUpload, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = { href: string; label: string; short: string; icon: LucideIcon };
@@ -14,6 +14,7 @@ export const navItems: NavItem[] = [
   { href: "/lich-su-quet", label: "Lịch sử quét", short: "Lịch sử", icon: History },
   { href: "/ky-thuat-vien", label: "Kỹ thuật viên", short: "KTV", icon: Users },
   { href: "/lich", label: "Lịch làm việc", short: "Lịch", icon: CalendarDays },
+  { href: "/bao-tri", label: "Bảo trì định kỳ", short: "Bảo trì", icon: CalendarClock },
   { href: "/thong-bao", label: "Thông báo", short: "Thông báo", icon: Bell },
   { href: "/dong-bo", label: "Chờ đồng bộ", short: "Đồng bộ", icon: CloudUpload },
 ];
