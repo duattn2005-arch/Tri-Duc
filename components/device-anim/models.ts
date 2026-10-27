@@ -45,7 +45,7 @@ export const deviceModels: DeviceModel[] = [
       reagent: { x: 246, y: 62, r: 38, bottles: 10 },
       sampleArm: { x: 108, y: 22, len: 32, at: 145, to: 55 },
       reagentArm: { x: 196, y: 18, len: 37, at: 47, to: 128 },
-      mixerArm: { x: 196, y: 112, len: 51, at: 0, to: 206.6 },
+      mixerArm: { x: 196, y: 112, len: 51, at: -90, to: -153.4 }, // nghỉ dựng đứng ở khe giữa 2 đĩa, xoay ngắn bên trong khay
       mixer: { x: 150, y: 89 }, photometer: { x: 123, y: 62 }, wash: { x: 177, y: 62 },
     },
   },
