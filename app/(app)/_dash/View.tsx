@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
-  Activity, AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, HeartPulse,
-  MapPin, Scan, Stethoscope, Syringe, Users, Waves, Wind, Wrench, Zap, type LucideIcon,
+  AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList,
+  MapPin, Users, Wrench, type LucideIcon,
 } from "lucide-react";
 import { CountUp } from "@/components/CountUp";
 import { MoreMenu } from "@/components/MoreMenu";
@@ -9,16 +9,6 @@ import { StaggerItem, StaggerList } from "@/components/Motion";
 import { PriorityBadge, StatusBadge } from "@/components/ui";
 import type { DashData, TechState } from "./data";
 import { HeroArt, PerfCard, Topbar, TrendCard } from "./Client";
-
-// Icon thiết bị đoán theo tên (DB chưa có ảnh thiết bị)
-const deviceIcons: [RegExp, LucideIcon][] = [
-  [/thở|oxy/i, Wind], [/monitor|theo dõi/i, Activity], [/siêu âm|doppler/i, Waves], [/x-?quang|ct|mri|chụp/i, Scan],
-  [/bơm tiêm|truyền|tiêm/i, Syringe], [/điện tim|ecg|ekg/i, HeartPulse], [/sốc tim|khử rung/i, Zap],
-];
-const DeviceIcon = ({ name }: { name: string }) => {
-  const I = deviceIcons.find(([re]) => re.test(name))?.[1] ?? Stethoscope;
-  return <span className="w-10 h-10 rounded-xl bg-soft border border-line flex items-center justify-center shrink-0 text-primary"><I className="w-5 h-5" /></span>;
-};
 
 const stateStyle: Record<TechState, [string, string]> = {
   working: ["Đang làm việc", "bg-emerald-50 text-emerald-700 border-emerald-200"],
@@ -51,7 +41,7 @@ export function DashboardView({ data, name, unit, unread, staff }: { data: DashD
         {/* Hero */}
         <StaggerItem as="div" className="md:col-span-2 lg:col-span-8">
           <section className="card hero-soft relative overflow-hidden p-4 lg:p-6 h-full grid lg:grid-cols-[1fr_minmax(0,42%)] gap-2 lg:gap-4">
-            <HeroArt className="h-40 sm:h-48 lg:h-auto lg:absolute lg:right-2 lg:top-6 lg:bottom-4 lg:w-[44%] order-first lg:order-none" />
+            <HeroArt className="h-40 sm:h-48 lg:h-auto lg:absolute lg:right-4 lg:top-16 lg:bottom-4 lg:w-[42%] order-first lg:order-none" />
             <div className="relative min-w-0 lg:col-start-1">
               <p className="text-[11px] lg:text-xs font-semibold tracking-[0.3em] text-primary uppercase">Triduc Medical Equipment</p>
               <h2 className="text-[26px] lg:text-[36px] font-bold tracking-tight leading-tight mt-2">Hoạt động kỹ thuật</h2>
@@ -95,7 +85,7 @@ export function DashboardView({ data, name, unit, unread, staff }: { data: DashD
                     <tbody className="divide-y divide-line">
                       {queue.map((t) => (
                         <tr key={t.id} className="group hover:bg-soft/60 transition-colors relative">
-                          <td className="px-2 pl-3 py-3"><Link href={`/phieu/${t.id}`} className="flex items-center gap-3 font-medium leading-snug after:absolute after:inset-0"><DeviceIcon name={t.device} /><span>{t.title}</span></Link></td>
+                          <td className="px-2 pl-3 py-3"><Link href={`/phieu/${t.id}`} className="block font-medium leading-snug after:absolute after:inset-0">{t.title}</Link>{t.device !== t.title && <p className="text-muted mt-0.5">{t.device}</p>}</td>
                           <td className="px-2 py-3 whitespace-nowrap"><p className="font-mono text-xs text-muted">{t.code}</p><p className="text-muted mt-0.5">{t.ago}</p></td>
                           <td className="px-2 py-3 text-[13px] leading-snug"><p>{t.place}</p><p className="text-muted">{t.customer}</p></td>
                           <td className="px-2 py-3 whitespace-nowrap"><StatusBadge s={t.status} /></td>
@@ -110,10 +100,9 @@ export function DashboardView({ data, name, unit, unread, staff }: { data: DashD
                   {queue.map((t) => (
                     <li key={t.id}>
                       <Link href={`/phieu/${t.id}`} className="flex gap-3 p-3 rounded-2xl border border-line hover:bg-soft/60 transition h-full">
-                        <DeviceIcon name={t.device} />
                         <div className="min-w-0 flex-1">
                           <p className="font-medium leading-snug">{t.title}</p>
-                          <p className="text-[13px] text-muted mt-0.5"><span className="font-mono">{t.code}</span> · {t.ago}</p>
+                          <p className="text-[13px] text-muted mt-0.5"><span className="font-mono">{t.code}</span> · {t.ago}{t.device !== t.title && ` · ${t.device}`}</p>
                           <p className="text-[13px] mt-0.5 leading-snug">{t.place}{t.customer && <span className="text-muted"> · {t.customer}</span>}</p>
                           <div className="flex flex-wrap gap-1.5 mt-2"><StatusBadge s={t.status} /><PriorityBadge p={t.priority} /></div>
                         </div>

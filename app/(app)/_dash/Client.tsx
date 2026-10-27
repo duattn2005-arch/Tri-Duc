@@ -56,11 +56,12 @@ export function Topbar({ name, unit, unread }: { name: string; unit: string; unr
 }
 
 // Hình minh họa: chữ thập y tế phát sáng giữa các vòng đồng tâm, nhãn nổi trôi nhẹ, chấm sáng chạy theo quỹ đạo
+// 4 nhãn đối xứng 2 bên (trái/phải cùng hàng), trôi nhẹ cùng nhịp
 const labels = [
-  { text: "Thiết bị", icon: Cpu, cls: "left-[4%] top-[14%]", d: 0 },
-  { text: "Kỹ thuật viên", icon: Wrench, cls: "right-[0%] top-[22%]", d: 0.8 },
-  { text: "Bệnh viện", icon: Building2, cls: "left-[10%] bottom-[14%]", d: 1.6 },
-  { text: "Người bệnh", icon: UserRound, cls: "right-[2%] bottom-[18%]", d: 2.4 },
+  { text: "Thiết bị", icon: Cpu, cls: "left-0 top-[16%]", d: 0 },
+  { text: "Kỹ thuật viên", icon: Wrench, cls: "right-0 top-[16%]", d: 0 },
+  { text: "Bệnh viện", icon: Building2, cls: "left-0 bottom-[16%]", d: 2 },
+  { text: "Người bệnh", icon: UserRound, cls: "right-0 bottom-[16%]", d: 2 },
 ];
 export function HeroArt({ className = "" }: { className?: string }) {
   const still = useReducedMotion();
@@ -80,16 +81,16 @@ export function HeroArt({ className = "" }: { className?: string }) {
           <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8" /></filter>
           <filter id="dot-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="1.5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
         </defs>
-        {[118, 92, 66].map((r, i) => <circle key={r} cx="200" cy="130" r={r} fill="none" stroke="#0e7c86" strokeOpacity={0.1 + i * 0.05} strokeDasharray={i === 0 ? "2 6" : undefined} />)}
+        {[96, 68].map((r, i) => <circle key={r} cx="200" cy="130" r={r} fill="none" stroke="#0e7c86" strokeOpacity={0.12 + i * 0.06} />)}
         <motion.circle cx="200" cy="130" r="48" fill="url(#core)" animate={still ? undefined : { r: [46, 52, 46], opacity: [0.85, 1, 0.85] }} transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }} />
         <g filter="url(#glow)" opacity="0.7"><path d="M188 104h24v14h14v24h-14v14h-24v-14h-14v-24h14z" fill="#38c9d5" /></g>
         <path d="M190 106a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v14h14a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-14v14a4 4 0 0 1-4 4h-12a4 4 0 0 1-4-4v-14h-14a4 4 0 0 1-4-4v-12a4 4 0 0 1 4-4h14z" fill="url(#cross)" />
         <path d="M194 108h12v16h16v12" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" />
-        {orbit(118, 22, 0)}{orbit(92, 16, 140)}{orbit(66, 11, 260)}
+        {orbit(96, 20, 0)}{orbit(68, 14, 180)}
       </svg>
       {labels.map(({ text, icon: I, cls, d }) => (
         <motion.span key={text} className={`absolute ${cls} inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface/90 border border-line shadow-[0_4px_14px_-6px_rgba(15,60,70,0.25)] text-xs font-medium text-fg whitespace-nowrap`}
-          animate={still ? undefined : { y: [0, -6, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: d }}>
+          animate={still ? undefined : { y: [0, -4, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: d }}>
           <I className="w-3.5 h-3.5 text-primary" />{text}
         </motion.span>
       ))}
