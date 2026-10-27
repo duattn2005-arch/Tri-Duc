@@ -42,7 +42,6 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
     <>
       <PageHeader
         title="Lịch sử quét"
-        subtitle="Nhật ký check-in / check-out, gồm cả lượt bị từ chối"
         actions={
           <ExportExcel
             fileName={`lich-su-quet-${dayKey(new Date())}.xlsx`}

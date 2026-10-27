@@ -74,7 +74,6 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
       <>
         <PageHeader
           title="Thiết bị & Mã QR"
-          subtitle="Khách hàng sở hữu thiết bị và vị trí cho phép check-in"
           actions={staff && (
             <Modal title="Thêm khách hàng" triggerClassName="fab" label="Thêm khách hàng" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm khách hàng</span></>}>
               <ActionForm action={saveCustomer.bind(null, null)} done="Đã thêm khách hàng"><CustomerFields /></ActionForm>
@@ -115,7 +114,6 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title="Thiết bị & Mã QR"
-        subtitle="Mỗi thiết bị có một mã QR ngẫu nhiên, dán tem để KTV check-in/check-out"
         actions={staff && (
           <>
             <button form="print-form" className="btn-outline hidden lg:inline-flex"><Printer className="w-4 h-4" />In tem đã chọn</button>

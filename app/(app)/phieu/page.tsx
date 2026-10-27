@@ -56,7 +56,6 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title="Phiếu sửa chữa"
-        subtitle={staff ? "Tạo, phân công và theo dõi phiếu" : "Các phiếu được giao cho bạn"}
         actions={
           <>
             <div className="hidden lg:flex p-1 bg-soft rounded-xl" role="tablist" aria-label="Kiểu xem">

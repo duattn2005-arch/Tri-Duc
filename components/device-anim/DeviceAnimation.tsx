@@ -20,7 +20,7 @@ export function DeviceAnimation({ modelId, status = "running", className = "" }:
   }, [live, model.cycleMs]);
 
   return (
-    <div ref={ref} className={`relative w-full select-none ${className}`} style={{ aspectRatio: "300 / 150", perspective: "800px", perspectiveOrigin: "50% 0%" }}
+    <div ref={ref} className={`relative w-full select-none ${className}`} style={{ aspectRatio: "300 / 122", perspective: "800px", perspectiveOrigin: "50% 0%" }}
       role="img" aria-label={`${model.name}: ${deviceStatusLabel[status]}`}>
       {/* Bóng mềm dưới khay */}
       <div className="absolute left-[8%] right-[8%] bottom-0 h-[14%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(8,60,70,0.3),transparent)] dark:bg-[radial-gradient(closest-side,rgba(0,0,0,0.55),transparent)]" />

@@ -92,7 +92,6 @@ export default async function MaintenancePage() {
     <>
       <PageHeader
         title="Bảo trì định kỳ"
-        subtitle="Kế hoạch bảo trì cho từng bệnh viện, tự tạo phiếu khi tới hạn"
         actions={staff && o && (
           <Modal title="Thêm kế hoạch bảo trì" triggerClassName="fab" label="Thêm kế hoạch" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm kế hoạch</span></>}>
             <ActionForm action={savePlan.bind(null, null)} submit="Tạo kế hoạch" resetOnSuccess><PlanFields o={o} /></ActionForm>

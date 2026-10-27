@@ -50,7 +50,6 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
     <>
       <PageHeader
         title="Phân quyền quét"
-        subtitle={staff ? "KTV chỉ check-in/check-out được khi có quyền còn hạn theo thiết bị, khách hàng hoặc phiếu" : "Quyền quét QR của bạn"}
         actions={staff && (
           <Modal title="Cấp quyền quét" triggerClassName="fab" label="Cấp quyền" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Cấp quyền</span></>}>
             <ActionForm action={createPermission} submit="Cấp quyền" done="Đã cấp quyền quét">

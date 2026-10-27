@@ -1,4 +1,3 @@
-import { brand } from "@/config/brand";
 import { getProfile, isStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { buildDashboard, type RawLog, type RawTech, type RawTicket } from "./_dash/data";
@@ -29,5 +28,5 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     { tickets: (t ?? []) as unknown as RawTicket[], logs: (l ?? []) as unknown as RawLog[], techs: p as RawTech[] | null },
     { month: sp.thang, day: sp.ngay },
   );
-  return <DashboardView data={data} name={profile.full_name ?? ""} avatar={profile.avatar_path} unit={brand.companyName} unread={count ?? 0} staff={staff} machine={statusFromTickets(devOpen ?? [])} />;
+  return <DashboardView data={data} name={profile.full_name ?? ""} avatar={profile.avatar_path} unread={count ?? 0} staff={staff} machine={statusFromTickets(devOpen ?? [])} />;
 }

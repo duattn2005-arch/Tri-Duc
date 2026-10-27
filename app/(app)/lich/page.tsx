@@ -78,7 +78,6 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         title="Lịch làm việc"
-        subtitle={staff ? "Kéo thả phiếu để phân công kỹ thuật viên và đổi ngày" : "Lịch được phân công cho bạn"}
       />
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <nav className="flex p-1 bg-soft rounded-xl" aria-label="Kiểu xem lịch">

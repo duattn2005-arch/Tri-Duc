@@ -63,7 +63,6 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
     <>
       <PageHeader
         title="Kỹ thuật viên"
-        subtitle="Nhân sự, khối lượng công việc và trạng thái hiện trường"
         actions={admin && (
           <Modal title="Thêm tài khoản" triggerClassName="fab" label="Thêm tài khoản" trigger={<><UserPlus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm tài khoản</span></>}>
             <ActionForm action={createUser} submit="Tạo tài khoản">

@@ -13,7 +13,7 @@ import { addMonth, type DashData, type Stat } from "./data";
 const tz = "Asia/Ho_Chi_Minh";
 
 // Header trang: lời chào theo giờ VN, ngày tiếng Việt; máy tính có ô tìm kiếm (Ctrl K), chuông, avatar
-export function Topbar({ name, avatar, unit, unread }: { name: string; avatar?: string | null; unit: string; unread: number }) {
+export function Topbar({ name, avatar, unread }: { name: string; avatar?: string | null; unread: number }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
   const h = +now.toLocaleString("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" });
@@ -28,13 +28,12 @@ export function Topbar({ name, avatar, unit, unread }: { name: string; avatar?: 
   const first = name.trim().split(" ").pop() || "bạn";
 
   return (
-    <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 mb-4 lg:mb-5">
+    <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 mb-3 lg:mb-5">
       <div className="min-w-0">
-        <p className="text-[13px] text-muted">Trung tâm điều hành</p>
-        <h1 className="text-[26px] lg:text-[32px] font-bold tracking-tight leading-tight flex items-center gap-2" suppressHydrationWarning>
-          {hello}, {first}<Icon className={`w-7 h-7 lg:w-8 lg:h-8 shrink-0 ${iconCls}`} />
+        <h1 className="text-[22px] lg:text-[32px] font-bold tracking-tight leading-tight flex items-center gap-2" suppressHydrationWarning>
+          {hello}, {first}<Icon className={`w-6 h-6 lg:w-8 lg:h-8 shrink-0 ${iconCls}`} />
         </h1>
-        <p className="text-[13px] text-muted mt-1 first-letter:uppercase" suppressHydrationWarning>{date}<span className="mx-2 text-line-strong">|</span>{unit}</p>
+        <p className="text-[13px] text-muted mt-0.5 first-letter:uppercase" suppressHydrationWarning>{date}</p>
       </div>
       <div className="hidden lg:flex items-center gap-3">
         <form action="/phieu" className="relative w-[360px] xl:w-[420px]">
@@ -116,7 +115,7 @@ export function PerfCard({ perf }: { perf: DashData["perf"] }) {
   const R = 52, C = 2 * Math.PI * R;
   const rows: [string, string, Stat, boolean][] = [["Hoàn thành", "bg-emerald-500", perf.done, true], ["Quá hạn", "bg-danger", perf.overdue, false], ["Đang xử lý", "bg-slate-400", perf.active, false]];
   return (
-    <section className="card p-4 lg:p-5 flex flex-col h-full">
+    <section className="card p-3.5 lg:p-5 flex flex-col h-full">
       <div className="flex items-center justify-between gap-2 mb-3">
         <h2 className="text-[17px] font-semibold">Hiệu suất tháng</h2>
 <MonthPicker value={perf.month} max={perf.maxMonth} />
@@ -175,7 +174,7 @@ export function TrendCard({ trend }: { trend: DashData["trend"] }) {
   const still = useReducedMotion();
   const data = trend[k];
   return (
-    <section className="card p-4 lg:p-5 h-full">
+    <section className="card p-3.5 lg:p-5 h-full">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <h2 className="text-[17px] font-semibold flex items-center gap-2"><TrendIcon />Xu hướng phiếu sửa chữa</h2>
         <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-soft w-full sm:w-auto" role="group" aria-label="Khoảng thời gian">
