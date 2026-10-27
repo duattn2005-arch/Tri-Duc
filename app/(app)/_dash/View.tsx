@@ -85,29 +85,28 @@ export function DashboardView({ data, name, unit, unread, staff }: { data: DashD
             </div>
             {queue.length ? (
               <>
-                <div className="hidden lg:block -mx-2">
-                  <table className="w-full text-[13px] table-fixed">
+                <div className="hidden min-[1400px]:block -mx-2">
+                  <table className="w-full text-[13px]">
                     <thead><tr className="bg-soft/70 text-[13px] text-muted">
-                      {([["Thiết bị", ""], ["Mã phiếu", "w-[108px]"], ["Khoa / Địa điểm", "w-[22%]"], ["Trạng thái", "w-[118px]"], ["Mức độ", "w-[108px]"], ["Thời gian", "w-[84px]"], ["", "w-8"]] as const).map(([h, w], i) => (
-                        <th key={i} className={`px-2 py-2.5 text-left font-medium ${w} ${i === 0 ? "rounded-l-xl pl-3" : ""} ${i === 6 ? "rounded-r-xl" : ""}`}>{h}</th>
+                      {([["Thiết bị", "min-w-[150px]"], ["Mã phiếu · Thời gian", "whitespace-nowrap"], ["Khoa / Địa điểm", "min-w-[120px]"], ["Trạng thái", "whitespace-nowrap"], ["Mức độ", "whitespace-nowrap"], ["", "w-8"]] as const).map(([h, w], i) => (
+                        <th key={i} className={`px-2 py-2.5 text-left font-medium ${w} ${i === 0 ? "rounded-l-xl pl-3" : ""} ${i === 5 ? "rounded-r-xl" : ""}`}>{h}</th>
                       ))}
                     </tr></thead>
                     <tbody className="divide-y divide-line">
                       {queue.map((t) => (
                         <tr key={t.id} className="group hover:bg-soft/60 transition-colors relative">
                           <td className="px-2 pl-3 py-3"><Link href={`/phieu/${t.id}`} className="flex items-center gap-3 font-medium leading-snug after:absolute after:inset-0"><DeviceIcon name={t.device} /><span>{t.title}</span></Link></td>
-                          <td className="px-2 py-3 font-mono text-xs text-muted whitespace-nowrap">{t.code}</td>
+                          <td className="px-2 py-3 whitespace-nowrap"><p className="font-mono text-xs text-muted">{t.code}</p><p className="text-muted mt-0.5">{t.ago}</p></td>
                           <td className="px-2 py-3 text-[13px] leading-snug"><p>{t.place}</p><p className="text-muted">{t.customer}</p></td>
-                          <td className="px-2 py-3"><StatusBadge s={t.status} /></td>
-                          <td className="px-2 py-3"><PriorityBadge p={t.priority} /></td>
-                          <td className="px-2 py-3 text-muted">{t.ago}</td>
+                          <td className="px-2 py-3 whitespace-nowrap"><StatusBadge s={t.status} /></td>
+                          <td className="px-2 py-3 whitespace-nowrap"><PriorityBadge p={t.priority} /></td>
                           <td className="px-2 py-3 text-subtle"><ChevronRight className="w-4 h-4 group-hover:text-primary group-hover:translate-x-0.5 transition" /></td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <ul className="lg:hidden grid gap-2.5 md:grid-cols-2">
+                <ul className="min-[1400px]:hidden grid gap-2.5 md:grid-cols-2 lg:grid-cols-1">
                   {queue.map((t) => (
                     <li key={t.id}>
                       <Link href={`/phieu/${t.id}`} className="flex gap-3 p-3 rounded-2xl border border-line hover:bg-soft/60 transition h-full">
