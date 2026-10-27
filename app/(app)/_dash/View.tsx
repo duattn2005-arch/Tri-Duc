@@ -6,7 +6,7 @@ import {
 import { CountUp } from "@/components/CountUp";
 import { MoreMenu } from "@/components/MoreMenu";
 import { StaggerItem, StaggerList } from "@/components/Motion";
-import { PriorityBadge, StatusBadge } from "@/components/ui";
+import { PriorityBadge, StatusBadge, UserAvatar } from "@/components/ui";
 import type { DashData, TechState } from "./data";
 import { HeroArt, PerfCard, Topbar, TrendCard } from "./Client";
 
@@ -24,7 +24,7 @@ const SeeAll = ({ href }: { href: string }) => (
 const addDay = (d: string, k: number) => new Date(Date.parse(`${d}T00:00:00Z`) + k * 864e5).toISOString().slice(0, 10);
 const dmy = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
-export function DashboardView({ data, name, unit, unread, staff }: { data: DashData; name: string; unit: string; unread: number; staff: boolean }) {
+export function DashboardView({ data, name, avatar, unit, unread, staff }: { data: DashData; name: string; avatar?: string | null; unit: string; unread: number; staff: boolean }) {
   const { hero, queue, schedule, techs } = data;
   const metrics: [string, number, string, LucideIcon, string, string][] = [
     ["Phiếu đang mở", hero.open, `${hero.inProgress} đang sửa`, ClipboardList, "text-primary border-primary/40", "/phieu?trang_thai=mo"],
@@ -35,7 +35,7 @@ export function DashboardView({ data, name, unit, unread, staff }: { data: DashD
 
   return (
     <>
-      <Topbar name={name} unit={unit} unread={unread} />
+      <Topbar name={name} avatar={avatar} unit={unit} unread={unread} />
 
       <StaggerList as="div" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 [&>*]:min-w-0">
         {/* Hero */}
@@ -167,7 +167,7 @@ export function DashboardView({ data, name, unit, unread, staff }: { data: DashD
                 <ul className="divide-y divide-line">
                   {techs.map((p, i) => (
                     <li key={p.id} className="grid grid-cols-[36px_1fr_auto] items-center gap-3 py-2.5">
-                      <span className={`w-9 h-9 rounded-full text-white flex items-center justify-center text-sm font-bold ${avatarTones[i % avatarTones.length]}`}>{p.name.trim().split(" ").pop()?.[0]}</span>
+                      <UserAvatar name={p.name} path={p.avatar} className={`text-white ${avatarTones[i % avatarTones.length]}`} />
                       <div className="min-w-0">
                         <p className="text-sm font-semibold leading-snug">{p.name}</p>
                         <p className="text-xs text-muted leading-snug">{p.place}</p>

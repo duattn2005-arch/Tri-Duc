@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/lib/auth";
+import { getProfile, requireRole } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { must, run, str } from "@/lib/action";
 import { roleLabel, type Role } from "@/lib/types";
@@ -82,5 +82,34 @@ export async function updateUser(id: string, fd: FormData) {
     }
     must(await supabase.from("profiles").update({ full_name, phone, role: r, active, ...(newLogin && { email: newLogin }) }).eq("id", id));
     revalidatePath("/ky-thuat-vien");
+  });
+}
+
+// Ảnh đại diện: chính chủ hoặc admin; đường dẫn phải nằm trong thư mục của người đó. Xóa ảnh cũ trên Storage
+export async function setAvatar(id: string, path: string | null) {
+  return run(async () => {
+    const me = await getProfile();
+    if (me.id !== id && me.role !== "admin") throw new Error("Bạn không có quyền đổi ảnh của người khác");
+    if (path && (!path.startsWith(`${id}/`) || path.includes(".."))) throw new Error("Đường dẫn ảnh không hợp lệ");
+    const admin = createServiceClient();
+    const old = must(await admin.from("profiles").select("avatar_path").eq("id", id).maybeSingle());
+    if (!old) throw new Error("Không tìm thấy tài khoản");
+    must(await admin.from("profiles").update({ avatar_path: path }).eq("id", id));
+    if (old.avatar_path && old.avatar_path !== path) await admin.storage.from("avatars").remove([old.avatar_path]);
+    revalidatePath("/", "layout");
+  });
+}
+
+// Xóa hẳn tài khoản: phiếu đã giao thành "chưa phân công", lịch sử quét giữ lại (không còn tên), quyền quét/thông báo bị xóa
+export async function deleteUser(id: string) {
+  return run(async () => {
+    const me = await requireRole("admin");
+    if (id === me.id) throw new Error("Không thể tự xóa tài khoản của mình");
+    const admin = createServiceClient();
+    const p = must(await admin.from("profiles").select("avatar_path").eq("id", id).maybeSingle());
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) throw new Error("Không xóa được tài khoản, vui lòng thử lại");
+    if (p?.avatar_path) await admin.storage.from("avatars").remove([p.avatar_path]);
+    revalidatePath("/", "layout");
   });
 }

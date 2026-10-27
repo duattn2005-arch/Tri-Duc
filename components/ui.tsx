@@ -18,6 +18,16 @@ export const PriorityBadge = ({ p }: { p: Priority }) => {
   return <span className={`inline-flex items-center gap-1 whitespace-nowrap min-h-6 px-2 py-0.5 rounded-full border text-xs leading-tight font-semibold ${priorityStyle[p]}`}><Icon className="w-3.5 h-3.5" />{priorityLabel[p]}</span>;
 };
 
+// Ảnh đại diện: chữ cái đầu nằm dưới, ảnh (bucket công khai "avatars") phủ lên; mất mạng/ảnh lỗi vẫn thấy chữ cái
+export const avatarUrl = (path?: string | null) => (path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${path}` : null);
+export const UserAvatar = ({ name, path, size = 36, className = "bg-primary-soft text-primary-strong" }: { name: string; path?: string | null; size?: number; className?: string }) => (
+  <span style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }} className={`relative rounded-full overflow-hidden flex items-center justify-center font-bold shrink-0 select-none ${className}`}>
+    {name.trim().split(" ").pop()?.[0]?.toUpperCase() || "?"}
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {path && <img src={avatarUrl(path)!} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />}
+  </span>
+);
+
 export const Empty = ({ children = "Chưa có dữ liệu" }: { children?: React.ReactNode }) => (
   <div className="card p-10 text-center text-sm text-muted">
     <span className="mx-auto mb-3 w-12 h-12 rounded-2xl bg-soft flex items-center justify-center"><Inbox className="w-6 h-6 text-subtle" /></span>

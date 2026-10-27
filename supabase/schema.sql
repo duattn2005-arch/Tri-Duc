@@ -464,6 +464,17 @@ drop policy if exists ticket_files_delete on storage.objects;
 create policy ticket_files_delete on storage.objects for delete to authenticated
   using (bucket_id = 'ticket-files' and (public.is_staff() or owner = auth.uid()));
 
+-- ===== Ảnh đại diện: bucket công khai, thư mục đầu = id người dùng; chính chủ hoặc admin được tải lên/xóa =====
+alter table profiles add column if not exists avatar_path text;
+insert into storage.buckets (id, name, public) values ('avatars', 'avatars', true)
+  on conflict (id) do nothing;
+drop policy if exists avatars_insert on storage.objects;
+create policy avatars_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and ((storage.foldername(name))[1] = auth.uid()::text or public.my_role() = 'admin'));
+drop policy if exists avatars_delete on storage.objects;
+create policy avatars_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and ((storage.foldername(name))[1] = auth.uid()::text or public.my_role() = 'admin'));
+
 -- Realtime: app tự làm mới khi phiếu/thông báo thay đổi
 do $$ begin
   alter publication supabase_realtime add table tickets;

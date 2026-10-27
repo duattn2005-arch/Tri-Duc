@@ -7,12 +7,13 @@ import { motion, useReducedMotion } from "motion/react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
 import { ArrowDown, ArrowUp, Bell, Building2, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Cpu, Moon, Search, Sun, Sunset, UserRound, Wrench } from "lucide-react";
 import { CountUp } from "@/components/CountUp";
+import { UserAvatar } from "@/components/ui";
 import { addMonth, type DashData, type Stat } from "./data";
 
 const tz = "Asia/Ho_Chi_Minh";
 
 // Header trang: lời chào theo giờ VN, ngày tiếng Việt; máy tính có ô tìm kiếm (Ctrl K), chuông, avatar
-export function Topbar({ name, unit, unread }: { name: string; unit: string; unread: number }) {
+export function Topbar({ name, avatar, unit, unread }: { name: string; avatar?: string | null; unit: string; unread: number }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
   const h = +now.toLocaleString("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" });
@@ -46,7 +47,7 @@ export function Topbar({ name, unit, unread }: { name: string; unit: string; unr
           {unread > 0 && <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-danger ring-2 ring-surface" />}
         </Link>
         <button type="button" onClick={() => window.dispatchEvent(new Event("open-account-menu"))} className="flex items-center gap-2 h-11 pl-1.5 pr-3 rounded-2xl bg-surface border border-line hover:border-primary-line transition" aria-label="Tài khoản">
-          <span className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">{first[0]}</span>
+          <UserAvatar name={name} path={avatar} size={32} className="bg-primary text-white" />
           <span className="text-sm font-semibold">{first}</span>
           <ChevronDown className="w-4 h-4 text-muted" />
         </button>

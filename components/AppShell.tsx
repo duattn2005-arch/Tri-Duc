@@ -8,6 +8,7 @@ import { motion } from "motion/react";
 import { navItems, bottomNav, secondaryNav } from "@/config/nav";
 import { brand } from "@/config/brand";
 import { BrandLogo } from "./BrandLogo";
+import { UserAvatar } from "./ui";
 import { InstallApp } from "./InstallApp";
 import { Toaster } from "./Toaster";
 import { Offline } from "./Offline";
@@ -26,13 +27,9 @@ const Badge = ({ n, dot = false }: { n: number; dot?: boolean }) =>
     ? <span className="absolute top-1 right-1/2 translate-x-4 w-2.5 h-2.5 rounded-full bg-danger ring-2 ring-surface" />
     : <span className="ml-auto min-w-5 h-5 px-1 rounded-full bg-danger text-white text-xs font-bold flex items-center justify-center">{n > 99 ? "99+" : n}</span>;
 
-type User = { id: string; name: string; role: string };
+type User = { id: string; name: string; role: string; avatar?: string | null };
 
-const Avatar = ({ name, size = 36 }: { name: string; size?: number }) => (
-  <span style={{ width: size, height: size }} className="rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0 select-none">
-    {name.split(" ").pop()?.[0] ?? "?"}
-  </span>
-);
+const Avatar = ({ name, avatar, size = 36 }: { name: string; avatar?: string | null; size?: number }) => <UserAvatar name={name} path={avatar} size={size} className="bg-primary text-white" />;
 
 // Bố cục: điện thoại = header 56px + thanh dưới; tablet (md) = rail biểu tượng; máy tính (lg) = sidebar đầy đủ
 export function AppShell({ children, user, account, unread = 0 }: { children: React.ReactNode; user: User; account: React.ReactNode; unread?: number }) {
@@ -76,7 +73,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
         </nav>
         <div className="hidden lg:block px-3 pb-2 space-y-2"><SyncStatus /><InstallApp /></div>
         <button type="button" onClick={() => setMenu(true)} className="flex items-center justify-center lg:justify-start gap-2.5 border-t border-line p-3 hover:bg-soft transition text-left" aria-label="Tài khoản">
-          <Avatar name={user.name} />
+          <Avatar name={user.name} avatar={user.avatar} />
           <span className="hidden lg:block min-w-0">
             <span className="block text-sm font-semibold leading-snug">{user.name}</span>
             <span className="block text-xs text-muted">{user.role}</span>
@@ -91,7 +88,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
           <div className="flex items-center gap-2">
             <SyncStatus />
             <button type="button" onClick={() => setMenu(true)} className="active:scale-90 transition rounded-full" aria-label="Tài khoản và menu">
-              <Avatar name={user.name} size={34} />
+              <Avatar name={user.name} avatar={user.avatar} size={34} />
             </button>
           </div>
         </header>
@@ -133,7 +130,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
       {/* Menu avatar: mục phụ + giao diện + tài khoản */}
       <Sheet open={menu} onClose={() => setMenu(false)} title="Tài khoản">
         <div className="flex items-center gap-3 mb-4">
-          <Avatar name={user.name} size={44} />
+          <Avatar name={user.name} avatar={user.avatar} size={44} />
           <div className="min-w-0">
             <p className="font-semibold leading-snug">{user.name}</p>
             <p className="text-xs text-muted">{user.role}</p>

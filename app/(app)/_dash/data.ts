@@ -8,7 +8,7 @@ export type RawTicket = {
   devices: { name: string; location: string | null } | null; customers: { name: string } | null; technician: { full_name: string } | null;
 };
 export type RawLog = { technician_id: string; action: string; allowed: boolean; created_at: string; devices: { name: string; location: string | null; customers: { name: string } | null } | null };
-export type RawTech = { id: string; full_name: string };
+export type RawTech = { id: string; full_name: string; avatar_path: string | null };
 
 export type Stat = { n: number; delta: number | null };
 export type TechState = "working" | "moving" | "offline";
@@ -18,7 +18,7 @@ export type DashData = {
   queue: { id: string; code: string; title: string; device: string; place: string; customer: string; status: TicketStatus; priority: Priority; ago: string }[];
   schedule: { day: string; today: boolean; items: { id: string; time: string; title: string; tech: string; place: string; live: boolean }[] };
   trend: Record<"7" | "30" | "90" | "365", { label: string; n: number }[]>;
-  techs: { id: string; name: string; place: string; state: TechState; count: number }[] | null;
+  techs: { id: string; name: string; avatar: string | null; place: string; state: TechState; count: number }[] | null;
 };
 
 const rank: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
@@ -113,7 +113,7 @@ export function buildDashboard(
       const place = state === "working"
         ? [l!.devices?.location, l!.devices?.customers?.name].filter(Boolean).join(" · ") || l!.devices?.name || "—"
         : mine[0] ? [mine[0].devices?.location, mine[0].customers?.name].filter(Boolean).join(" · ") || "—" : "Chưa có phiếu";
-      return { id: p.id, name: p.full_name, place, state, count: mine.length };
+      return { id: p.id, name: p.full_name, avatar: p.avatar_path, place, state, count: mine.length };
     }).sort((a, b) => order[a.state] - order[b.state] || b.count - a.count).slice(0, 5);
   }
 

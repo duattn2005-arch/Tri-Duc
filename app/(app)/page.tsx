@@ -16,7 +16,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       .select("id, code, title, status, priority, technician_id, scheduled_start, scheduled_end, completed_at, created_at, devices(name, location), customers(name), technician:profiles!technician_id(full_name)")
       .order("created_at", { ascending: false }).limit(2000),
     supabase.from("scan_logs").select("technician_id, action, allowed, created_at, devices(name, location, customers(name))").gte("created_at", since).order("created_at", { ascending: false }),
-    staff ? supabase.from("profiles").select("id, full_name").eq("role", "technician").eq("active", true).order("full_name") : Promise.resolve({ data: null }),
+    staff ? supabase.from("profiles").select("id, full_name, avatar_path").eq("role", "technician").eq("active", true).order("full_name") : Promise.resolve({ data: null }),
     supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", profile.id).is("read_at", null),
   ]);
 
@@ -24,5 +24,5 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     { tickets: (t ?? []) as unknown as RawTicket[], logs: (l ?? []) as unknown as RawLog[], techs: p as RawTech[] | null },
     { month: sp.thang, day: sp.ngay },
   );
-  return <DashboardView data={data} name={profile.full_name ?? ""} unit={brand.companyName} unread={count ?? 0} staff={staff} />;
+  return <DashboardView data={data} name={profile.full_name ?? ""} avatar={profile.avatar_path} unit={brand.companyName} unread={count ?? 0} staff={staff} />;
 }
