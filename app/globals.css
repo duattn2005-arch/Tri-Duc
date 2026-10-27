@@ -207,3 +207,6 @@ body {
 /* Icon lucide nét mảnh toàn app */
 .lucide { stroke-width: 1.75; }
 
+
+/* Không kéo-để-tải-lại (trình duyệt hiện vòng xoay): dữ liệu đã tự cập nhật qua Realtime */
+html, body { overscroll-behavior-y: none; }

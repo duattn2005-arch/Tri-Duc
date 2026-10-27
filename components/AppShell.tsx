@@ -14,7 +14,6 @@ import { Toaster } from "./Toaster";
 import { Offline } from "./Offline";
 import { Sheet } from "./Sheet";
 import { ThemeToggle } from "./ThemeToggle";
-import { PullToRefresh } from "./PullToRefresh";
 import { Realtime } from "./Realtime";
 import { SyncStatus } from "./SyncStatus";
 import { OfflineBoot } from "./OfflineBoot";
@@ -93,9 +92,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
           </div>
         </header>
 
-        <PullToRefresh>
-          <main className="flex-1 px-4 md:px-6 lg:px-8 pt-4 md:pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] has-[.fab]:pb-[calc(160px+env(safe-area-inset-bottom))] md:pb-8 md:has-[.fab]:pb-24 lg:has-[.fab]:pb-8">{children}</main>
-        </PullToRefresh>
+        <main className="flex-1 px-4 md:px-6 lg:px-8 pt-4 md:pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] has-[.fab]:pb-[calc(160px+env(safe-area-inset-bottom))] md:pb-8 md:has-[.fab]:pb-24 lg:has-[.fab]:pb-8">{children}</main>
         <footer className="hidden lg:block px-8 pb-6 text-xs text-subtle print:hidden">© {new Date().getFullYear()} {brand.companyName}</footer>
       </div>
 
