@@ -1,31 +1,31 @@
 import Link from "next/link";
-import { Building2, Cpu, MapPin, Navigation, Pencil, Phone, Plus, Printer, QrCode, RefreshCw, Trash2 } from "lucide-react";
+import { Building2, Cpu, ExternalLink, Globe, MapPin, Navigation, Pencil, Phone, Plus, Printer, QrCode, RefreshCw, Trash2 } from "lucide-react";
 import { GeoInputs } from "./GeoInputs";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { QrImage } from "@/components/QrImage";
 import { DataTable, DeviceImage } from "@/components/ui";
-import { catalog, catalogFor, categories, type Category } from "@/lib/catalog";
+import { catalog, catalogFor, catalogImage, categories, type CatalogItem, type Category } from "@/lib/catalog";
 import { getProfile, isStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Customer, Device } from "@/lib/types";
 import { deleteCustomer, deleteDevice, rotateToken, saveCustomer, saveDevice } from "./actions";
 
-function DeviceFields({ d, customers }: { d?: Device; customers: { id: string; name: string }[] }) {
+function DeviceFields({ d, customers, preset }: { d?: Device; customers: { id: string; name: string }[]; preset?: CatalogItem }) {
   return (
     <div className="grid sm:grid-cols-2 gap-3">
       <Field label="Mã thiết bị *"><input name="code" required defaultValue={d?.code} className="input font-mono" placeholder="VD: TB-0007" /></Field>
-      <Field label="Tên thiết bị *"><input name="name" required defaultValue={d?.name} className="input" /></Field>
+      <Field label="Tên thiết bị *"><input name="name" required defaultValue={d?.name ?? preset?.title} className="input" /></Field>
       <Field label="Dòng máy (ảnh + mẫu bảo dưỡng)">
-        <select name="catalog_id" defaultValue={d?.catalog_id ?? catalogFor(d ?? {})?.id ?? ""} className="input">
+        <select name="catalog_id" defaultValue={d?.catalog_id ?? preset?.id ?? catalogFor(d ?? {})?.id ?? ""} className="input">
           <option value="">— Khác / không có trong danh mục —</option>
           {(Object.keys(categories) as Category[]).map((k) => (
             <optgroup key={k} label={categories[k].label}>{catalog.filter((c) => c.category === k).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
           ))}
         </select>
       </Field>
-      <Field label="Model"><input name="model" defaultValue={d?.model ?? ""} className="input" /></Field>
+      <Field label="Model"><input name="model" defaultValue={d?.model ?? preset?.code ?? ""} className="input" /></Field>
       <Field label="Số serial"><input name="serial" defaultValue={d?.serial ?? ""} className="input font-mono" /></Field>
       <Field label="Khách hàng">
         <select name="customer_id" defaultValue={d?.customer_id ?? ""} className="input">
@@ -59,22 +59,69 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
   const supabase = await createClient();
   const term = q?.replace(/[,()%*]/g, " ").trim();
   const isCustomers = tab === "khach-hang";
+  const isModels = tab === "dong-may";
 
   let cq = supabase.from("customers").select("*").order("name");
   if (isCustomers && term) cq = cq.or(`name.ilike.%${term}%,address.ilike.%${term}%,contact_name.ilike.%${term}%`);
   let dq = supabase.from("devices").select("*, customers(name)").order("code");
   if (!isCustomers && term) dq = dq.or(`code.ilike.%${term}%,name.ilike.%${term}%,serial.ilike.%${term}%`);
-  const [{ data: customers }, { data: devices }] = await Promise.all([cq, isCustomers ? { data: [] } : dq]);
+  const [{ data: customers }, { data: devices }] = await Promise.all([cq, isCustomers || isModels ? { data: [] } : dq]);
   const allCustomers = customers ?? [];
 
   // Nút gạt Thiết bị / Khách hàng
   const seg = (on: boolean) => `flex-1 text-center py-2 rounded-lg text-sm font-semibold transition ${on ? "bg-surface text-primary shadow-sm" : "text-muted"}`;
   const tabs = (
-    <div className="flex p-1 bg-soft rounded-xl mb-3 lg:max-w-sm" role="tablist">
-      <Link href="/thiet-bi" className={seg(!isCustomers)} role="tab" aria-selected={!isCustomers}>Thiết bị</Link>
+    <div className="flex p-1 bg-soft rounded-xl mb-3 lg:max-w-md" role="tablist">
+      <Link href="/thiet-bi" className={seg(!isCustomers && !isModels)} role="tab" aria-selected={!isCustomers && !isModels}>Thiết bị</Link>
+      <Link href="/thiet-bi?tab=dong-may" className={seg(isModels)} role="tab" aria-selected={isModels}>Dòng máy</Link>
       <Link href="/thiet-bi?tab=khach-hang" className={seg(isCustomers)} role="tab" aria-selected={isCustomers}>Khách hàng</Link>
     </div>
   );
+
+  // Tab Dòng máy: danh mục máy xét nghiệm theo loại (ảnh, hãng, xuất xứ, thông số), thêm nhanh thành thiết bị
+  if (isModels) {
+    const k = term?.toLowerCase();
+    const list = k ? catalog.filter((c) => `${c.title} ${c.brand} ${c.code}`.toLowerCase().includes(k)) : catalog;
+    return (
+      <>
+        <PageHeader title="Dòng máy" />
+        {tabs}
+        <ListToolbar key="tb" search="Tìm tên máy, hãng..." />
+        {!list.length && <p className="card p-6 text-sm text-muted text-center">Không có dòng máy khớp từ khóa.</p>}
+        {(Object.keys(categories) as Category[]).map((cat) => {
+          const items = list.filter((c) => c.category === cat);
+          if (!items.length) return null;
+          return (
+            <section key={cat} className="mb-5">
+              <h2 className="text-[17px] font-semibold mb-2.5">Máy xét nghiệm {categories[cat].label.replace(/^Máy /, "")} <span className="text-sm font-normal text-muted">· {items.length} máy · bảo dưỡng {categories[cat].interval} tháng/lần</span></h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+                {items.map((c) => (
+                  <article key={c.id} className="card p-2.5 sm:p-3 flex flex-col">
+                    <div className="relative aspect-square rounded-xl bg-white border border-line overflow-hidden">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={catalogImage(c.id)} alt={c.title} loading="lazy" className="w-full h-full object-contain p-3" />
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-surface border border-line text-xs font-medium">{c.brand}</span>
+                    </div>
+                    <h3 className="text-sm font-semibold leading-snug mt-2.5">{c.title}</h3>
+                    <p className="text-xs text-muted mt-0.5 flex items-center gap-1"><Globe className="w-3.5 h-3.5" />Xuất xứ: {c.origin}</p>
+                    <p className="text-xs text-muted mt-1.5 leading-snug flex-1">{c.summary}</p>
+                    <div className="flex gap-1.5 mt-2.5">
+                      {staff && (
+                        <Modal title={`Thêm thiết bị · ${c.name}`} triggerClassName="btn-primary flex-1 px-2" label="Thêm vào thiết bị" trigger={<><Plus className="w-4 h-4" />Thêm</>}>
+                          <ActionForm action={saveDevice.bind(null, null)} done="Đã thêm thiết bị"><DeviceFields customers={allCustomers} preset={c} /></ActionForm>
+                        </Modal>
+                      )}
+                      <a href={c.url} target="_blank" rel="noreferrer" className={`btn-outline px-2.5 ${staff ? "" : "flex-1"}`} aria-label={`Xem ${c.name} trên thietbiytegroup.com`}><ExternalLink className="w-4 h-4" />{!staff && "Chi tiết"}</a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </>
+    );
+  }
   // Nhãn chữ của nút thao tác: ẩn trong bảng máy tính (chỉ icon), hiện trong menu ⋯
   const L = ({ children }: { children: string }) => <span className="lg:sr-only">{children}</span>;
 
