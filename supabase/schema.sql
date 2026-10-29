@@ -290,6 +290,8 @@ returns double precision language sql immutable as $$
 $$;
 
 -- Quét QR: kiểm quyền + ghi log (cả khi bị từ chối) + thông báo khi từ chối
+-- Bỏ bản cũ 5 tham số (DB đã chạy schema trước): nếu còn thì thành 2 hàm trùng tên, lệnh grant bên dưới lỗi "not unique"
+drop function if exists perform_scan(text, scan_action, double precision, double precision, double precision);
 create or replace function perform_scan(p_token text, p_action scan_action, p_lat double precision, p_lng double precision, p_accuracy double precision, p_ticket_id uuid default null)
 returns json
 language plpgsql security definer set search_path = public as $$
@@ -523,6 +525,7 @@ create policy "sync_ops xóa của mình" on sync_ops for delete using (user_id 
 alter table scan_logs add column if not exists offline boolean not null default false;
 
 -- Như perform_scan nhưng kiểm tra tại thời điểm p_at và ghi created_at = p_at
+drop function if exists perform_scan_offline(text, scan_action, double precision, double precision, double precision, timestamptz);
 create or replace function perform_scan_offline(p_token text, p_action scan_action, p_lat double precision, p_lng double precision, p_accuracy double precision, p_at timestamptz, p_ticket_id uuid default null)
 returns json
 language plpgsql security definer set search_path = public as $$
