@@ -29,8 +29,9 @@ export function CommandPalette({ items }: { items: NavItem[] }) {
   const term = q.trim();
   const pages = items.filter((n) => !term || fold(n.label).includes(fold(term)));
   const actions: { label: string; hint: string; href: string; icon: NavItem["icon"] }[] = [
-    ...(term ? [{ label: `Tìm phiếu “${term}”`, hint: "Theo mã hoặc tiêu đề", href: `/phieu?q=${encodeURIComponent(term)}`, icon: Search }] : []),
+    // Trang khớp tên đứng trước; gõ mã phiếu thì không trang nào khớp nên "Tìm phiếu" lên đầu
     ...pages.map((n) => ({ label: n.label, hint: n.group, href: n.href, icon: n.icon })),
+    ...(term ? [{ label: `Tìm phiếu “${term}”`, hint: "Theo mã hoặc tiêu đề", href: `/phieu?q=${encodeURIComponent(term)}`, icon: Search }] : []),
   ];
   const go = (href: string) => { setOpen(false); router.push(href); };
 

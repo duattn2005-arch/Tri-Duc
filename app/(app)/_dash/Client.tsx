@@ -274,14 +274,14 @@ export function QueueCard({ queue, icon }: { queue: QueueItem[]; icon: React.Rea
               <motion.li key={t.id} variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: [0.2, 0.8, 0.2, 1] } } }}>
                 <Link href={`/phieu/${t.id}`} className="group relative flex items-center gap-3 pl-4 pr-3 py-3 rounded-2xl border border-line bg-surface/60 overflow-hidden transition duration-200 hover:bg-surface hover:border-primary-line hover:shadow-[0_10px_24px_-14px_rgba(14,124,134,0.45)]">
                   <span className={`absolute left-0 inset-y-0 w-1 ${bar[t.priority]}`} aria-hidden />
-                  <span className="icon-tile w-10 h-10 text-primary self-start sm:self-center"><DIcon className="w-5 h-5" /></span>
-                  <div className="min-w-0 flex-1 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+                  <span className="icon-tile w-10 h-10 text-primary self-start xl:self-center"><DIcon className="w-5 h-5" /></span>
+                  <div className="min-w-0 flex-1 xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-4">
                     <div className="min-w-0">
                       <p className="font-semibold leading-snug">{t.title}</p>
                       <p className="text-[13px] text-muted mt-0.5"><span className="font-mono text-xs">{t.code}</span> · {t.ago}{t.device !== t.title && ` · ${t.device}`}</p>
                       {where && <p className="text-[13px] text-muted mt-0.5 flex items-start gap-1"><MapPin className="w-3.5 h-3.5 mt-[3px] shrink-0 text-subtle" />{where}</p>}
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 mt-2 sm:mt-0 sm:justify-end">
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2 xl:mt-0 xl:justify-end">
                       <StatusBadge s={t.status} /><PriorityBadge p={t.priority} />
                       {t.overdue && t.priority !== "urgent" && <span className="inline-flex items-center min-h-6 px-2 rounded-full bg-danger-soft text-danger border border-danger/30 text-xs font-semibold whitespace-nowrap">Quá hạn</span>}
                     </div>

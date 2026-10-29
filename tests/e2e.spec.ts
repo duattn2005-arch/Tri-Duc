@@ -95,8 +95,12 @@ test.describe("Role-based Navigation & Access Control", () => {
   });
 });
 
+// Mã phiếu sinh theo tháng (PSC-YYMM-…), nên nhận diện phiếu seed bằng ID cố định trong link
+const T1 = 'href="/phieu/30000000-0000-0000-0000-000000000001"'; // giao KTV1
+const T3 = 'href="/phieu/30000000-0000-0000-0000-000000000003"'; // giao KTV2
+
 test.describe("Technician Ticket Scoping & Isolation", () => {
-  test("KTV1 sees assigned tickets (YC-2610-0001) but not KTV2 tickets (YC-2610-0003)", async ({ page }) => {
+  test("KTV1 sees own assigned ticket but not KTV2 tickets", async ({ page }) => {
     await page.goto("/dang-nhap");
     await page.fill("input[name='email']", "ktv1@triduc.vn");
     await page.fill("input[name='password']", "TriDuc@123");
@@ -105,11 +109,11 @@ test.describe("Technician Ticket Scoping & Isolation", () => {
 
     await page.goto("/phieu");
     const content = await page.content();
-    expect(content).toContain("YC-2610-0001");
-    expect(content).not.toContain("YC-2610-0003");
+    expect(content).toContain(T1);
+    expect(content).not.toContain(T3);
   });
 
-  test("KTV2 sees assigned tickets (YC-2610-0003) but not KTV1 tickets (YC-2610-0001)", async ({ page }) => {
+  test("KTV2 sees own assigned ticket but not KTV1 tickets", async ({ page }) => {
     await page.goto("/dang-nhap");
     await page.fill("input[name='email']", "ktv2@triduc.vn");
     await page.fill("input[name='password']", "TriDuc@123");
@@ -118,8 +122,8 @@ test.describe("Technician Ticket Scoping & Isolation", () => {
 
     await page.goto("/phieu");
     const content = await page.content();
-    expect(content).toContain("YC-2610-0003");
-    expect(content).not.toContain("YC-2610-0001");
+    expect(content).toContain(T3);
+    expect(content).not.toContain(T1);
   });
 });
 
