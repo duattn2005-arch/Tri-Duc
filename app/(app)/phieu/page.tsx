@@ -79,7 +79,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           const red = k === "qua_han" && n > 0;
           return (
             <Link key={k} href={href({ trang_thai: k })} scroll={false}
-              className={`inline-flex items-center justify-center text-center leading-tight gap-1.5 min-h-8 py-1 px-2 sm:px-3 rounded-full text-sm font-medium border transition active:scale-95 ${
+              className={`inline-flex items-center justify-center text-center leading-tight gap-1.5 min-h-10 sm:min-h-8 py-1 px-2 sm:px-3 rounded-full text-sm font-medium border transition active:scale-95 ${
                 on ? (red ? "bg-danger border-danger text-white" : "bg-primary border-primary text-white") : red ? "bg-surface border-danger/40 text-danger" : "bg-surface border-line text-muted"
               }`}>
               {label}

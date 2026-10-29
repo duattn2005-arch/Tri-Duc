@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ClipboardList, QrCode, ScanLine, KeyRound,
-  History, Users, CalendarDays, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, type LucideIcon,
+  History, Users, CalendarDays, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/types";
 
@@ -21,9 +21,11 @@ export const navItems: NavItem[] = [
   { href: "/lich-su-quet", label: "Lịch sử quét", short: "Lịch sử", icon: History, group: "Thiết bị & QR", roles: ["admin", "manager"] },
   { href: "/phan-quyen", label: "Phân quyền quét", short: "Phân quyền", icon: KeyRound, group: "Thiết bị & QR", roles: ["admin", "manager"] },
   { href: "/kinh-doanh", label: "Tổng quan kinh doanh", short: "Kinh doanh", icon: BriefcaseBusiness, group: "Kinh doanh", roles: SALES },
+  { href: "/co-hoi", label: "Cơ hội kinh doanh", short: "Cơ hội", icon: Target, group: "Kinh doanh", roles: SALES },
   { href: "/bao-gia", label: "Báo giá", short: "Báo giá", icon: FileText, group: "Kinh doanh", roles: SALES },
   { href: "/khach-hang", label: "Khách hàng", short: "Khách hàng", icon: Building2, group: "Kinh doanh", roles: SALES },
   { href: "/hang-hoa", label: "Hàng hóa & dịch vụ", short: "Hàng hóa", icon: Package, group: "Kinh doanh", roles: SALES },
+  { href: "/bao-cao-kinh-doanh", label: "Báo cáo kinh doanh", short: "Báo cáo", icon: BarChart3, group: "Kinh doanh", roles: SALES },
   { href: "/cai-dat-bao-gia", label: "Cài đặt báo giá", short: "Cài đặt", icon: Settings2, group: "Kinh doanh", roles: ["admin"] },
   { href: "/ky-thuat-vien", label: "Nhân viên", short: "Nhân viên", icon: Users, group: "Hệ thống", roles: ["admin", "manager"] },
   { href: "/thong-bao", label: "Thông báo", short: "Thông báo", icon: Bell, group: "Hệ thống" },

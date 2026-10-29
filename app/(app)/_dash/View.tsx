@@ -121,7 +121,7 @@ export function DashboardView({ data, name, avatar, unread, staff, products }: {
             <KpiCard label="Phiếu đang mở" kpi={kpi.open} icon={<ClipboardList />} tone="bg-primary-soft text-primary" href="/phieu?trang_thai=mo" goodUp={false} />
             <KpiCard label="Quá hạn" kpi={kpi.overdue} icon={<AlertTriangle />} tone="bg-danger-soft text-danger" href="/phieu?trang_thai=qua_han" goodUp={false} alert />
             <KpiCard label={`Hoàn thành T${kpi.month}`} kpi={kpi.done} icon={<CheckCircle2 />} tone="bg-emerald-50 text-emerald-700" href="/phieu?trang_thai=done" goodUp />
-            <KpiCard label="Thiết bị đang hoạt động" kpi={kpi.devicesOk} icon={<MonitorCheck />} tone="bg-teal-50 text-teal-700" href="/thiet-bi" goodUp />
+            <KpiCard label="Thiết bị đang hoạt động" kpi={kpi.devicesOk} icon={<MonitorCheck />} tone="bg-medical/10 text-medical" href="/thiet-bi" goodUp />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-5">
             <Panel title="Thiết bị theo tình trạng" href="/thiet-bi" link="Xem chi tiết">

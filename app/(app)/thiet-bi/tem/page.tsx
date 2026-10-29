@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { PrintButton } from "@/components/PrintButton";
@@ -23,7 +24,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
         <h1 className="text-xl font-bold">In tem QR ({devices.length})</h1>
         {devices.length > 0 && <PrintButton />}
       </div>
-      {!devices.length ? <Empty>Chưa chọn thiết bị nào. Quay lại danh sách và tích chọn thiết bị cần in.</Empty> : (
+      {!devices.length ? <Empty action={<Link href="/thiet-bi" className="btn-primary">Về danh sách thiết bị</Link>}>Chưa chọn thiết bị nào. Quay lại danh sách và tích chọn thiết bị cần in.</Empty> : (
         <div className="grid sm:grid-cols-2 gap-4 print:grid-cols-2 print:gap-3">
           {devices.map((d) => (
             <div key={d.id} className="bg-surface border-2 border-primary rounded-xl p-4 flex gap-4 break-inside-avoid">

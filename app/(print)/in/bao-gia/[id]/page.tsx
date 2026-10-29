@@ -69,7 +69,8 @@ export default async function PrintQuote({ params }: { params: Promise<{ id: str
       </div>
       {draft && <p className="w-[210mm] max-w-full mx-auto mb-2 px-2 text-sm text-[#b45309] print:hidden">Báo giá đang ở trạng thái “{quoteStatusLabel[q.status]}”: bản in có dòng chữ BẢN NHÁP cho tới khi được duyệt.</p>}
       <article className="quote sheet relative w-[210mm] min-h-[297mm] mx-auto bg-white shadow-lg print:shadow-none px-[15mm] py-[14mm] print:w-auto print:min-h-0 text-[13.5px] leading-[1.45] text-black">
-        {draft && <span className="pointer-events-none absolute inset-x-0 top-[38%] text-center text-[64px] font-bold tracking-[0.2em] text-black/[0.06] -rotate-12 select-none" aria-hidden>BẢN NHÁP</span>}
+        {/* Khi in: fixed để chữ BẢN NHÁP lặp lại trên mọi trang */}
+        {draft && <span className="pointer-events-none absolute print:fixed inset-x-0 top-[38%] print:top-[42%] text-center text-[64px] font-bold tracking-[0.2em] text-black/[0.06] -rotate-12 select-none" aria-hidden>BẢN NHÁP</span>}
         <header className="flex items-center gap-5">
           <div className="shrink-0"><BrandLogo height={58} /></div>
           <div className="min-w-0">
@@ -140,28 +141,31 @@ export default async function PrintQuote({ params }: { params: Promise<{ id: str
           </tbody>
         </table>
 
-        <section className="mt-5 break-inside-avoid">
-          <p className="font-bold underline">Các điều khoản chung:</p>
+        <section className="mt-5">
+          <p className="font-bold underline break-after-avoid">Các điều khoản chung:</p>
           <ul className="list-disc pl-6 mt-1 space-y-0.5">
             {terms.map(([k, v]) => (
               <li key={k}><b>{k}:</b> <span className="whitespace-pre-line">{v}</span></li>
             ))}
           </ul>
           {s["company.bank"] && (
-            <div className="mt-1 pl-2">
+            <div className="mt-1 pl-2 break-inside-avoid">
               <p className="italic">Thông tin chuyển khoản:</p>
               {s["company.bank"].split("\n").filter(Boolean).map((l, i) => <p key={i} className="pl-3">- <i>{l}</i></p>)}
             </div>
           )}
+        </section>
+
+        {/* Hiệu lực + lời kết + chữ ký đi cùng nhau: chữ ký không bị đẩy sang trang mới một mình */}
+        <div className="break-inside-avoid">
           {q.validity_terms && <p className="mt-1 font-bold">Báo giá có giá trị: {q.validity_terms}</p>}
           {q.note && <p className="mt-1 whitespace-pre-line"><b>Ghi chú:</b> {q.note}</p>}
           {s["quote.closing"] && <p className="mt-4 font-bold italic">{s["quote.closing"]}</p>}
-        </section>
-
-        <section className="mt-6 grid grid-cols-2 text-center break-inside-avoid">
-          <div><p className="font-bold uppercase">Người lập</p><p className="italic text-[12px]">(Ký, ghi rõ họ tên)</p><p className="mt-20 font-bold">{q.creator?.full_name}</p></div>
-          <div><p className="font-bold uppercase">Đại diện công ty</p><p className="italic text-[12px]">(Ký tên, đóng dấu)</p><p className="mt-20 font-bold">{q.approver?.full_name ?? ""}</p></div>
-        </section>
+          <section className="mt-6 grid grid-cols-2 text-center">
+            <div><p className="font-bold uppercase">Người lập</p><p className="italic text-[12px]">(Ký, ghi rõ họ tên)</p><p className="mt-20 font-bold">{q.creator?.full_name}</p></div>
+            <div><p className="font-bold uppercase">Đại diện công ty</p><p className="italic text-[12px]">(Ký tên, đóng dấu)</p><p className="mt-20 font-bold">{q.approver?.full_name ?? ""}</p></div>
+          </section>
+        </div>
       </article>
     </>
   );

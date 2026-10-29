@@ -104,8 +104,8 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
                       <img src={url(p.path)} alt="Ảnh phiếu" className="w-full h-full object-cover" />
                     </a>
                     {(staff || p.created_by === profile.id) && (
-                      <ActionButton action={deletePhoto.bind(null, t.id, p.id)} confirm="Xóa ảnh này?" className="absolute top-1.5 right-1.5 p-1 rounded-full bg-surface/90 text-danger shadow">
-                        <X className="w-3.5 h-3.5" /><span className="sr-only">Xóa ảnh</span>
+                      <ActionButton action={deletePhoto.bind(null, t.id, p.id)} confirm="Xóa ảnh này?" className="absolute top-1.5 right-1.5 w-9 h-9 flex items-center justify-center rounded-full bg-surface/90 text-danger shadow">
+                        <X className="w-4 h-4" /><span className="sr-only">Xóa ảnh</span>
                       </ActionButton>
                     )}
                   </div>
@@ -125,7 +125,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
                       {p.note && <p className="text-[13px] text-muted break-words">{p.note}</p>}
                     </div>
                     {(staff || p.created_by === profile.id) && (
-                      <ActionButton action={deletePart.bind(null, t.id, p.id)} confirm={`Xóa linh kiện ${p.name}?`} className="p-1 text-danger">
+                      <ActionButton action={deletePart.bind(null, t.id, p.id)} confirm={`Xóa linh kiện ${p.name}?`} className="w-10 h-10 -my-1 -mr-2 shrink-0 flex items-center justify-center rounded-lg text-danger hover:bg-danger-soft">
                         <X className="w-4 h-4" /><span className="sr-only">Xóa linh kiện</span>
                       </ActionButton>
                     )}
@@ -134,7 +134,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
               </ul>
             ) : <p className="text-[15px] lg:text-sm text-muted mb-3">Chưa có linh kiện thay thế.</p>}
             {t.status !== "done" && t.status !== "cancelled" && (
-              <PartForm action={addPart.bind(null, t.id)} id={t.id} submit="Thêm" resetOnSuccess className="grid grid-cols-[1fr_6.5rem] gap-2 items-end">
+              <PartForm action={addPart.bind(null, t.id)} id={t.id} submit="Thêm" resetOnSuccess className="grid grid-cols-[1fr_6.5rem] gap-2 items-end [&>button]:col-span-2 sm:[&>button]:justify-self-start [&>p]:col-span-2">
                 <Field label="Tên linh kiện"><input name="name" required className="input" /></Field>
                 <Field label="Số lượng"><input name="quantity" type="number" min="0.01" step="any" defaultValue={1} className="input" /></Field>
                 <div className="col-span-2"><Field label="Ghi chú"><input name="note" className="input" /></Field></div>

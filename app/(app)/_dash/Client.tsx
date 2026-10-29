@@ -71,7 +71,7 @@ export function Topbar({ name, avatar, unread, summary }: { name: string; avatar
 // Thẻ KPI: ô icon màu, số lớn, chênh lệch có mũi tên; bấm để mở danh sách liên quan
 export function KpiCard({ label, kpi, icon, tone, href, goodUp, alert = false }: { label: string; kpi: Kpi; icon: React.ReactNode; tone: string; href: string; goodUp: boolean | null; alert?: boolean }) {
   const d = kpi.delta;
-  const dTone = !d || goodUp == null ? "text-muted" : (d > 0) === goodUp ? "text-emerald-600" : "text-danger";
+  const dTone = !d || goodUp == null ? "text-muted" : (d > 0) === goodUp ? "text-emerald-700" : "text-danger";
   return (
     <Link href={href} className="group card card-hover relative flex flex-col p-3.5 sm:p-4 min-w-0">
       <div className="flex items-center gap-2.5 pr-4">

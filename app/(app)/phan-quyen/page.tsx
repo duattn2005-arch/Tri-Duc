@@ -104,7 +104,7 @@ export default async function PermissionsPage({ searchParams }: { searchParams: 
           { header: "Phạm vi", icon: Crosshair, cell: (p) => <span className="wrap-break-word"><span className="text-subtle">{scopeLabel[p.scope]}:</span> {target(p)}{p.note && <span className="text-subtle"> · {p.note}</span>}</span> },
           { header: "Thời hạn", icon: CalendarRange, className: "md:whitespace-nowrap", cell: (p) => <span className="text-[13px] font-mono">{fmtDateTime(p.valid_from)} → {fmtDateTime(p.valid_to)}</span> },
           ...(staff ? [{
-            header: "Thao tác", cell: (p: Perm) => (
+            header: "Thao tác", className: "lg:min-w-[150px]", cell: (p: Perm) => (
               <>
                 {+new Date(p.valid_to) > Date.now() && (
                   <ActionButton action={revokePermission.bind(null, p.id)} confirm="Thu hồi quyền này ngay?" done="Đã thu hồi quyền" className="btn-outline px-2.5">

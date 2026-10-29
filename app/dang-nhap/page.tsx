@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="text-center mb-6">
           <Image src={brand.logo} alt={brand.companyName} title={brand.companyName} width={brand.logoWidth} height={brand.logoHeight} className="mx-auto h-16 w-auto" priority />
           <h1 className="mt-5 text-base font-bold text-primary leading-snug">{brand.companyName}</h1>
-          <p className="text-[13px] text-muted mt-1">{brand.appSubtitle}</p>
+          <p className="text-[13px] text-muted mt-1">Sửa chữa, bảo trì &amp; kinh doanh thiết bị y tế</p>
         </div>
         {da_xac_nhan && (
           <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-3">Đã xác nhận email. Bạn đăng nhập được sau khi quản trị viên duyệt tài khoản.</p>

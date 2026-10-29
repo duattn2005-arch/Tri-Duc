@@ -248,7 +248,8 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
           { header: "Model / Serial", icon: Cpu, cell: (d) => <span className="wrap-break-word">{d.model ?? "—"}{d.serial && <span className="font-mono text-subtle wrap-anywhere"> · {d.serial}</span>}</span> },
           { header: "Khách hàng / Vị trí", icon: Building2, cell: (d) => <span className="wrap-break-word">{d.customers?.name ?? "—"}{d.location && <span className="text-subtle"> · {d.location}</span>}</span> },
           {
-            header: "Thao tác", cell: (d) => (
+            // đủ rộng cho 4 nút icon trên một hàng (máy tính)
+            header: "Thao tác", className: "lg:min-w-[184px]", cell: (d) => (
               <>
                 <Modal title={`Mã QR · ${d.code}`} triggerClassName="btn-outline px-2.5" label="Xem mã QR" trigger={<><QrCode className="w-4 h-4" /><L>Xem mã QR</L></>}>
                   <div className="flex flex-col items-center gap-3 text-center">

@@ -53,15 +53,15 @@ export default async function SalesOverviewPage() {
         actions={<Link href="/bao-gia/moi" className="btn-primary"><FilePlus2 className="w-4 h-4" />Tạo báo giá</Link>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4">
         <StatCard label="Tổng số báo giá" value={quotes.length} icon={FileText} href="/bao-gia" />
-        <StatCard label="Chờ duyệt" value={n("pending")} icon={Hourglass} tone="text-amber-600" href="/bao-gia?trang_thai=pending" />
-        <StatCard label="Đã gửi khách" value={n("sent")} icon={Send} tone="text-violet-600" href="/bao-gia?trang_thai=sent" />
-        <StatCard label="Khách chấp nhận" value={n("accepted")} icon={BadgeCheck} tone="text-emerald-600" href="/bao-gia?trang_thai=accepted" />
+        <StatCard label="Chờ duyệt" value={n("pending")} icon={Hourglass} tone="text-amber-700" href="/bao-gia?trang_thai=pending" />
+        <StatCard label="Đã gửi khách" value={n("sent")} icon={Send} tone="text-violet-700" href="/bao-gia?trang_thai=sent" />
+        <StatCard label="Khách chấp nhận" value={n("accepted")} icon={BadgeCheck} tone="text-emerald-700" href="/bao-gia?trang_thai=accepted" />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-8 flex flex-col gap-4 min-w-0">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             <div className="card p-4"><p className="text-[13px] text-muted flex items-center gap-1.5"><Banknote className="w-4 h-4 text-primary" />Tổng giá trị báo giá</p><p className="text-xl font-bold tabular-nums mt-1.5">{fmtVND(value)}</p><p className="text-xs text-subtle mt-0.5">Không tính báo giá đã hủy</p></div>
-            <div className="card p-4"><p className="text-[13px] text-muted flex items-center gap-1.5"><ClipboardCheck className="w-4 h-4 text-emerald-600" />Giá trị được chấp nhận</p><p className="text-xl font-bold tabular-nums mt-1.5">{fmtVND(acceptedValue)}</p><p className="text-xs text-subtle mt-0.5">Chưa phải doanh thu đã xuất hóa đơn</p></div>
+            <div className="card p-4"><p className="text-[13px] text-muted flex items-center gap-1.5"><ClipboardCheck className="w-4 h-4 text-emerald-700" />Giá trị được chấp nhận</p><p className="text-xl font-bold tabular-nums mt-1.5">{fmtVND(acceptedValue)}</p><p className="text-xs text-subtle mt-0.5">Chưa phải doanh thu đã xuất hóa đơn</p></div>
             <div className="card p-4"><p className="text-[13px] text-muted flex items-center gap-1.5"><TrendingUp className="w-4 h-4 text-primary" />Tỷ lệ chuyển đổi</p><p className="text-xl font-bold tabular-nums mt-1.5">{rate == null ? "Chưa có" : `${rate}%`}</p><p className="text-xs text-subtle mt-0.5">Chấp nhận / báo giá đã gửi khách</p></div>
           </div>
           <Card title="Báo giá theo tháng"><QuoteChart months={months} /></Card>

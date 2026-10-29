@@ -215,7 +215,7 @@ export function Scanner({ initialToken, ticketId }: { initialToken?: string; tic
           </label>
         )}
 
-        <div className="pt-3 border-t border-edge">
+        <div className="pt-3 border-t border-line">
           <p className="text-xs font-semibold text-muted mb-2 uppercase tracking-wide">Nhập mã thủ công (dự phòng)</p>
           <form onSubmit={handleManualSubmit} className="space-y-2">
             <div className="flex gap-2">
@@ -224,13 +224,14 @@ export function Scanner({ initialToken, ticketId }: { initialToken?: string; tic
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="VD: TB-0001 hoặc mã QR"
-                className="input text-sm flex-1"
+                aria-label="Mã thiết bị hoặc mã QR"
+                className="input flex-1"
                 disabled={checkingManual}
               />
               <button
                 type="submit"
                 disabled={checkingManual || !manualCode.trim()}
-                className="btn-primary text-sm px-3 shrink-0"
+                className="btn-primary px-3 shrink-0"
               >
                 {checkingManual ? "Kiểm tra..." : "Xác nhận"}
               </button>
@@ -274,7 +275,7 @@ export function Scanner({ initialToken, ticketId }: { initialToken?: string; tic
             <button type="button" disabled={!!busy} onClick={() => act("check_out")} className="btn-outline py-4 text-base"><LogOut className="w-5 h-5" />{busy === "check_out" ? "Đang gửi..." : "Check-out"}</button>
           </div>
           <p className="text-[13px] text-center text-muted flex items-center justify-center gap-1"><MapPin className="w-3.5 h-3.5 shrink-0" />Ghi giờ + GPS; chỉ quét được khi đang ở tại nơi khách hàng</p>
-          <button type="button" onClick={reset} className="text-sm text-muted underline w-full">Quét mã khác</button>
+          <button type="button" onClick={reset} className="min-h-11 text-sm text-muted underline w-full">Quét mã khác</button>
         </>
       )}
     </div>

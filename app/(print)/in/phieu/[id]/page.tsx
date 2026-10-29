@@ -93,7 +93,7 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
           .sheet { padding: 12mm 14mm 16mm !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
           .sheet-footer { position: fixed; left: 14mm; right: 14mm; bottom: 6mm; margin: 0 !important; }
         }`}</style>
-      <div className="w-[210mm] mx-auto mb-4 flex items-center justify-between print:hidden px-1">
+      <div className="w-[210mm] max-w-full mx-auto mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden px-2">
         <Link href={`/phieu/${t.id}`} className="btn-outline"><ArrowLeft className="w-4 h-4" />Quay lại phiếu</Link>
         <div className="flex items-center gap-3">
           <span className="text-xs text-[#505f76] hidden sm:inline">Chọn &quot;Lưu dưới dạng PDF&quot; trong hộp thoại in để tải file PDF</span>

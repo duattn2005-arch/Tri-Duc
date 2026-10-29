@@ -113,10 +113,10 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = da
         <table className="w-full table-fixed border-collapse text-xs">
           <thead>
             <tr>
-              <th className="w-[72px] bg-primary text-white">
+              <th className="w-[72px] bg-soft text-muted border-b border-line">
                 {nav && <span className="flex justify-center gap-1">
-                  <Link href={nav.prev} aria-label="Tuần trước" className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-white/15">←</Link>
-                  <Link href={nav.next} aria-label="Tuần sau" className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-white/15">→</Link>
+                  <Link href={nav.prev} aria-label="Tuần trước" className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-surface hover:text-primary">←</Link>
+                  <Link href={nav.next} aria-label="Tuần sau" className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-surface hover:text-primary">→</Link>
                 </span>}
               </th>
               {days.map((d) => {
@@ -132,7 +132,7 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = da
           <tbody>
             {hours.map((h) => (
               <tr key={h}>
-                <th className="h-10 bg-primary text-white text-[13px] font-semibold border-t border-white/15 align-middle">{String(h).padStart(2, "0")}:00</th>
+                <th className="h-10 bg-soft text-muted text-[13px] font-semibold tabular-nums border-t border-line align-middle">{String(h).padStart(2, "0")}:00</th>
                 {days.map((d, di) => {
                   const g = perDay[di].find((x) => x.a === h);
                   if (!g && perDay[di].some((x) => x.a < h && h < x.b)) return null; // ô đã bị phiếu phía trên chiếm

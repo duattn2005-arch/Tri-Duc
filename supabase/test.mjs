@@ -321,6 +321,8 @@ console.log("qr wrong machine ok");
 const TKD = "00000000-0000-0000-0000-0000000000e1", KD1 = "00000000-0000-0000-0000-0000000000e2", KD2 = "00000000-0000-0000-0000-0000000000e3";
 const ADM = "00000000-0000-0000-0000-0000000000a1";
 const PS_SC = "50000000-0000-0000-0000-000000000001", PS_LAMP = "50000000-0000-0000-0000-000000000003";
+// Admin cho NVKD chiết khấu tối đa 10% (mặc định 0%)
+await db.query(`insert into app_settings (key, value) values ('quote.max_discount_sales', '10')`);
 // NVKD tạo khách hàng (mã KH tự sinh); KTV không thêm khách hàng, không thấy danh mục/báo giá
 const cus = (await as(KD1, `insert into customers (name, kind, tax_code) values ('Phòng khám An Bình', 'phong_kham', '0312345678') returning id, code`)).rows[0];
 assert.match(cus.code, /^KH-\d{4}$/);
@@ -391,7 +393,8 @@ assert.equal((await rowsOf(KD2, `select id from sales_opportunities where id = $
 await assert.rejects(as(KD2, `insert into sales_opportunities (name, customer_id, owner_id) values ('x', $1, $2)`, [cus.id, KD1]));
 // Cấu hình công ty: đọc được company.*, không đọc push_secret; chỉ admin ghi
 await db.query(`insert into app_settings (key, value) values ('push_secret', 's'), ('company.bank', 'VCB') on conflict (key) do nothing`);
-assert.deepEqual((await rowsOf(KD1, `select key from app_settings order by key`)).map((r) => r.key), ["company.bank"]);
+const visible = (await rowsOf(KD1, `select key from app_settings order by key`)).map((r) => r.key);
+assert.ok(visible.includes("company.bank") && visible.every((k) => /^(company|quote)\./.test(k)), visible.join(","));
 await assert.rejects(as(KD1, `insert into app_settings (key, value) values ('company.x', 'y')`));
 await as(ADM, `insert into app_settings (key, value) values ('company.x', 'y')`);
 // quotation_save: tạo + thay dòng trong 1 giao dịch; dòng lỗi thì không lưu gì; báo giá đã gửi duyệt không lưu được
@@ -406,6 +409,33 @@ await assert.rejects(as(KD2, `select quotation_save($1, $2, '[]')`, [qs1, JSON.s
 await assert.rejects(as(KD1, `select quotation_save($1, $2, '[]')`, [q1.id, JSON.stringify({ customer_id: cus.id, subject: "x" })]), /phiên bản mới/);
 assert.ok((await rowsOf(KD1, `select * from customer_tickets('10000000-0000-0000-0000-000000000001')`)).length >= 2);
 assert.equal((await rowsOf(KTV1, `select * from customer_tickets('10000000-0000-0000-0000-000000000001')`)).length, 0);
+// Rà soát bảo mật kinh doanh: các lỗ đã vá
+const PS_H100 = "50000000-0000-0000-0000-000000000005";
+const qsec = (await as(KD1, `insert into quotations (customer_id, subject, owner_id) values ($1, 'Kiểm tra bảo mật', $2) returning id`, [cus.id, KD1])).rows[0].id;
+// 1. NVKD không đổi tên/mã/ĐVT mặt hàng danh mục (bán máy với giá dịch vụ)
+const renamed = (await as(KD1, `insert into quotation_items (quotation_id, product_service_id, name, code, unit, quantity, unit_price) values ($1, $2, 'Máy xét nghiệm nước tiểu DIRUI H-100', 'TB-H100', 'Bộ', 1, 0) returning name, code, unit, unit_price`, [qsec, PS_SC])).rows[0];
+assert.deepEqual([renamed.name, renamed.code, renamed.unit, Number(renamed.unit_price)], ["Công sửa chữa thiết bị", "DV-SC", "Lần", 1500000]);
+// 2. NVKD không chiết khấu quá mức cấu hình (mặc định 0%); trưởng bộ phận thì được; nâng mức thì NVKD được tới mức đó
+await assert.rejects(as(KD1, `insert into quotation_items (quotation_id, product_service_id, name, quantity, unit_price, discount_pct) values ($1, $2, '', 1, 0, 100)`, [qsec, PS_H100]), /Chiết khấu vượt mức/);
+await as(ADM, `insert into app_settings (key, value) values ('quote.max_discount_sales', '5') on conflict (key) do update set value = excluded.value`);
+await as(KD1, `insert into quotation_items (quotation_id, product_service_id, name, quantity, unit_price, discount_pct) values ($1, $2, '', 1, 0, 5)`, [qsec, PS_H100]);
+await assert.rejects(as(KD1, `insert into quotation_items (quotation_id, product_service_id, name, quantity, unit_price, discount_pct) values ($1, $2, '', 1, 0, 6)`, [qsec, PS_H100]), /Chiết khấu vượt mức/);
+await as(TKD, `insert into quotation_items (quotation_id, product_service_id, name, quantity, unit_price, discount_pct) values ($1, $2, '', 1, 0, 30)`, [qsec, PS_H100]);
+// 3. NVKD không đổi vùng check-in của khách hàng (tọa độ/bán kính), vẫn sửa được thông tin khác
+const before = (await db.query(`select radius_m, lat from customers where id = '10000000-0000-0000-0000-000000000003'`)).rows[0];
+await as(KD1, `update customers set radius_m = 99999, lat = 1, phone = '0909 000 111' where id = '10000000-0000-0000-0000-000000000003'`);
+const after = (await db.query(`select radius_m, lat, phone from customers where id = '10000000-0000-0000-0000-000000000003'`)).rows[0];
+assert.deepEqual([after.radius_m, after.lat, after.phone], [before.radius_m, before.lat, "0909 000 111"]);
+// 4. Không gắn báo giá vào cơ hội của người khác
+const opp2 = (await as(KD2, `insert into sales_opportunities (name, customer_id) values ('Của KD2', $1) returning id`, [cus.id])).rows[0].id;
+await assert.rejects(as(KD1, `update quotations set opportunity_id = $1 where id = $2`, [opp2, qsec]));
+// 5. Trưởng bộ phận KD không xóa khách hàng (kéo theo dữ liệu kỹ thuật); admin thì được
+assert.equal((await rowsOf(TKD, `delete from customers where id = $1 returning id`, [cus.id])).length, 0);
+// 6. Không gắn phiếu sửa chữa không thuộc khách hàng của báo giá
+await assert.rejects(as(KD1, `update quotations set ticket_id = '30000000-0000-0000-0000-000000000001' where id = $1`, [qsec]));
+const qcus1 = (await as(KD1, `insert into quotations (customer_id, subject, owner_id, ticket_id) values ('10000000-0000-0000-0000-000000000001', 'Theo phiếu', $1, '30000000-0000-0000-0000-000000000001') returning id`, [KD1])).rows[0].id;
+assert.ok(qcus1);
+console.log("sales security ok");
 console.log("sales ok");
 
 console.log("ALL PASSED");

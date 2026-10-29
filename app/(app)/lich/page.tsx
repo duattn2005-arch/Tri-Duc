@@ -92,9 +92,9 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
         title="Lịch làm việc"
       />
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <nav className="flex p-1 bg-soft rounded-xl" aria-label="Kiểu xem lịch">
+        <nav className="grid grid-cols-6 w-full sm:w-auto sm:flex p-1 bg-soft rounded-xl" aria-label="Kiểu xem lịch">
           {(Object.keys(kieuLabel) as Kieu[]).map((k) => (
-            <Link key={k} href={k === "khoang" ? link(k, undefined, `&tu=${r.from}&den=${addDays(r.to, -1)}`) : link(k, kieu === "khoang" ? r.from : anchor)}className={`px-2.5 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap ${k === kieu ? "bg-surface shadow-sm text-primary" : "text-muted"}`}>{kieuLabel[k][0]}</Link>
+            <Link key={k} href={k === "khoang" ? link(k, undefined, `&tu=${r.from}&den=${addDays(r.to, -1)}`) : link(k, kieu === "khoang" ? r.from : anchor)}className={`min-h-10 sm:min-h-0 flex items-center justify-center px-1 sm:px-2.5 py-1.5 rounded-lg text-[13px] sm:text-sm leading-tight text-center font-semibold sm:whitespace-nowrap ${k === kieu ? "bg-surface shadow-sm text-primary" : "text-muted"}`}>{kieuLabel[k][0]}</Link>
           ))}
         </nav>
         <div className="flex flex-wrap items-center gap-1.5">

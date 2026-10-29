@@ -1,4 +1,4 @@
-import { Bell, BellOff, CheckCheck, ClipboardList, ShieldX } from "lucide-react";
+import { Bell, BellOff, CheckCheck, ClipboardList, FileText, ShieldX } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { PushToggle } from "@/components/PushToggle";
 import { Empty } from "@/components/ui";
@@ -24,10 +24,10 @@ export default async function NotificationsPage() {
           {unread > 0 && <form action={markAllRead}><button className="btn-outline"><CheckCheck className="w-4 h-4" />Đánh dấu đã đọc hết</button></form>}
         </>}
       />
-      {!list.length ? <Empty icon={BellOff}>Chưa có thông báo. Bạn sẽ được báo khi được giao phiếu hoặc có lượt quét bị từ chối.</Empty> : (
+      {!list.length ? <Empty icon={BellOff}>Chưa có thông báo. Bạn sẽ được báo khi có việc mới cần xử lý (giao phiếu, báo giá chờ duyệt, lượt quét bị từ chối…).</Empty> : (
         <ul className="card divide-y divide-line overflow-hidden">
           {list.map((n) => {
-            const Icon = n.title.includes("từ chối") ? ShieldX : n.title.includes("phiếu") ? ClipboardList : Bell;
+            const Icon = n.title.startsWith("Báo giá") ? FileText : n.title.includes("từ chối") ? ShieldX : n.title.includes("phiếu") ? ClipboardList : Bell;
             return (
               <li key={n.id}>
                 <form action={openNotification.bind(null, n.id, n.link)}>

@@ -120,15 +120,15 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
           },
           { header: "Liên hệ", icon: Phone, cell: (p) => <><span className="whitespace-nowrap">{p.phone ?? "—"}</span><span className="block text-subtle whitespace-nowrap">{isPhoneEmail(p.email) ? "Đăng nhập bằng SĐT" : p.email || "—"}</span></> },
           ...(staff ? [
-            { header: "Công việc", icon: BarChart3, cell: (p: Row) => <span className="flex flex-wrap gap-x-3"><span className="whitespace-nowrap">{p.open} đang mở</span><span className="whitespace-nowrap">{p.doneMonth} xong tháng này</span><span className="whitespace-nowrap">{p.scansMonth} lượt quét</span></span> },
+            { header: "Công việc", icon: BarChart3, cell: (p: Row) => p.role !== "technician" ? <span className="text-subtle">Không áp dụng</span> : <span className="flex flex-wrap gap-x-3"><span className="whitespace-nowrap">{p.open} đang mở</span><span className="whitespace-nowrap">{p.doneMonth} xong tháng này</span><span className="whitespace-nowrap">{p.scansMonth} lượt quét</span></span> },
             {
-              header: "Hiện trường", icon: MapPin, cell: (p: Row) => p.onSite
+              header: "Hiện trường", icon: MapPin, cell: (p: Row) => p.role !== "technician" ? <span className="text-subtle">Không áp dụng</span> : p.onSite
                 ? <span className="text-emerald-700 font-medium">Đang check-in · {p.onSite}</span>
                 : <span className="text-subtle whitespace-nowrap">Không ở hiện trường</span>,
             },
           ] : []),
           ...(staff ? [{
-            header: "Thao tác", cell: (p: Row) => (
+            header: "Thao tác", className: "lg:min-w-[150px]", cell: (p: Row) => (
               <>
               <Modal title="Thông tin tài khoản" triggerClassName="btn-outline px-2.5" label="Xem thông tin" trigger={<><Eye className="w-4 h-4" /><span className="lg:sr-only">Xem thông tin</span></>}>
                 <div className="space-y-4">

@@ -809,7 +809,17 @@ create policy customers_insert on customers for insert to authenticated with che
 drop policy if exists customers_update on customers;
 create policy customers_update on customers for update to authenticated using (is_staff() or can_sell()) with check (is_staff() or can_sell());
 drop policy if exists customers_delete on customers;
-create policy customers_delete on customers for delete to authenticated using (is_staff() or is_sales_lead());
+-- Xóa khách hàng kéo theo kế hoạch bảo trì/phân quyền quét nên chỉ admin + quản lý kỹ thuật
+create policy customers_delete on customers for delete to authenticated using (is_staff());
+-- Bộ phận kinh doanh sửa được thông tin khách hàng nhưng không đổi vùng check-in (tọa độ/bán kính) của KTV
+create or replace function customers_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not is_staff() then new.lat := old.lat; new.lng := old.lng; new.radius_m := old.radius_m; end if;
+  return new;
+end $$;
+drop trigger if exists customers_guard on customers;
+create trigger customers_guard before update on customers for each row execute function customers_guard();
 
 -- Danh mục hàng hóa & dịch vụ dùng cho báo giá. vat_rate null = không chịu thuế (KCT)
 create table if not exists product_services (
@@ -1063,6 +1073,11 @@ begin
     if not ps.active then raise exception 'Mặt hàng đã ngừng kinh doanh'; end if;
     new.unit_price := ps.price;
     new.vat_rate := ps.vat_rate;
+    -- Không đổi tên/mã/ĐVT của mặt hàng danh mục (tránh bán hàng đắt với giá hàng rẻ)
+    new.code := ps.code; new.name := ps.name; new.unit := ps.unit;
+    if new.discount_pct > coalesce((select nullif(trim(value), '')::numeric from app_settings where key = 'quote.max_discount_sales'), 0) then
+      raise exception 'Chiết khấu vượt mức cho phép của nhân viên kinh doanh, nhờ trưởng bộ phận kinh doanh';
+    end if;
   end if;
   return new;
 end $$;
@@ -1092,6 +1107,12 @@ end $$;
 drop trigger if exists quotations_created on quotations;
 create trigger quotations_created after insert on quotations for each row execute function quotations_after_insert();
 
+-- Phiếu sửa chữa có thuộc khách hàng không (NVKD không đọc bảng tickets nên kiểm bằng hàm quyền định nghĩa)
+create or replace function ticket_of_customer(p_ticket uuid, p_customer uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from tickets where id = p_ticket and customer_id = p_customer)
+$$;
+
 alter table quotations enable row level security;
 alter table quotation_items enable row level security;
 alter table quotation_approval_history enable row level security;
@@ -1101,11 +1122,13 @@ create policy q_select on quotations for select to authenticated
   using (is_sales_lead() or (can_sell() and (owner_id = auth.uid() or created_by = auth.uid())));
 drop policy if exists q_insert on quotations;
 create policy q_insert on quotations for insert to authenticated
-  with check (can_sell() and created_by = auth.uid() and (is_sales_lead() or owner_id = auth.uid()));
+  with check (can_sell() and created_by = auth.uid() and (is_sales_lead() or owner_id = auth.uid()) and (opportunity_id is null or exists (select 1 from sales_opportunities o where o.id = opportunity_id))
+    and (ticket_id is null or ticket_of_customer(ticket_id, customer_id)));
 drop policy if exists q_update on quotations;
 create policy q_update on quotations for update to authenticated
   using (is_sales_lead() or (can_sell() and (owner_id = auth.uid() or created_by = auth.uid())))
-  with check (is_sales_lead() or (can_sell() and (owner_id = auth.uid() or created_by = auth.uid())));
+  with check ((is_sales_lead() or (can_sell() and (owner_id = auth.uid() or created_by = auth.uid()))) and (opportunity_id is null or exists (select 1 from sales_opportunities o where o.id = opportunity_id))
+    and (ticket_id is null or ticket_of_customer(ticket_id, customer_id)));
 drop policy if exists q_delete on quotations;
 create policy q_delete on quotations for delete to authenticated
   using (status = 'draft' and (is_sales_lead() or (can_sell() and created_by = auth.uid())));
@@ -1160,7 +1183,8 @@ begin
   values (p_id, p_action, q.status, v_to, nullif(trim(p_note), ''), v_uid);
 
   if p_action = 'accept' and q.opportunity_id is not null then
-    update sales_opportunities set stage = 'thang', updated_at = now() where id = q.opportunity_id;
+    update sales_opportunities set stage = 'thang', updated_at = now()
+    where id = q.opportunity_id and (v_lead or owner_id = v_uid or created_by = v_uid);
   end if;
   if p_action = 'submit' then
     insert into notifications (user_id, title, body, link)
@@ -1232,6 +1256,7 @@ begin
     email = nullif(trim(p_data ->> 'email'), ''),
     ticket_id = nullif(p_data ->> 'ticket_id', '')::uuid,
     device_id = nullif(p_data ->> 'device_id', '')::uuid,
+    opportunity_id = nullif(p_data ->> 'opportunity_id', '')::uuid,
     issue_date = coalesce(nullif(p_data ->> 'issue_date', '')::date, issue_date),
     valid_until = nullif(p_data ->> 'valid_until', '')::date,
     price_terms = nullif(trim(p_data ->> 'price_terms'), ''),

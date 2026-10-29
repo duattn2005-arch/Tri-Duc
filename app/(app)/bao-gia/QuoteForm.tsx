@@ -98,7 +98,7 @@ export function QuoteForm({ quote, items: initialItems, customers, devices, prod
       </Section>
 
       <Section n="B" title="Hàng hóa, vật tư và dịch vụ" aside={<span className="text-xs text-muted">{items.length} dòng</span>}>
-        <div className="hidden lg:grid grid-cols-[28px_minmax(0,1fr)_76px_72px_128px_64px_116px_120px_36px] gap-2 px-1 pb-2 text-xs font-medium text-muted border-b border-line">
+        <div className="hidden lg:grid grid-cols-[28px_minmax(0,1fr)_72px_68px_124px_64px_144px_120px_40px] gap-2 px-1 pb-2 text-xs font-medium text-muted border-b border-line">
           <span>STT</span><span>Tên, mã, mô tả / quy cách</span><span>ĐVT</span><span className="text-right">SL</span><span className="text-right">Đơn giá</span><span className="text-right">{showDisc ? "CK %" : ""}</span><span>VAT</span><span className="text-right">Thành tiền</span><span />
         </div>
         {!items.length && <p className="text-sm text-muted py-6 text-center">Chưa có dòng nào. Chọn hàng hóa từ danh mục bên dưới{lead ? " hoặc thêm dòng tự do" : ""}.</p>}
@@ -108,7 +108,7 @@ export function QuoteForm({ quote, items: initialItems, customers, devices, prod
             const locked = !lead; // NVKD dùng đúng giá/thuế danh mục (database cũng ép)
             const free = !it.product_service_id;
             return (
-              <li key={it.key} className="py-3 grid grid-cols-6 lg:grid-cols-[28px_minmax(0,1fr)_76px_72px_128px_64px_116px_120px_36px] gap-2 items-start" aria-label={`Dòng ${i + 1}`}>
+              <li key={it.key} className="py-3 grid grid-cols-6 lg:grid-cols-[28px_minmax(0,1fr)_72px_68px_124px_64px_144px_120px_40px] gap-2 items-start" aria-label={`Dòng ${i + 1}`}>
                 <span className="col-span-1 lg:col-span-1 pt-2.5 text-sm font-semibold text-muted tabular-nums">{String(i + 1).padStart(2, "0")}</span>
                 <div className="col-span-4 lg:col-span-1 space-y-1.5 min-w-0">
                   <input value={it.name} onChange={(e) => upd(it.key, { name: e.target.value })} readOnly={!free && !lead} placeholder="Tên thiết bị / linh kiện / dịch vụ" aria-label="Tên hàng" className="input font-semibold" />
@@ -118,7 +118,7 @@ export function QuoteForm({ quote, items: initialItems, customers, devices, prod
                   </div>
                   <textarea value={it.description} onChange={(e) => upd(it.key, { description: e.target.value })} rows={it.description.split("\n").length > 2 ? 4 : 2} placeholder="Mô tả, quy cách, cấu hình (mỗi ý một dòng)" aria-label="Mô tả" className="input text-[13px]" />
                 </div>
-                <button type="button" onClick={() => setItems(items.filter((x) => x.key !== it.key))} className="col-span-1 lg:order-last justify-self-end w-9 h-9 rounded-lg flex items-center justify-center text-subtle hover:text-danger hover:bg-danger-soft" aria-label={`Xóa dòng ${i + 1}`}><Trash2 className="w-4 h-4" /></button>
+                <button type="button" onClick={() => setItems(items.filter((x) => x.key !== it.key))} className="col-span-1 lg:order-last justify-self-end w-10 h-10 rounded-lg flex items-center justify-center text-subtle hover:text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-primary" aria-label={`Xóa dòng ${i + 1}`}><Trash2 className="w-4 h-4" /></button>
                 <F label="ĐVT" className="col-span-2 lg:col-span-1 [&>.label]:lg:sr-only"><input value={it.unit} onChange={(e) => upd(it.key, { unit: e.target.value })} aria-label="Đơn vị tính" className="input" /></F>
                 <F label="Số lượng" className="col-span-2 lg:col-span-1 [&>.label]:lg:sr-only"><input type="number" min="0.001" step="any" value={it.quantity || ""} onChange={(e) => upd(it.key, { quantity: Number(e.target.value) })} aria-label="Số lượng" className="input text-right tabular-nums" /></F>
                 <F label="Đơn giá (VNĐ)" className="col-span-2 lg:col-span-1 [&>.label]:lg:sr-only"><input value={money(it.unit_price)} onChange={(e) => upd(it.key, { unit_price: num(e.target.value) })} readOnly={locked} inputMode="numeric" aria-label="Đơn giá" className={`input text-right tabular-nums ${locked ? "bg-soft" : ""}`} /></F>
@@ -131,7 +131,7 @@ export function QuoteForm({ quote, items: initialItems, customers, devices, prod
                 <div className="col-span-2 lg:col-span-1 text-right">
                   <span className="label lg:sr-only">Thành tiền (trước VAT)</span>
                   <p className="pt-2 font-bold tabular-nums">{fmtVND(c.amount - c.discount)}</p>
-                  {(c.discount > 0 || c.tax > 0) && <p className="text-[11px] text-muted tabular-nums">{c.discount > 0 && `CK −${money(c.discount)}`}{c.discount > 0 && c.tax > 0 && " · "}{c.tax > 0 && `VAT +${money(c.tax)}`}</p>}
+                  {(c.discount > 0 || c.tax > 0) && <p className="text-xs text-muted tabular-nums">{c.discount > 0 && `CK −${money(c.discount)}`}{c.discount > 0 && c.tax > 0 && " · "}{c.tax > 0 && `VAT +${money(c.tax)}`}</p>}
                 </div>
               </li>
             );
@@ -178,7 +178,7 @@ export function QuoteForm({ quote, items: initialItems, customers, devices, prod
 
       {error && <p className="animate-fade text-sm text-danger bg-danger-soft border border-danger/30 rounded-xl px-3 py-2" role="alert">{error}</p>}
       {/* Thanh nút: điện thoại dính đáy trên thanh điều hướng */}
-      <div className="fixed lg:static inset-x-0 bottom-[calc(88px+env(safe-area-inset-bottom))] md:bottom-0 rounded-t-2xl md:rounded-none z-30 flex gap-2 p-3 lg:p-0 bg-surface/95 lg:bg-transparent backdrop-blur border-t border-line lg:border-0 lg:justify-end">
+      <div className="fixed lg:static inset-x-0 md:left-[84px] bottom-[calc(88px+env(safe-area-inset-bottom))] md:bottom-0 rounded-t-2xl md:rounded-none z-30 flex gap-2 p-3 lg:p-0 bg-surface/95 lg:bg-transparent backdrop-blur border-t border-line lg:border-0 lg:justify-end">
         <Link href={quote ? `/bao-gia/${quote.id}` : "/bao-gia"} className="btn-outline">Hủy</Link>
         <button type="submit" disabled={pending} className="btn-outline flex-1 lg:flex-none">{pending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}Lưu nháp</button>
         <button type="button" disabled={pending} onClick={() => submit(true)} className="btn-primary flex-1 lg:flex-none"><Send className="w-4 h-4" /><span className="sm:hidden">Gửi duyệt</span><span className="hidden sm:inline">Lưu & gửi duyệt</span></button>
