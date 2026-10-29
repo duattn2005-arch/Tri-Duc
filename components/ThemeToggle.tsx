@@ -12,9 +12,9 @@ export function applyTheme(mode: Mode) {
 
 // Chọn giao diện Sáng / Tối / Theo máy, nhớ trong máy
 export function ThemeToggle() {
-  const [mode, setMode] = useState<Mode>("system");
+  const [mode, setMode] = useState<Mode>("light");
   useEffect(() => {
-    try { setMode((localStorage.getItem("theme") as Mode) || "system"); } catch {}
+    try { setMode((localStorage.getItem("theme") as Mode) || "light"); } catch {}
   }, []);
   // Theo máy: đổi theo khi hệ điều hành đổi sáng/tối
   useEffect(() => {

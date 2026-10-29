@@ -33,7 +33,7 @@ function UserBadge({ user, size = 36 }: { user: User; size?: number }) {
   const { online, bad, syncing, waiting } = useSyncState();
   const [dot, label] = bad ? ["bg-danger", `${bad} thao tác cần xử lý`] : !online ? ["bg-slate-400", "Ngoại tuyến"] : syncing ? ["", "Đang đồng bộ"] : waiting ? ["bg-amber-500", `${waiting} chờ đồng bộ`] : ["bg-emerald-500", "Đã đồng bộ"];
   return (
-    <span className="relative inline-flex shrink-0 rounded-full p-[2px] bg-grad" title={label}>
+    <span className="relative inline-flex shrink-0 rounded-full p-[2px] bg-primary-line" title={label}>
       <span className="rounded-full ring-2 ring-surface"><UserAvatar name={user.name} path={user.avatar} size={size} className="bg-primary text-white" /></span>
       {syncing
         ? <span className="absolute -right-0.5 -bottom-0.5 w-3.5 h-3.5 rounded-full border-2 border-primary border-t-transparent bg-surface animate-spin" aria-label={label} />
@@ -73,12 +73,12 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
 
   return (
     <div className="min-h-dvh md:flex">
-      <aside className={`hidden md:flex md:flex-col md:w-[84px] ${collapsed ? "lg:w-[84px]" : "lg:w-64"} shrink-0 glass border-r border-line h-dvh sticky top-0 z-30 print:hidden transition-[width] duration-300`}>
+      <aside className={`hidden md:flex md:flex-col md:w-[84px] ${collapsed ? "lg:w-[84px]" : "lg:w-64"} shrink-0 bg-surface border-r border-line h-dvh sticky top-0 z-30 print:hidden transition-[width] duration-300`}>
         <Link href="/" className={`flex justify-center items-center h-16 border-b border-line px-3 ${collapsed ? "" : "lg:h-[72px]"}`} aria-label="Trang chủ" title={brand.companyName}>
           <Image src="/icon-192.png" alt={brand.shortName} width={36} height={36} className={`rounded-lg ${showRail}`} />
           <span className={showWide}><BrandLogo height={48} /></span>
         </Link>
-        <nav className={`flex-1 px-3 py-2 ${collapsed ? "" : "lg:px-3"}`} aria-label="Điều hướng chính">
+        <nav className={`flex-1 overflow-y-auto no-scrollbar px-3 py-2 ${collapsed ? "" : "lg:px-3"}`} aria-label="Điều hướng chính">
           {navGroups.map((g) => {
             const items = visibleNav.filter((n) => n.group === g);
             if (!items.length) return null;
@@ -96,12 +96,12 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
                           href={href}
                           aria-label={label}
                           aria-current={on ? "page" : undefined}
-                          className={`group relative flex items-center justify-center ${collapsed ? "" : "lg:justify-start"} gap-3 h-10 px-3 rounded-xl text-sm font-medium transition active:scale-[0.97] ${on ? "text-white" : "text-muted hover:bg-primary-soft/60 hover:text-fg"}`}
+                          className={`group relative flex items-center justify-center ${collapsed ? "" : "lg:justify-start"} gap-3 h-10 px-3 rounded-xl text-sm font-medium transition active:scale-[0.97] ${on ? "text-primary-strong font-semibold" : "text-muted hover:bg-soft hover:text-fg"}`}
                         >
-                          {on && <motion.span layoutId="nav-active" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-xl bg-grad shadow-[var(--glow)]" />}
+                          {on && <motion.span layoutId="nav-active" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-xl bg-primary-soft" />}
                           <Icon className="relative w-5 h-5 shrink-0" />
                           <span className={`relative flex-1 ${showWide}`}>{label}</span>
-                          {n > 0 && <span className={`relative min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold items-center justify-center tabular-nums ${on ? "bg-white/25 text-white" : href === "/phieu" ? "bg-primary-soft text-primary-strong" : "bg-accent text-white"} ${collapsed ? "hidden" : "hidden lg:flex"}`}>{count(n)}</span>}
+                          {n > 0 && <span className={`relative min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold items-center justify-center tabular-nums ${href === "/phieu" ? "bg-primary-soft text-primary-strong" : "bg-accent text-white"} ${collapsed ? "hidden" : "hidden lg:flex"}`}>{count(n)}</span>}
                           {n > 0 && <span className={`absolute top-1.5 right-1/2 translate-x-4 w-2 h-2 rounded-full ring-2 ring-surface ${href === "/phieu" ? "bg-primary" : "bg-accent"} ${showRail}`} />}
                           {/* Tooltip khi ở dạng rail */}
                           <span className={`pointer-events-none absolute left-full ml-3 z-50 whitespace-nowrap rounded-lg bg-[#0f172a] text-white text-xs font-semibold px-2.5 py-1.5 shadow-lg opacity-0 -translate-x-1 transition group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 ${showRail}`}>{label}{n > 0 && ` (${count(n)})`}</span>

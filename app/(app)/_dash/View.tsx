@@ -1,184 +1,175 @@
 import Link from "next/link";
-import { AlertTriangle, CalendarCheck, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, MapPin, Plus, Trophy, Wrench } from "lucide-react";
-import { StaggerItem, StaggerList } from "@/components/Motion";
+import { Activity, AlertTriangle, ArrowRight, CalendarClock, CalendarDays, CheckCircle2, ClipboardList, Clock, MonitorCheck, ShieldCheck, Stethoscope, Timer, Wrench } from "lucide-react";
 import { Empty, UserAvatar } from "@/components/ui";
+import type { Product } from "@/lib/catalog";
 import { statusDot } from "@/lib/types";
-import { addDay, type DashData } from "./data";
-import { KpiCard, PerfCard, QueueCard, Topbar } from "./Client";
+import type { DashData } from "./data";
+import { DeviceDonut, KpiCard, RecentTable, Topbar, TrendChart } from "./Client";
 
-const dmy = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
-const weekday = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
-const medal = ["text-amber-500", "text-slate-400", "text-orange-600"];
+const dm = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
+const hours = (h: number) => (h < 1 ? `${Math.max(1, Math.round(h * 60))} phút` : h < 48 ? `${Math.round(h)} giờ` : `${Math.round(h / 24)} ngày`);
 
-// Đường nhịp tim (ECG) lặp lại, chạy chậm sau nền hero
-const beat = "h40 l6 -6 l5 6 h10 l4 10 l7 -52 l7 60 l5 -18 h10 l8 -8 l8 8 h30";
-const ecg = `M0 70 ${Array(8).fill(beat).join(" ")}`;
-
-// Minh họa isometric: máy xét nghiệm trên bàn + kỹ thuật viên, lơ lửng nhẹ
-function IsoArt({ className = "" }: { className?: string }) {
+// Thẻ có tiêu đề + liên kết "Xem tất cả"
+function Panel({ title, href, link = "Xem tất cả", className = "", children }: { title: string; href?: string; link?: string; className?: string; children: React.ReactNode }) {
   return (
-    <svg viewBox="0 0 240 190" className={className} role="img" aria-label="Kỹ thuật viên đang bảo trì thiết bị y tế">
-      <ellipse cx="122" cy="172" rx="88" ry="12" fill="#000" opacity="0.14" />
-      <g className="animate-float">
-        {/* Bệ */}
-        <path d="M40 120 L120 80 L200 120 L120 160 Z" fill="#fff" fillOpacity="0.16" stroke="#fff" strokeOpacity="0.35" />
-        <path d="M40 120 L120 160 L120 168 L40 128 Z" fill="#fff" fillOpacity="0.1" />
-        <path d="M200 120 L120 160 L120 168 L200 128 Z" fill="#fff" fillOpacity="0.06" />
-        {/* Thân máy */}
-        <path d="M70 108 L120 83 L170 108 L170 70 L120 45 L70 70 Z" fill="#fff" fillOpacity="0.92" />
-        <path d="M70 70 L120 95 L120 133 L70 108 Z" fill="#d6f3f6" />
-        <path d="M170 70 L120 95 L120 133 L170 108 Z" fill="#a9e4ec" />
-        <path d="M70 70 L120 45 L170 70 L120 95 Z" fill="#f2fdfe" />
-        {/* Màn hình + nhịp tim */}
-        <path d="M128 98 L162 81 L162 99 L128 116 Z" fill="#0b3b45" />
-        <path d="M131 108 l6 -3 l2 -6 l3 9 l2 -4 l5 -2 l3 -1 l7 -4" fill="none" stroke="#5eead4" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        {/* Khay mẫu */}
-        <ellipse cx="104" cy="66" rx="16" ry="8" fill="#0e7c86" fillOpacity="0.25" />
-        {[0, 1, 2, 3, 4, 5].map((i) => <circle key={i} cx={104 + 10 * Math.cos(i * 1.05)} cy={66 + 5 * Math.sin(i * 1.05)} r="2" fill={i % 3 ? "#0891b2" : "#e31e24"} />)}
-        <rect x="80" y="86" width="8" height="14" rx="2" transform="skewY(26)" fill="#0e7c86" opacity="0.5" />
-        {/* Chữ thập y tế */}
-        <path d="M142 58 h6 v-6 h4 v6 h6 v4 h-6 v6 h-4 v-6 h-6 Z" fill="#e31e24" transform="translate(-2 2)" />
-      </g>
-      {/* Kỹ thuật viên */}
-      <g className="animate-float" style={{ animationDelay: "-1.6s" }}>
-        <circle cx="200" cy="74" r="10" fill="#ffe0c7" />
-        <path d="M190 72 q10 -14 20 0 q-2 -10 -10 -10 q-8 0 -10 10 Z" fill="#1e293b" />
-        <path d="M185 128 q0 -36 15 -40 q15 4 15 40 Z" fill="#fff" />
-        <path d="M200 88 l-4 12 l4 4 l4 -4 Z" fill="#0e7c86" />
-        <path d="M187 100 q-14 6 -22 14" stroke="#fff" strokeWidth="7" strokeLinecap="round" fill="none" />
-        <path d="M160 112 l10 6" stroke="#fde68a" strokeWidth="4" strokeLinecap="round" />
-        <rect x="190" y="128" width="7" height="22" rx="3" fill="#1e3a5f" />
-        <rect x="203" y="128" width="7" height="22" rx="3" fill="#1e3a5f" />
-      </g>
+    <section className={`card p-4 lg:p-5 flex flex-col min-w-0 ${className}`}>
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h2 className="text-base font-bold">{title}</h2>
+        {href && <Link href={href} className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline shrink-0">{link}<ArrowRight className="w-3.5 h-3.5" /></Link>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// Minh họa nhỏ: màn hình theo dõi + nhịp tim (SVG, không ảnh lớn)
+function MonitorArt() {
+  return (
+    <svg viewBox="0 0 200 130" className="w-[200px] h-[130px]" aria-hidden>
+      <rect x="24" y="14" width="132" height="86" rx="10" fill="#fff" stroke="#bfe6ef" strokeWidth="2" />
+      <rect x="34" y="24" width="112" height="60" rx="5" fill="#0f2f3a" />
+      <path d="M38 58 h22 l5 -6 l5 6 h8 l4 10 l7 -30 l7 34 l5 -14 h10 l6 -4 l6 4 h19" fill="none" stroke="#2dd4bf" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="animate-ecg" strokeDasharray="300 900" />
+      <circle cx="136" cy="32" r="3" fill="#f87171" />
+      <rect x="80" y="100" width="20" height="14" fill="#dbeff4" /><rect x="62" y="114" width="56" height="6" rx="3" fill="#bfe6ef" />
+      <g transform="translate(150 54)"><rect width="40" height="58" rx="8" fill="#fff" stroke="#bfe6ef" strokeWidth="2" /><path d="M20 14 v18 M11 23 h18" stroke="#0891b2" strokeWidth="5" strokeLinecap="round" /><rect x="9" y="40" width="22" height="5" rx="2.5" fill="#a7f3d0" /></g>
     </svg>
   );
 }
 
-export function DashboardView({ data, name, avatar, unread, staff }: { data: DashData; name: string; avatar?: string | null; unread: number; staff: boolean }) {
-  const { hero, queue, schedule, perf } = data;
-  const dayHref = (d: string) => `/?ngay=${d}#lich`;
-  const maxTop = Math.max(1, ...(perf.top ?? []).map((t) => t.done));
+const techState = {
+  repair: ["Đang sửa", "bg-violet-500", "text-violet-700"],
+  busy: ["Có lịch hôm nay", "bg-blue-500", "text-blue-700"],
+  free: ["Sẵn sàng", "bg-emerald-500", "text-emerald-700"],
+} as const;
+
+export function DashboardView({ data, name, avatar, unread, staff, products }: { data: DashData; name: string; avatar?: string | null; unread: number; staff: boolean; products: Product[] }) {
+  const { kpi, hero } = data;
+  const facts = [
+    { icon: ShieldCheck, label: "Đúng hạn (90 ngày)", value: hero.onTime == null ? "Chưa có" : `${hero.onTime}%` },
+    { icon: Timer, label: "Thời gian xử lý TB", value: hero.avgHours == null ? "Chưa có" : hours(hero.avgHours) },
+    { icon: CalendarClock, label: "Bảo trì 30 ngày tới", value: `${hero.plans30} kế hoạch` },
+  ];
+
+  const techs = data.techs && (
+    <Panel title="Hoạt động kỹ thuật viên" href="/ky-thuat-vien">
+      {!data.techs.length ? <Empty bare>Chưa có kỹ thuật viên</Empty> : (
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-2">
+          {data.techs.slice(0, 4).map((t) => {
+            const [label, dot, text] = techState[t.state];
+            return (
+              <li key={t.id} className="rounded-xl border border-line px-1.5 py-2.5 flex flex-col items-center text-center">
+                <span className="relative"><UserAvatar name={t.name} path={t.avatar} size={42} /><span className={`absolute right-0 bottom-0 w-3.5 h-3.5 rounded-full ring-2 ring-surface ${dot}`} /></span>
+                <span className="text-[13px] font-semibold leading-snug mt-2">{t.name}</span>
+                <span className={`text-xs font-medium ${text}`}>{label}</span>
+                <span className="text-xs text-subtle mt-0.5 tabular-nums">{t.open} mở · {t.done} xong</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Panel>
+  );
+
+  const today = (
+    <Panel title="Lịch làm việc hôm nay" href="/lich" link="Mở lịch">
+      {!data.today.length ? <Empty bare icon={CalendarDays}>Hôm nay chưa có lịch hẹn</Empty> : (
+        <ol className="relative space-y-3 before:absolute before:left-[52px] before:top-2 before:bottom-2 before:w-px before:bg-line">
+          {data.today.map((x) => (
+            <li key={x.id}>
+              <Link href={`/phieu/${x.id}`} className="flex gap-3 group">
+                <span className="w-10 pt-0.5 text-xs font-semibold tabular-nums text-muted">{x.time}</span>
+                <span className={`relative z-10 mt-1.5 w-2.5 h-2.5 rounded-full ring-4 ring-surface shrink-0 ${statusDot[x.status]} ${x.live ? "animate-pulse-dot" : ""}`} />
+                <span className="min-w-0 flex-1 rounded-xl p-2 -m-2 group-hover:bg-soft transition">
+                  <span className="block text-sm font-semibold leading-snug">{x.title}</span>
+                  <span className="block text-xs text-muted">{[x.tech, x.place].filter(Boolean).join(" · ")}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Panel>
+  );
 
   return (
-    <>
+    <div className="animate-page-in max-w-[1600px] mx-auto">
       <Topbar name={name} avatar={avatar} unread={unread} summary={data.summary} />
 
-      <StaggerList as="div" className="grid grid-cols-1 gap-4 lg:gap-5 md:grid-cols-2 lg:grid-cols-12 [&>*]:min-w-0">
-        {/* Hero: Hoạt động kỹ thuật */}
-        <StaggerItem as="div" className="md:col-span-2 lg:col-span-12">
-          <section className="relative overflow-hidden rounded-[24px] bg-hero text-white p-4 sm:p-5 lg:p-7 shadow-[0_24px_48px_-24px_rgba(8,90,110,0.65)]">
-            <svg className="absolute inset-x-0 top-1/2 -translate-y-1/2 w-[200%] h-[140px] pointer-events-none" viewBox="0 0 1200 140" preserveAspectRatio="none" aria-hidden>
-              <path d={ecg} fill="none" stroke="#fff" strokeOpacity="0.16" strokeWidth="2" strokeLinejoin="round" strokeDasharray="1200" className="animate-ecg" />
-            </svg>
-            <span className="absolute -top-24 -right-16 w-72 h-72 rounded-full bg-cyan-300/20 blur-3xl pointer-events-none" aria-hidden />
-            <span className="absolute -bottom-28 left-1/3 w-80 h-80 rounded-full bg-blue-400/20 blur-3xl pointer-events-none" aria-hidden />
-            <div className="relative flex items-start justify-between gap-4">
-              <div className="min-w-0 max-w-xl">
-                <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-white/80"><span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse-dot text-emerald-300" />Trực tiếp</p>
-                <h2 className="text-[22px] sm:text-[26px] lg:text-[32px] font-bold tracking-tight leading-tight mt-1">Hoạt động kỹ thuật</h2>
-                <p className="hidden sm:block text-sm text-white/85 mt-1 max-w-md">Theo dõi phiếu sửa chữa theo thời gian thực. Bấm vào từng chỉ số để xem danh sách phiếu tương ứng.</p>
-              </div>
-              <IsoArt className="w-[96px] sm:w-[150px] lg:w-[190px] -mt-1 -mr-1 -mb-3 lg:-mt-3 lg:-mb-10 shrink-0" />
-            </div>
-            <div className="relative grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-4 mt-3 sm:mt-4 lg:mt-2">
-              <KpiCard label="Phiếu đang mở" kpi={hero.open} icon={<ClipboardList />} href="/phieu?trang_thai=mo" goodUp={false} />
-              <KpiCard label="Đang sửa" kpi={hero.inProgress} icon={<Wrench />} href="/phieu?trang_thai=in_progress" goodUp={null} />
-              <KpiCard label="Quá hạn" kpi={hero.overdue} icon={<AlertTriangle />} href="/phieu?trang_thai=qua_han" goodUp={false} alert />
-              <KpiCard label="Hoàn thành tháng" kpi={hero.done} icon={<CheckCircle2 />} href="/phieu?trang_thai=done" goodUp />
-            </div>
-          </section>
-        </StaggerItem>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
+        {/* Hero: tiêu đề + 3 chỉ số chất lượng từ dữ liệu thật */}
+        <section className={`card bg-hero relative overflow-hidden p-5 lg:p-6 flex items-center gap-4 ${techs ? "lg:col-span-8" : "lg:col-span-12"}`}>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-semibold text-primary-strong flex items-center gap-1.5"><Stethoscope className="w-4 h-4" />Quản lý sửa chữa thiết bị y tế</p>
+            <h2 className="text-[22px] lg:text-[28px] font-bold tracking-tight leading-tight mt-1">Hiệu quả – An toàn – Liên tục</h2>
+            <p className="text-sm text-muted mt-1.5 max-w-lg hidden sm:block">Theo dõi phiếu sửa chữa, lịch bảo trì và thiết bị tại các bệnh viện, phòng khám trên một màn hình.</p>
+            <ul className="grid grid-cols-3 gap-2 sm:gap-4 mt-4">
+              {facts.map(({ icon: Icon, label, value }) => (
+                <li key={label} className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-surface border border-primary-line text-primary flex items-center justify-center shrink-0 max-sm:hidden"><Icon className="w-[18px] h-[18px]" /></span>
+                  <span className="min-w-0"><span className="block text-sm font-bold tabular-nums">{value}</span><span className="block text-xs text-muted leading-snug">{label}</span></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="hidden md:block shrink-0"><MonitorArt /></div>
+        </section>
+        {techs && <div className="lg:col-span-4">{techs}</div>}
 
-        {/* Hiệu suất tháng */}
-        <StaggerItem as="div" className={`order-4 lg:order-none md:col-span-2 ${perf.top ? "lg:col-span-8" : "lg:col-span-12"}`}><PerfCard perf={perf} /></StaggerItem>
-
-        {/* Top kỹ thuật viên tháng (quản lý/admin) */}
-        {perf.top && staff && (
-          <StaggerItem as="div" className="order-3 lg:order-none lg:col-span-4">
-            <section className="card p-4 lg:p-5 h-full">
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <h2 className="text-[17px] font-semibold flex items-center gap-2.5"><span className="icon-tile w-8 h-8 text-amber-500"><Trophy className="w-[18px] h-[18px]" /></span>Top kỹ thuật viên tháng</h2>
-                <Link href="/ky-thuat-vien" className="text-[13px] font-semibold text-primary hover:underline shrink-0">Xem tất cả</Link>
-              </div>
-              {perf.top.length ? (
-                <ol className="space-y-3.5">
-                  {perf.top.map((p, i) => (
-                    <li key={p.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
-                      <span className="relative">
-                        <span className={`inline-flex rounded-full p-[2px] ${i === 0 ? "bg-grad" : "bg-line"}`}><UserAvatar name={p.name} path={p.avatar} size={38} className="bg-primary text-white ring-2 ring-surface" /></span>
-                        {i < 3 && <span className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-surface shadow flex items-center justify-center ${medal[i]}`} title={`Hạng ${i + 1}`}><Trophy className="w-3 h-3" /></span>}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold leading-snug">{p.name}</p>
-                        <div className="mt-1.5 h-2 rounded-full bg-soft overflow-hidden"><div className="h-full rounded-full bg-grad origin-left animate-[page-in_0.6s_ease_both]" style={{ width: `${Math.max(8, (p.done / maxTop) * 100)}%` }} /></div>
-                      </div>
-                      <span className="text-right"><b className="text-base tabular-nums">{p.done}</b><span className="block text-xs text-muted">phiếu</span></span>
+        {/* Trái: 4 KPI + tình trạng thiết bị + bảo trì; phải: hiệu suất theo tháng + thiết bị cần chú ý */}
+        <div className="lg:col-span-8 flex flex-col gap-4 lg:gap-5 min-w-0">
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+            <KpiCard label="Phiếu đang mở" kpi={kpi.open} icon={<ClipboardList />} tone="bg-primary-soft text-primary" href="/phieu?trang_thai=mo" goodUp={false} />
+            <KpiCard label="Quá hạn" kpi={kpi.overdue} icon={<AlertTriangle />} tone="bg-danger-soft text-danger" href="/phieu?trang_thai=qua_han" goodUp={false} alert />
+            <KpiCard label={`Hoàn thành T${kpi.month}`} kpi={kpi.done} icon={<CheckCircle2 />} tone="bg-emerald-50 text-emerald-700" href="/phieu?trang_thai=done" goodUp />
+            <KpiCard label="Thiết bị đang hoạt động" kpi={kpi.devicesOk} icon={<MonitorCheck />} tone="bg-teal-50 text-teal-700" href="/thiet-bi" goodUp />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-5">
+            <Panel title="Thiết bị theo tình trạng" href="/thiet-bi" link="Xem chi tiết">
+              <DeviceDonut devices={data.devices} />
+            </Panel>
+            <Panel title="Bảo trì sắp đến hạn" href={staff ? "/bao-tri" : undefined}>
+              {!data.plans.length ? <Empty bare icon={CalendarClock}>Chưa có kế hoạch bảo trì</Empty> : (
+                <ul className="divide-y divide-line -my-1">
+                  {data.plans.map((p) => (
+                    <li key={p.id} className="flex items-center gap-3 py-2.5">
+                      <span className={`w-11 shrink-0 rounded-lg text-center py-1 text-xs font-bold tabular-nums ${p.days < 0 ? "bg-danger-soft text-danger" : p.days <= 7 ? "bg-amber-50 text-amber-800" : "bg-soft text-muted"}`}>{dm(p.due)}</span>
+                      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-snug">{p.title}</span>{p.place && <span className="block text-xs text-muted">{p.place}</span>}</span>
+                      <span className={`text-xs font-semibold whitespace-nowrap ${p.days < 0 ? "text-danger" : p.days <= 7 ? "text-amber-700" : "text-muted"}`}>{p.days < 0 ? `Trễ ${-p.days} ngày` : p.days === 0 ? "Hôm nay" : `Còn ${p.days} ngày`}</span>
                     </li>
                   ))}
-                </ol>
-              ) : <Empty bare icon={Trophy}>Chưa có phiếu hoàn thành trong tháng này.</Empty>}
-            </section>
-          </StaggerItem>
-        )}
-
-        {/* Phiếu cần xử lý */}
-        <StaggerItem as="div" className="order-1 lg:order-none md:col-span-2 lg:col-span-8">
-          <QueueCard queue={queue} icon={<span className="icon-tile w-8 h-8 text-primary"><Wrench className="w-[18px] h-[18px]" /></span>} />
-        </StaggerItem>
-
-        {/* Lịch công việc */}
-        <StaggerItem as="div" className={`order-2 lg:order-none lg:col-span-4 ${perf.top && staff ? "" : "md:col-span-2"}`}>
-          <section id="lich" className="card p-4 lg:p-5 h-full scroll-mt-20">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="text-[17px] font-semibold flex items-center gap-2.5 whitespace-nowrap"><span className="icon-tile w-8 h-8 text-primary"><CalendarDays className="w-[18px] h-[18px]" /></span>Lịch công việc</h2>
-              <div className="flex items-center gap-1">
-                <Link href={dayHref(addDay(schedule.day, -7))} scroll={false} className="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-primary hover:bg-soft" aria-label="Tuần trước"><ChevronLeft className="w-4 h-4" /></Link>
-                {!schedule.today && <Link href="/#lich" scroll={false} className="h-8 px-2 rounded-lg text-[13px] font-semibold text-primary hover:bg-primary-soft flex items-center">Hôm nay</Link>}
-                <Link href={dayHref(addDay(schedule.day, 7))} scroll={false} className="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-primary hover:bg-soft" aria-label="Tuần sau"><ChevronRight className="w-4 h-4" /></Link>
-              </div>
-            </div>
-            {/* Dải 7 ngày */}
-            <div className="grid grid-cols-7 gap-1 mb-4">
-              {schedule.week.map(({ d, n }, i) => {
-                const sel = d === schedule.day;
-                const isToday = d === schedule.todayKey;
-                return (
-                  <Link key={d} href={dayHref(d)} scroll={false} aria-current={sel ? "date" : undefined} aria-label={`${weekday[i]} ${dmy(d)}${n ? `, ${n} lịch hẹn` : ""}`}
-                    className={`relative flex flex-col items-center gap-0.5 py-2 rounded-2xl text-center transition active:scale-95 ${sel ? "bg-grad text-white shadow-[var(--glow)]" : "hover:bg-soft"} ${isToday && !sel ? "ring-1 ring-primary-line" : ""}`}>
-                    <span className={`text-[11px] font-semibold ${sel ? "text-white/85" : "text-muted"}`}>{weekday[i]}</span>
-                    <span className="text-[15px] font-bold tabular-nums leading-tight">{+d.slice(8)}</span>
-                    <span className={`w-1.5 h-1.5 rounded-full ${n ? (sel ? "bg-white" : "bg-primary") : "bg-transparent"}`} />
-                  </Link>
-                );
-              })}
-            </div>
-            <p className="text-xs font-semibold text-muted mb-2">{schedule.today ? "Hôm nay" : dmy(schedule.day)} · {schedule.items.length} lịch hẹn</p>
-            {schedule.items.length ? (
-              <ol className="relative">
-                {schedule.items.map((x, i) => (
-                  <li key={x.id} className="relative grid grid-cols-[44px_16px_1fr] gap-2 pb-3 last:pb-0">
-                    <span className={`font-mono text-[13px] pt-2.5 text-right ${x.live ? "text-primary font-semibold" : "text-muted"}`}>{x.time}</span>
-                    <span className="relative flex justify-center">
-                      {i < schedule.items.length - 1 && <span className="absolute top-5 -bottom-3 w-px bg-line-strong" aria-hidden />}
-                      <span className={`relative mt-3.5 w-2.5 h-2.5 rounded-full ring-4 ring-surface ${statusDot[x.status]} ${x.live ? "animate-pulse-dot text-primary" : ""}`} />
-                    </span>
-                    <Link href={`/phieu/${x.id}`} className={`min-w-0 rounded-2xl border p-2.5 transition hover:border-primary-line hover:bg-surface ${x.live ? "border-primary-line bg-primary-soft/50" : "border-line bg-surface/50"}`}>
-                      <p className="font-semibold leading-snug text-sm">{x.title}</p>
-                      <p className="text-[13px] text-muted mt-0.5">{x.tech}{x.live && <span className="ml-1.5 text-primary font-semibold">· Đang diễn ra</span>}</p>
-                      {x.place && <p className="text-[13px] text-muted flex items-start gap-1 mt-0.5"><MapPin className="w-3.5 h-3.5 mt-[3px] shrink-0 text-subtle" />{x.place}</p>}
+                </ul>
+              )}
+            </Panel>
+          </div>
+          {today}
+        </div>
+        <div className="lg:col-span-4 flex flex-col gap-4 lg:gap-5 min-w-0">
+          <Panel title="Hiệu suất sửa chữa theo tháng" href="/phieu" link="Chi tiết">
+            <TrendChart months={data.months} />
+          </Panel>
+          <Panel title="Thiết bị cần chú ý" href="/thiet-bi">
+            {!data.attention.length ? <Empty bare icon={Activity}>Không có thiết bị cần chú ý</Empty> : (
+              <ul className="divide-y divide-line -my-1">
+                {data.attention.map((d) => (
+                  <li key={d.id}>
+                    <Link href={`/thiet-bi/${d.id}`} className="flex items-center gap-3 py-2.5 group">
+                      <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${d.tone === "danger" ? "bg-danger-soft text-danger" : d.tone === "warning" ? "bg-amber-50 text-amber-700" : "bg-primary-soft text-primary"}`}>
+                        {d.tone === "danger" ? <AlertTriangle className="w-[18px] h-[18px]" /> : d.tone === "warning" ? <Wrench className="w-[18px] h-[18px]" /> : <Clock className="w-[18px] h-[18px]" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold leading-snug group-hover:text-primary transition">{d.name}</span>
+                        <span className="block text-xs text-muted">{d.reason}{d.place && ` · ${d.place}`}</span>
+                      </span>
                     </Link>
                   </li>
                 ))}
-              </ol>
-            ) : (
-              <Empty bare icon={CalendarCheck} action={staff && <Link href={`/lich?kieu=tuan&ngay=${schedule.day}`} className="btn-primary"><Plus className="w-4 h-4" />Tạo lịch</Link>}>
-                <p className="font-semibold text-fg">{schedule.today ? "Hôm nay rảnh rang 🎉" : "Ngày này chưa có lịch hẹn"}</p>
-                <p className="mt-0.5">Không có lịch hẹn nào được xếp.</p>
-              </Empty>
+              </ul>
             )}
-          </section>
-        </StaggerItem>
-      </StaggerList>
-    </>
+          </Panel>
+        </div>
+
+        <div className="lg:col-span-12"><RecentTable rows={data.rows} products={products} staff={staff} /></div>
+      </div>
+    </div>
   );
 }

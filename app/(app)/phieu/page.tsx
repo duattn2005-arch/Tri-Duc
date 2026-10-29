@@ -14,7 +14,7 @@ import { Kanban } from "./Kanban";
 import { CreateTicketForm } from "./OfflineForms";
 import { TicketFields } from "./TicketFields";
 
-type SP = { q?: string; trang_thai?: string; ktv?: string; uu_tien?: string; xem?: string };
+type SP = { q?: string; trang_thai?: string; ktv?: string; uu_tien?: string; xem?: string; tao?: string };
 
 const isOpen = (s: TicketStatus) => s !== "done" && s !== "cancelled";
 
@@ -63,7 +63,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
               <Link href={href({ xem: "kanban" })} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold ${xem === "kanban" ? "bg-surface shadow-sm text-primary" : "text-muted"}`}><KanbanSquare className="w-4 h-4" />Kanban</Link>
             </div>
             {staff && (
-              <Modal title="Tạo phiếu sửa chữa" triggerClassName="fab" label="Tạo phiếu" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Tạo phiếu</span></>}>
+              <Modal title="Tạo phiếu sửa chữa" defaultOpen={sp.tao === "1"} triggerClassName="fab" label="Tạo phiếu" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Tạo phiếu</span></>}>
                 <CreateTicketForm action={createTicket} submit="Tạo phiếu" done="Đã tạo phiếu"><TicketFields o={o} /></CreateTicketForm>
               </Modal>
             )}

@@ -29,29 +29,37 @@ test.describe("Giao diện & điều hướng", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Tổng quan: KPI và danh sách phiếu khớp dữ liệu seed", async ({ page }) => {
+  test("Tổng quan: KPI và bảng phiếu khớp dữ liệu seed", async ({ page }) => {
     await login(page, "admin@triduc.vn");
-    const kpi = (label: string) => page.locator(`a:has(p:text-is("${label}"))`);
-    // Seed: 5 phiếu mở (trừ 1 hoàn thành), 1 đang sửa, 1 hoàn thành trong tháng
+    const kpi = (label: string | RegExp) => page.locator("a.card").filter({ has: page.locator("p", { hasText: label }) }).first();
+    // Seed: 5 phiếu mở, 1 hoàn thành trong tháng, 6 thiết bị (1 không có phiếu mở)
     await expect(kpi("Phiếu đang mở")).toContainText("5", { timeout: 5000 });
-    await expect(kpi("Đang sửa")).toContainText("1");
-    await expect(kpi("Hoàn thành tháng")).toContainText("1");
+    await expect(kpi(/^Hoàn thành T\d+$/)).toContainText("1");
+    await expect(kpi("Thiết bị đang hoạt động")).toContainText("trên 6 thiết bị");
     await expect(kpi("Phiếu đang mở")).toHaveAttribute("href", "/phieu?trang_thai=mo");
-    // Tab lọc nhanh: Khẩn cấp chỉ còn phiếu khẩn cấp
-    await page.getByRole("tab", { name: /Khẩn cấp/ }).click();
-    const list = page.locator("section:has(h2:text('Phiếu cần xử lý')) ul > li");
-    await expect(list).toHaveCount(1);
-    await expect(list.first()).toContainText("Máy thở báo lỗi cảm biến lưu lượng");
-    await page.getByRole("tab", { name: /Tất cả/ }).click();
-    await expect(list).toHaveCount(5);
-    // Không còn dấu "—" thay cho khoa trống
-    await expect(page.locator("section:has(h2:text('Phiếu cần xử lý'))")).not.toContainText("—");
+    // Bảng phiếu gần đây: tab lọc + tìm kiếm
+    const table = page.locator("section[aria-labelledby='recent-h']");
+    const rows = table.locator("a[href^='/phieu/3']:visible");
+    await expect(rows).toHaveCount(6);
+    await table.getByRole("tab", { name: /Đang sửa/ }).click();
+    await expect(rows).toHaveCount(1);
+    await expect(table).toContainText("Máy thở");
+    await table.getByRole("tab", { name: /Tất cả/ }).click();
+    await table.getByLabel("Tìm trong phiếu gần đây").fill("sieu am");
+    await expect(rows).toHaveCount(1);
+  });
+
+  test("Tạo phiếu mới từ Tổng quan mở form tạo phiếu", async ({ page }) => {
+    await login(page, "admin@triduc.vn");
+    await page.getByRole("link", { name: /Tạo phiếu mới|Tạo/ }).first().click();
+    await page.waitForURL(/\/phieu\?tao=1/);
+    await expect(page.getByRole("dialog")).toBeVisible();
   });
 
   test("Bấm KPI lọc đúng danh sách phiếu", async ({ page }) => {
     await login(page, "admin@triduc.vn");
-    await page.locator('a[href="/phieu?trang_thai=in_progress"]').first().click();
-    await page.waitForURL(/trang_thai=in_progress/);
+    await page.locator('a[href="/phieu?trang_thai=qua_han"]').first().click();
+    await page.waitForURL(/trang_thai=qua_han/);
     await expect(page.locator("h1")).toContainText("Phiếu sửa chữa");
   });
 

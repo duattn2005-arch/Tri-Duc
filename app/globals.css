@@ -5,49 +5,47 @@
 
 /* ===== Design tokens: đổi màu toàn app chỉ ở đây ===== */
 :root {
-  --c-primary: #0e7c86;
-  --c-primary-strong: #00626a;
-  --c-primary-soft: #ddfbff;
-  --c-primary-line: #98f0fb;
-  --c-danger: #e53935;
-  --c-danger-soft: #fdecea;
-  --c-bg: #f3f7f9;
+  /* Medical SaaS: nền phẳng #F4F8FB, thẻ trắng viền mảnh, màu chính cyan y tế */
+  --c-primary: #0891b2;
+  --c-primary-strong: #0e7490;
+  --c-primary-soft: #e6f6fa;
+  --c-primary-line: #a5e3ef;
+  --c-medical: #0d9488;
+  --c-success: #10b981;
+  --c-warning: #f59e0b;
+  --c-danger: #ef4444;
+  --c-danger-soft: #fef2f2;
+  --c-bg: #f4f8fb;
   --c-surface: #ffffff;
   --c-soft: #f1f5f9;
   --c-line: #e2e8f0;
   --c-line-strong: #cbd5e1;
-  --c-fg: #191c1e;
-  --c-muted: #505f76;
-  --c-subtle: #5f6f84; /* ≥4.5:1 trên nền ngà/teal nhạt (WCAG AA) */
+  --c-fg: #102a43;
+  --c-muted: #486581;
+  --c-subtle: #5f7792; /* ≥4.5:1 trên nền trắng (WCAG AA) */
   --c-brand: #283891;
   --c-accent: #e31e24; /* đỏ logo Trí Đức: điểm nhấn (badge, chấm báo) */
-  /* Nền app: mesh gradient rất nhạt + khối mờ teal/cyan ở góc + lưới chấm; thẻ kính */
-  --bg-mesh:
-    radial-gradient(at 0% 0%, #dff4f5 0, transparent 45%),
-    radial-gradient(at 100% 0%, #e0f2fe 0, transparent 40%),
-    radial-gradient(at 100% 100%, #e6f7f8 0, transparent 45%),
-    #f4f8fa;
-  --blob-1: rgba(14, 124, 134, 0.12);
-  --blob-2: rgba(37, 99, 235, 0.08);
-  --blob-3: rgba(8, 145, 178, 0.09);
-  --dot: rgba(14, 90, 100, 0.09);
-  --glass: rgba(255, 255, 255, 0.72);
-  --glass-solid: rgba(255, 255, 255, 0.94);
-  --glass-line: rgba(255, 255, 255, 0.85);
-  --glass-edge: rgba(14, 60, 70, 0.07);
-  --glass-shadow: 0 0 0 1px var(--glass-edge), 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -10px rgba(14, 124, 134, 0.16), 0 24px 48px -28px rgba(14, 100, 120, 0.18);
-  --glow: 0 10px 30px -10px rgba(14, 124, 134, 0.45);
-  /* Gradient thương hiệu teal → cyan → xanh dương */
-  --grad-brand: linear-gradient(135deg, #0b6f78 0%, #0a7c94 60%, #1d64c4 100%);
-  --grad-hero: linear-gradient(125deg, #064e56 0%, #0a6b75 38%, #0b7fa0 72%, #1e5fbf 100%);
-  --grad-text: linear-gradient(100deg, #0a6b75 0%, #0a7f9c 50%, #2059c9 100%);
+  --bg-mesh: #f4f8fb;
+  --blob-1: transparent;
+  --blob-2: transparent;
+  --blob-3: transparent;
+  --dot: transparent;
+  --glass: #ffffff;
+  --glass-solid: #ffffff;
+  --glass-line: #e2e8f0;
+  --glass-edge: transparent;
+  --glass-shadow: 0 1px 2px rgba(16, 42, 67, 0.04), 0 6px 18px -10px rgba(16, 42, 67, 0.1);
+  --glow: 0 6px 16px -8px rgba(8, 145, 178, 0.5);
+  --grad-brand: linear-gradient(135deg, #0891b2 0%, #0b8aa6 55%, #0d9488 100%);
+  --grad-hero: linear-gradient(115deg, #e3f5fa 0%, #eaf7f6 55%, #f5fbfd 100%);
+  --grad-text: linear-gradient(90deg, #102a43, #102a43);
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --c-primary: #26a5b0;
-  --c-primary-strong: #6fd6df;
-  --c-primary-soft: rgba(38, 165, 176, 0.16);
-  --c-primary-line: rgba(38, 165, 176, 0.45);
+  --c-primary: #22b3d4;
+  --c-primary-strong: #7dd8ec;
+  --c-primary-soft: rgba(34, 179, 212, 0.16);
+  --c-primary-line: rgba(34, 179, 212, 0.45);
   --c-danger: #ff5a52;
   --c-danger-soft: rgba(229, 57, 53, 0.16);
   --c-accent: #ff4d52;
@@ -77,8 +75,8 @@
   --glass-shadow: 0 0 0 1px var(--glass-edge), 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -12px rgba(0, 0, 0, 0.7), 0 0 40px -20px rgba(38, 165, 176, 0.25);
   --glow: 0 10px 34px -8px rgba(38, 165, 176, 0.55);
   --grad-brand: linear-gradient(135deg, #0d8a95 0%, #0a83a3 55%, #2563eb 100%);
-  --grad-hero: linear-gradient(125deg, #053a44 0%, #075a66 40%, #0a6d8c 72%, #1d4f9e 100%);
-  --grad-text: linear-gradient(100deg, #5eead4 0%, #67d4f0 50%, #93b4ff 100%);
+  --grad-hero: linear-gradient(115deg, #0d2a36 0%, #10303a 55%, #0f1d30 100%);
+  --grad-text: linear-gradient(90deg, #e7eef1, #e7eef1);
   color-scheme: dark;
 }
 
@@ -104,6 +102,9 @@
   --color-subtle: var(--c-subtle);
   --color-brand: var(--c-brand);
   --color-accent: var(--c-accent);
+  --color-medical: var(--c-medical);
+  --color-success: var(--c-success);
+  --color-warning: var(--c-warning);
 }
 
 /* Bảng màu phụ (badge xanh/vàng/xám) dịu lại khi tối */
@@ -180,9 +181,9 @@ body {
 @keyframes moon-sway { from { transform: rotate(-10deg); } to { transform: rotate(8deg); } }
 @keyframes shimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
 @keyframes qr-ring {
-  0% { box-shadow: 0 0 0 0 rgba(14, 124, 134, 0.45), 0 10px 24px -6px rgba(14, 124, 134, 0.6); }
-  70% { box-shadow: 0 0 0 14px rgba(14, 124, 134, 0), 0 10px 24px -6px rgba(14, 124, 134, 0.6); }
-  100% { box-shadow: 0 0 0 0 rgba(14, 124, 134, 0), 0 10px 24px -6px rgba(14, 124, 134, 0.6); }
+  0% { box-shadow: 0 0 0 0 rgba(8, 145, 178, 0.45), 0 10px 24px -6px rgba(8, 145, 178, 0.6); }
+  70% { box-shadow: 0 0 0 14px rgba(8, 145, 178, 0), 0 10px 24px -6px rgba(8, 145, 178, 0.6); }
+  100% { box-shadow: 0 0 0 0 rgba(8, 145, 178, 0), 0 10px 24px -6px rgba(8, 145, 178, 0.6); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -224,33 +225,25 @@ body {
 @utility icon-tile { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 0.75rem; background: linear-gradient(135deg, color-mix(in srgb, currentColor 18%, transparent), color-mix(in srgb, currentColor 6%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); }
 
 @layer components {
-  /* Thẻ kính: nền trắng ~70%, blur, viền 1px trắng mờ, bóng nhiều lớp ánh teal */
-  .card {
-    @apply rounded-[20px] border;
-    background-color: var(--glass); border-color: var(--glass-line); box-shadow: var(--glass-shadow);
-    -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
-  }
+  /* Thẻ trắng phẳng: bo 16px, viền mảnh, bóng rất nhẹ */
+  .card { @apply rounded-2xl border; background-color: var(--c-surface); border-color: var(--c-line); box-shadow: var(--glass-shadow); }
 
   /* Thẻ/menu nổi dạng kính (sheet, menu ⋯, thanh điều hướng) */
   .glass { background-color: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); }
   /* Thẻ hero nền teal rất nhạt (Tổng quan) */
-  .hero-soft { background: linear-gradient(135deg, #f2fbfc 0%, #e4f5f7 55%, #d6eef2 100%); }
+  .hero-soft { background: var(--grad-hero); }
   [data-theme="dark"] .hero-soft { background: linear-gradient(135deg, #10242b 0%, #0f2a30 55%, #0d2530 100%); }
   /* Thẻ bấm được: nổi khi rê chuột, lún khi nhấn */
-  .card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-12px_rgba(14,124,134,0.4)] hover:border-primary-line active:scale-[0.985]; }
-  .btn-primary { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-4 py-2 bg-grad text-white rounded-xl text-sm font-semibold shadow-[0_6px_18px_-8px_rgba(14,124,134,0.7)] transition duration-150 hover:brightness-110 hover:shadow-[0_10px_24px_-8px_rgba(14,124,134,0.7)] active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100; }
+  .card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(16,42,67,0.25)] hover:border-primary-line active:scale-[0.985]; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold shadow-[0_4px_12px_-6px_rgba(8,145,178,0.6)] transition duration-150 hover:brightness-105 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100; }
   .btn-outline { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-3.5 py-2 bg-surface hover:bg-primary-soft hover:border-primary-line hover:text-primary-strong text-muted border border-line-strong rounded-xl text-sm font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
   .btn-danger { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-4 py-2 bg-danger text-white rounded-xl text-sm font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
   .input { @apply w-full min-h-11 lg:min-h-9 px-3 py-2 bg-surface text-fg placeholder:text-subtle border border-line-strong rounded-xl text-base sm:text-sm transition duration-150 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15; }
   .label { @apply block text-xs font-semibold text-muted mb-1; }
   /* Nút tạo mới: nổi góc phải trên thanh điều hướng (điện thoại/tablet), thành nút thường trên máy tính */
-  .fab { @apply fixed z-30 right-4 bottom-[calc(84px+env(safe-area-inset-bottom))] md:bottom-6 w-14 h-14 rounded-2xl bg-grad text-white flex items-center justify-center shadow-[0_10px_24px_-8px_rgba(14,124,134,0.7)] active:scale-90 transition lg:static lg:w-auto lg:h-auto lg:min-h-9 lg:px-4 lg:py-2 lg:rounded-xl lg:gap-1.5 lg:text-sm lg:font-semibold lg:hover:brightness-110; }
+  .fab { @apply fixed z-30 right-4 bottom-[calc(84px+env(safe-area-inset-bottom))] md:bottom-6 w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center shadow-[0_10px_24px_-8px_rgba(14,124,134,0.7)] active:scale-90 transition lg:static lg:w-auto lg:h-auto lg:min-h-9 lg:px-4 lg:py-2 lg:rounded-xl lg:gap-1.5 lg:text-sm lg:font-semibold lg:hover:brightness-110; }
 }
 
-/* Điện thoại: bỏ blur cho mượt, thẻ đặc hơn để chữ vẫn rõ */
-@media (max-width: 767.98px) {
-  .card { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-solid); }
-}
 
 /* Nút trong menu "⋯": dàn hàng dọc, đủ rộng, chữ hiện đầy đủ */
 .menu-items > * { width: 100%; justify-content: flex-start; }

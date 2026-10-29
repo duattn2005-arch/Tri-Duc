@@ -9,8 +9,8 @@ export type ActionResult = { error?: string } | void;
 
 const CloseCtx = createContext<() => void>(() => {});
 
-export function Modal({ trigger, title, children, triggerClassName = "btn-primary", label }: { trigger: React.ReactNode; title: string; children: React.ReactNode; triggerClassName?: string; label?: string }) {
-  const [open, setOpen] = useState(false);
+export function Modal({ trigger, title, children, triggerClassName = "btn-primary", label, defaultOpen = false }: { trigger: React.ReactNode; title: string; children: React.ReactNode; triggerClassName?: string; label?: string; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <>
       <button type="button" className={triggerClassName} onClick={() => setOpen(true)} aria-label={label}>{trigger}</button>
