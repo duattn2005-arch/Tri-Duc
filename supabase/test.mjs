@@ -38,7 +38,7 @@ const KTV1 = "00000000-0000-0000-0000-0000000000c1", KTV3 = "00000000-0000-0000-
 const tok = async (id) => (await db.query(`select qr_token from devices where id = $1`, [id])).rows[0].qr_token;
 
 const p = (await db.query(`select role, full_name from profiles order by role`)).rows;
-assert.equal(p.length, 5);
+assert.equal(p.length, 8);
 console.log("profiles ok", p.map((r) => r.role).join(","));
 
 // RLS: KTV1 chỉ thấy phiếu của mình
@@ -316,5 +316,84 @@ r = (await as(KTV1, `select perform_scan($1, 'check_in', 10.7553, 106.6669, 5) a
 assert.equal(r.allowed, false);
 
 console.log("qr wrong machine ok");
+
+// ===== Kinh doanh: vai trò, RLS, báo giá =====
+const TKD = "00000000-0000-0000-0000-0000000000e1", KD1 = "00000000-0000-0000-0000-0000000000e2", KD2 = "00000000-0000-0000-0000-0000000000e3";
+const ADM = "00000000-0000-0000-0000-0000000000a1";
+const PS_SC = "50000000-0000-0000-0000-000000000001", PS_LAMP = "50000000-0000-0000-0000-000000000003";
+// NVKD tạo khách hàng (mã KH tự sinh); KTV không thêm khách hàng, không thấy danh mục/báo giá
+const cus = (await as(KD1, `insert into customers (name, kind, tax_code) values ('Phòng khám An Bình', 'phong_kham', '0312345678') returning id, code`)).rows[0];
+assert.match(cus.code, /^KH-\d{4}$/);
+await assert.rejects(as(KTV1, `insert into customers (name) values ('x')`));
+assert.equal((await rowsOf(KTV1, `select id from product_services`)).length, 0);
+// NVKD không sửa được giá danh mục (RLS lọc 0 dòng)
+assert.equal((await rowsOf(KD1, `update product_services set price = 1 where id = $1 returning id`, [PS_SC])).length, 0);
+// Báo giá: mã tự sinh, không nhận trạng thái/tổng tiền từ client
+const q1 = (await as(KD1, `insert into quotations (customer_id, subject, status, total, owner_id) values ($1, 'Sửa máy sinh hóa', 'approved', 999, $2) returning id, code, status, total`, [cus.id, KD1])).rows[0];
+assert.match(q1.code, /^BG-\d{4}-\d{4}$/);
+assert.equal(q1.status, "draft");
+assert.equal(Number(q1.total), 0);
+const q2 = (await as(KD1, `insert into quotations (customer_id, subject, owner_id) values ($1, 'Báo giá 2', $2) returning code`, [cus.id, KD1])).rows[0];
+assert.notEqual(q1.code, q2.code);
+// NVKD không nhập mặt hàng ngoài danh mục; giá/thuế lấy theo danh mục dù gửi giá khác
+await assert.rejects(as(KD1, `insert into quotation_items (quotation_id, name, quantity, unit_price) values ($1, 'Tự do', 1, 100)`, [q1.id]), /ngoài danh mục/);
+await as(KD1, `insert into quotation_items (quotation_id, position, product_service_id, name, quantity, unit_price, discount_pct, vat_rate) values ($1, 1, $2, '', 2, 1, 10, 0)`, [q1.id, PS_SC]);
+// 2 × 1.500.000 = 3.000.000; CK 10% = 300.000; VAT 8% trên 2.700.000 = 216.000; tổng 2.916.000
+let qt = (await as(KD1, `select subtotal, discount_total, tax_total, total from quotations where id = $1`, [q1.id])).rows[0];
+assert.deepEqual([qt.subtotal, qt.discount_total, qt.tax_total, qt.total].map(Number), [3000000, 300000, 216000, 2916000]);
+// Trưởng bộ phận nhập dòng tự do, không chịu thuế (vat null), đơn giá lẻ làm tròn tới đồng
+await as(TKD, `insert into quotation_items (quotation_id, position, name, unit, quantity, unit_price, vat_rate) values ($1, 2, 'Phí vận chuyển', 'Chuyến', 1, 333333.4, null)`, [q1.id]);
+qt = (await as(KD1, `select total from quotations where id = $1`, [q1.id])).rows[0];
+assert.equal(Number(qt.total), 2916000 + 333333);
+// Sửa tổng tiền trực tiếp bị bỏ qua (tính lại từ dòng), đổi trạng thái trực tiếp bị chặn
+await as(KD1, `update quotations set total = 1 where id = $1`, [q1.id]);
+assert.equal(Number((await as(KD1, `select total from quotations where id = $1`, [q1.id])).rows[0].total), 3249333);
+await assert.rejects(as(KD1, `update quotations set status = 'approved' where id = $1`, [q1.id]), /Gửi duyệt/);
+// NVKD khác không thấy, KTV không thấy, trưởng bộ phận thấy
+assert.equal((await rowsOf(KD2, `select id from quotations where id = $1`, [q1.id])).length, 0);
+assert.equal((await rowsOf(KTV1, `select id from quotations`)).length, 0);
+assert.equal((await rowsOf(TKD, `select id from quotations where id = $1`, [q1.id])).length, 1);
+await assert.rejects(as(KD2, `select quotation_action($1, 'submit')`, [q1.id]));
+await assert.rejects(as(KTV1, `select quotation_action($1, 'submit')`, [q1.id]), /quyền/);
+// Quy trình: gửi duyệt -> khóa sửa -> NVKD không tự duyệt -> từ chối cần lý do -> duyệt -> gửi khách -> chấp nhận
+await assert.rejects(as(KD1, `select quotation_action($1, 'send')`, [q1.id]), /trạng thái/);
+await as(KD1, `select quotation_action($1, 'submit')`, [q1.id]);
+await assert.rejects(as(KD1, `update quotations set subject = 'x' where id = $1`, [q1.id]), /phiên bản mới/);
+await assert.rejects(as(KD1, `insert into quotation_items (quotation_id, product_service_id, name, quantity, unit_price) values ($1, $2, '', 1, 0)`, [q1.id, PS_LAMP]));
+await assert.rejects(as(KD1, `select quotation_action($1, 'approve')`, [q1.id]), /trưởng bộ phận/);
+await assert.rejects(as(TKD, `select quotation_action($1, 'reject', '  ')`, [q1.id]), /lý do/);
+assert.ok((await db.query(`select 1 from notifications where user_id = $1 and link = $2`, [TKD, `/bao-gia/${q1.id}`])).rows.length);
+await as(TKD, `select quotation_action($1, 'approve')`, [q1.id]);
+const qs = (await db.query(`select status, approved_by from quotations where id = $1`, [q1.id])).rows[0];
+assert.deepEqual([qs.status, qs.approved_by], ["approved", TKD]);
+await as(KD1, `select quotation_action($1, 'send')`, [q1.id]);
+await as(KD1, `select quotation_action($1, 'accept')`, [q1.id]);
+assert.deepEqual((await db.query(`select action from quotation_approval_history where quotation_id = $1`, [q1.id])).rows.map((r) => r.action).sort(), ["accept", "approve", "create", "send", "submit"]);
+// Trưởng bộ phận không tự duyệt báo giá mình lập; admin thì được
+const q3 = (await as(TKD, `insert into quotations (customer_id, subject, owner_id) values ($1, 'Của trưởng KD', $2) returning id`, [cus.id, TKD])).rows[0];
+await as(TKD, `insert into quotation_items (quotation_id, name, quantity, unit_price, vat_rate) values ($1, 'Dịch vụ', 1, 1000, 10)`, [q3.id]);
+await as(TKD, `select quotation_action($1, 'submit')`, [q3.id]);
+await assert.rejects(as(TKD, `select quotation_action($1, 'approve')`, [q3.id]), /tự duyệt/);
+await as(ADM, `select quotation_action($1, 'approve')`, [q3.id]);
+// Phiên bản mới: mã gốc -V2, chép đủ dòng và tổng tiền; nhân bản: mã mới
+const v2 = (await as(KD1, `select quotation_copy($1, true) as id`, [q1.id])).rows[0].id;
+const v2r = (await db.query(`select code, version, status, total from quotations where id = $1`, [v2])).rows[0];
+assert.equal(v2r.code, `${q1.code}-V2`);
+assert.deepEqual([v2r.version, v2r.status, Number(v2r.total)], [2, "draft", 3249333]);
+const cl = (await as(KD1, `select quotation_copy($1, false) as id`, [q1.id])).rows[0].id;
+assert.match((await db.query(`select code from quotations where id = $1`, [cl])).rows[0].code, /^BG-\d{4}-\d{4}$/);
+// Nhật ký thay đổi: có ghi, chỉ trưởng bộ phận/admin đọc
+assert.ok((await rowsOf(TKD, `select id from audit_logs where table_name = 'quotations' and row_id = $1`, [q1.id])).length > 0);
+assert.equal((await rowsOf(KD1, `select id from audit_logs`)).length, 0);
+// Cơ hội: NVKD chỉ thấy của mình, không tạo cơ hội gán cho người khác
+const opp = (await as(KD1, `insert into sales_opportunities (name, customer_id, expected_value) values ('Mua máy nước tiểu', $1, 45000000) returning id`, [cus.id])).rows[0];
+assert.equal((await rowsOf(KD2, `select id from sales_opportunities where id = $1`, [opp.id])).length, 0);
+await assert.rejects(as(KD2, `insert into sales_opportunities (name, customer_id, owner_id) values ('x', $1, $2)`, [cus.id, KD1]));
+// Cấu hình công ty: đọc được company.*, không đọc push_secret; chỉ admin ghi
+await db.query(`insert into app_settings (key, value) values ('push_secret', 's'), ('company.bank', 'VCB') on conflict (key) do nothing`);
+assert.deepEqual((await rowsOf(KD1, `select key from app_settings order by key`)).map((r) => r.key), ["company.bank"]);
+await assert.rejects(as(KD1, `insert into app_settings (key, value) values ('company.x', 'y')`));
+await as(ADM, `insert into app_settings (key, value) values ('company.x', 'y')`);
+console.log("sales ok");
 
 console.log("ALL PASSED");

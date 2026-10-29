@@ -1,29 +1,35 @@
 import {
   LayoutDashboard, ClipboardList, QrCode, ScanLine, KeyRound,
-  History, Users, CalendarDays, CalendarClock, Bell, CloudUpload, type LucideIcon,
+  History, Users, CalendarDays, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/types";
 
 export type NavItem = { href: string; label: string; short: string; icon: LucideIcon; group: NavGroup; roles?: Role[] };
-export type NavGroup = "Vận hành" | "Thiết bị & QR" | "Hệ thống";
-export const navGroups: NavGroup[] = ["Vận hành", "Thiết bị & QR", "Hệ thống"];
+export type NavGroup = "Vận hành" | "Thiết bị & QR" | "Kinh doanh" | "Hệ thống";
+export const navGroups: NavGroup[] = ["Vận hành", "Thiết bị & QR", "Kinh doanh", "Hệ thống"];
+
+const TECH: Role[] = ["admin", "manager", "technician"];
+const SALES: Role[] = ["admin", "sales_manager", "sales"];
 
 export const navItems: NavItem[] = [
-  { href: "/", label: "Tổng quan", short: "Tổng quan", icon: LayoutDashboard, group: "Vận hành" },
-  { href: "/phieu", label: "Phiếu sửa chữa", short: "Phiếu", icon: ClipboardList, group: "Vận hành" },
-  { href: "/lich", label: "Lịch làm việc", short: "Lịch", icon: CalendarDays, group: "Vận hành" },
+  { href: "/", label: "Tổng quan", short: "Tổng quan", icon: LayoutDashboard, group: "Vận hành", roles: TECH },
+  { href: "/phieu", label: "Phiếu sửa chữa", short: "Phiếu", icon: ClipboardList, group: "Vận hành", roles: TECH },
+  { href: "/lich", label: "Lịch làm việc", short: "Lịch", icon: CalendarDays, group: "Vận hành", roles: TECH },
   { href: "/bao-tri", label: "Bảo trì định kỳ", short: "Bảo trì", icon: CalendarClock, group: "Vận hành", roles: ["admin", "manager"] },
-  { href: "/thiet-bi", label: "Thiết bị & Mã QR", short: "Thiết bị", icon: QrCode, group: "Thiết bị & QR" },
-  { href: "/quet", label: "Quét QR", short: "Quét QR", icon: ScanLine, group: "Thiết bị & QR" },
+  { href: "/thiet-bi", label: "Thiết bị & Mã QR", short: "Thiết bị", icon: QrCode, group: "Thiết bị & QR", roles: TECH },
+  { href: "/quet", label: "Quét QR", short: "Quét QR", icon: ScanLine, group: "Thiết bị & QR", roles: TECH },
   { href: "/lich-su-quet", label: "Lịch sử quét", short: "Lịch sử", icon: History, group: "Thiết bị & QR", roles: ["admin", "manager"] },
   { href: "/phan-quyen", label: "Phân quyền quét", short: "Phân quyền", icon: KeyRound, group: "Thiết bị & QR", roles: ["admin", "manager"] },
-  { href: "/ky-thuat-vien", label: "Kỹ thuật viên", short: "KTV", icon: Users, group: "Hệ thống", roles: ["admin", "manager"] },
+  { href: "/kinh-doanh", label: "Tổng quan kinh doanh", short: "Kinh doanh", icon: BriefcaseBusiness, group: "Kinh doanh", roles: SALES },
+  { href: "/ky-thuat-vien", label: "Nhân viên", short: "Nhân viên", icon: Users, group: "Hệ thống", roles: ["admin", "manager"] },
   { href: "/thong-bao", label: "Thông báo", short: "Thông báo", icon: Bell, group: "Hệ thống" },
-  { href: "/dong-bo", label: "Chờ đồng bộ", short: "Đồng bộ", icon: CloudUpload, group: "Hệ thống" },
+  { href: "/dong-bo", label: "Chờ đồng bộ", short: "Đồng bộ", icon: CloudUpload, group: "Hệ thống", roles: TECH },
 ];
 
-// Mobile bottom nav: Quét QR nằm giữa
+// Mobile bottom nav: Quét QR nằm giữa; bộ phận kinh doanh có thanh riêng
 export const bottomNav = ["/", "/phieu", "/quet", "/lich", "/thong-bao"];
+const salesBottomNav = ["/kinh-doanh", "/thong-bao"];
+export const getBottomNav = (role?: Role) => (role === "sales" || role === "sales_manager" ? salesBottomNav : bottomNav);
 
 // Lọc mục nav theo vai trò
 export const getVisibleNav = (role?: Role) =>
@@ -31,4 +37,4 @@ export const getVisibleNav = (role?: Role) =>
 
 // Mục phụ (không có ở thanh dưới) nằm trong menu avatar trên điện thoại
 export const getVisibleSecondaryNav = (role?: Role) =>
-  getVisibleNav(role).filter((n) => !bottomNav.includes(n.href));
+  getVisibleNav(role).filter((n) => !getBottomNav(role).includes(n.href));

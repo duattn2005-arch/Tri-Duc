@@ -17,6 +17,18 @@ export const getProfile = cache(async (): Promise<Profile> => {
 });
 
 export const isStaff = (role: Role) => role === "admin" || role === "manager";
+// Phân hệ kinh doanh (khớp can_sell()/is_sales_lead() trong schema.sql)
+export const canSell = (role: Role) => role === "admin" || role === "sales_manager" || role === "sales";
+export const isSalesLead = (role: Role) => role === "admin" || role === "sales_manager";
+// Bộ phận kinh doanh không dùng các trang kỹ thuật
+export const isSalesOnly = (role: Role) => role === "sales_manager" || role === "sales";
+
+// Trang kỹ thuật: nhân viên kinh doanh về Tổng quan kinh doanh (dữ liệu vẫn được RLS chặn)
+export async function requireTech() {
+  const profile = await getProfile();
+  if (isSalesOnly(profile.role)) redirect("/kinh-doanh");
+  return profile;
+}
 
 // Dùng trong server action: ném lỗi nếu không đủ quyền
 export async function requireRole(...roles: Role[]) {

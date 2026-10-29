@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { DeviceImage, PriorityBadge, StatusBadge } from "@/components/ui";
 import { catalogFor, categories, productCategory } from "@/lib/catalog";
 import { getProducts } from "@/lib/products";
-import { getProfile } from "@/lib/auth";
+import { requireTech } from "@/lib/auth";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import type { Priority, TicketStatus } from "@/lib/types";
@@ -14,7 +14,7 @@ type T = { id: string; code: string; title: string; status: TicketStatus; priori
 
 export default async function DevicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await getProfile();
+  await requireTech();
   const supabase = await createClient();
   const [{ data: d }, { data: t }, { data: plans }] = await Promise.all([
     supabase.from("devices").select("id, code, name, model, serial, location, catalog_id, customers(name)").eq("id", id).maybeSingle(),

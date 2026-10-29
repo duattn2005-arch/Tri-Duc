@@ -29,11 +29,20 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(to);
   }
 
-  // Phân quyền theo vai trò ngay tại proxy: kỹ thuật viên vào trang quản trị bị chuyển hướng ngay
+  // Phân quyền theo vai trò ngay tại proxy (lớp phụ; trang + RLS vẫn tự kiểm): kỹ thuật viên vào trang quản trị bị chuyển hướng ngay
   if (claims) {
     const role = (claims.app_metadata?.role || claims.user_metadata?.role) as string | undefined;
+    const p = request.nextUrl.pathname;
+    const under = (list: string[]) => list.some((prefix) => p === prefix || p.startsWith(`${prefix}/`));
+    const sales = role === "sales" || role === "sales_manager";
+    // Bộ phận kinh doanh chỉ dùng trang kinh doanh + thông báo; kỹ thuật không vào trang kinh doanh
+    if (sales && (p === "/" || under(["/phieu", "/lich", "/bao-tri", "/thiet-bi", "/quet", "/lich-su-quet", "/phan-quyen", "/ky-thuat-vien", "/dong-bo", "/in"]))) {
+      return NextResponse.redirect(new URL("/kinh-doanh", request.url));
+    }
+    if ((role === "technician" || role === "manager") && under(["/kinh-doanh", "/khach-hang", "/co-hoi", "/bao-gia", "/hang-hoa", "/bao-cao-kinh-doanh"])) {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
     if (role === "technician") {
-      const p = request.nextUrl.pathname;
       if (["/phan-quyen", "/ky-thuat-vien", "/bao-tri", "/lich-su-quet"].some((prefix) => p === prefix || p.startsWith(`${prefix}/`))) {
         return NextResponse.redirect(new URL("/", request.url));
       }

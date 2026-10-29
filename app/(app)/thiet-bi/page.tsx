@@ -10,7 +10,7 @@ import { catalogFor, categories, productCategory, productImage, type Category, t
 import { getProducts } from "@/lib/products";
 import { MoreMenu } from "@/components/MoreMenu";
 import { ProductImageInput } from "@/components/ProductImageInput";
-import { getProfile, isStaff } from "@/lib/auth";
+import { requireTech, isStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Customer, Device } from "@/lib/types";
 import { deleteCustomer, deleteDevice, deleteProduct, rotateToken, saveCustomer, saveDevice, saveProduct } from "./actions";
@@ -81,7 +81,7 @@ function ProductFields({ p }: { p?: Product }) {
 
 export default async function DevicesPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string }> }) {
   const { tab, q } = await searchParams;
-  const profile = await getProfile();
+  const profile = await requireTech();
   const staff = isStaff(profile.role);
   const supabase = await createClient();
   const term = q?.replace(/[,()%*]/g, " ").trim();

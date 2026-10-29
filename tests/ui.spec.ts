@@ -100,3 +100,52 @@ test("Ctrl K: gõ mã phiếu rồi Enter thì tìm phiếu", async ({ page }) =
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/phieu\?q=PSC-/);
 });
+
+test.describe("Bộ phận kinh doanh", () => {
+  test("Nhân viên kinh doanh vào Tổng quan kinh doanh, không thấy và không mở được trang kỹ thuật", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await login(page, "kinhdoanh1@triduc.vn");
+    await expect(page).toHaveURL(/\/kinh-doanh$/);
+    await expect(page.locator("h1")).toContainText("Tổng quan kinh doanh");
+    await expect(page.locator("a[href='/phieu']")).toHaveCount(0);
+    await expect(page.locator("a[href='/quet']")).toHaveCount(0);
+    for (const path of ["/", "/phieu", "/quet", "/phan-quyen", "/ky-thuat-vien"]) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(/\/kinh-doanh$/);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test("Kỹ thuật viên không vào được trang kinh doanh", async ({ page }) => {
+    await login(page, "ktv1@triduc.vn");
+    await expect(page.locator("a[href='/kinh-doanh']")).toHaveCount(0);
+    await page.goto("/kinh-doanh");
+    await expect(page).not.toHaveURL(/kinh-doanh/);
+  });
+
+  test("Admin thấy cả nhóm Kinh doanh và tạo được tài khoản vai trò kinh doanh", async ({ page }) => {
+    await login(page, "admin@triduc.vn");
+    await page.goto("/kinh-doanh");
+    await expect(page.locator("h1")).toContainText("Tổng quan kinh doanh");
+    await page.goto("/ky-thuat-vien");
+    await expect(page.locator("h1")).toContainText("Nhân viên");
+    await page.getByRole("button", { name: "Thêm tài khoản" }).click();
+    const role = page.getByRole("dialog").locator("select[name='role']");
+    await expect(role.locator("option[value='sales']")).toHaveText("Nhân viên kinh doanh");
+    await expect(role.locator("option[value='sales_manager']")).toHaveText("Trưởng bộ phận kinh doanh");
+  });
+});
+
+// Nút tạo mới nổi (.fab) phải nằm trong màn hình (từng bị đẩy khỏi màn hình do transform của animation tiêu đề)
+test("Nút tạo mới nổi nằm trong màn hình và bấm được", async ({ page }) => {
+  await login(page, "admin@triduc.vn");
+  for (const path of ["/phieu", "/ky-thuat-vien"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    const box = await page.locator(".fab").first().boundingBox();
+    const vh = page.viewportSize()!.height;
+    expect(box && box.y >= 0 && box.y + box.height <= vh, `${path}: ${JSON.stringify(box)}`).toBeTruthy();
+  }
+  await page.locator(".fab").first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});

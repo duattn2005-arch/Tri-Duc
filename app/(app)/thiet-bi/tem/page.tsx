@@ -4,12 +4,12 @@ import { PrintButton } from "@/components/PrintButton";
 import { QrImage } from "@/components/QrImage";
 import { Empty } from "@/components/ui";
 import { brand } from "@/config/brand";
-import { getProfile, isStaff } from "@/lib/auth";
+import { requireTech, isStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Device } from "@/lib/types";
 
 export default async function LabelsPage({ searchParams }: { searchParams: Promise<{ ids?: string | string[] }> }) {
-  const profile = await getProfile();
+  const profile = await requireTech();
   if (!isStaff(profile.role)) redirect("/thiet-bi");
   const { ids } = await searchParams;
   const list = [...new Set([ids ?? []].flat())];

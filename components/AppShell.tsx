@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { getVisibleNav, getVisibleSecondaryNav, bottomNav, navItems, navGroups } from "@/config/nav";
+import { getVisibleNav, getVisibleSecondaryNav, getBottomNav, navItems, navGroups } from "@/config/nav";
 import { brand } from "@/config/brand";
 import { BrandLogo } from "./BrandLogo";
 import { UserAvatar } from "./ui";
@@ -148,8 +148,8 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
       </div>
 
       {/* Thanh điều hướng dưới (điện thoại), Quét QR nổi to ở giữa */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/90 backdrop-blur-xl border-t border-line grid grid-cols-5 h-[calc(64px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] print:hidden" aria-label="Điều hướng nhanh">
-        {bottomNav.map((href) => {
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/90 backdrop-blur-xl border-t border-line grid h-[calc(64px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] print:hidden" aria-label="Điều hướng nhanh" style={{ gridTemplateColumns: `repeat(${getBottomNav(user.rawRole).length}, minmax(0, 1fr))` }}>
+        {getBottomNav(user.rawRole).map((href) => {
           const item = navItems.find((n) => n.href === href)!;
           const Icon = item.icon;
           const on = isActive(path, href);

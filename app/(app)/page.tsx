@@ -1,11 +1,11 @@
-import { getProfile, isStaff } from "@/lib/auth";
+import { requireTech, isStaff } from "@/lib/auth";
 import { getProducts } from "@/lib/products";
 import { createClient } from "@/lib/supabase/server";
 import { buildDashboard, type RawDevice, type RawPlan, type RawTech, type RawTicket } from "./_dash/data";
 import { DashboardView } from "./_dash/View";
 
 export default async function DashboardPage() {
-  const profile = await getProfile();
+  const profile = await requireTech();
   const staff = isStaff(profile.role);
   const supabase = await createClient();
   // shortcut: tính số liệu trong bộ nhớ, đủ cho vài nghìn phiếu/thiết bị; nhiều hơn thì chuyển sang view SQL

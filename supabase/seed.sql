@@ -8,7 +8,10 @@ begin
     ('00000000-0000-0000-0000-0000000000b1'::uuid, 'quanly@triduc.vn', 'Nguyễn Văn Quản', 'manager'),
     ('00000000-0000-0000-0000-0000000000c1'::uuid, 'ktv1@triduc.vn',   'Lê Minh Tuấn',    'technician'),
     ('00000000-0000-0000-0000-0000000000c2'::uuid, 'ktv2@triduc.vn',   'Phạm Thu Hà',     'technician'),
-    ('00000000-0000-0000-0000-0000000000c3'::uuid, 'ktv3@triduc.vn',   'Đỗ Quốc Bảo',     'technician')
+    ('00000000-0000-0000-0000-0000000000c3'::uuid, 'ktv3@triduc.vn',   'Đỗ Quốc Bảo',     'technician'),
+    ('00000000-0000-0000-0000-0000000000e1'::uuid, 'truongkd@triduc.vn', 'Hoàng Thị Lan',  'sales_manager'),
+    ('00000000-0000-0000-0000-0000000000e2'::uuid, 'kinhdoanh1@triduc.vn', 'Vũ Minh Khoa', 'sales'),
+    ('00000000-0000-0000-0000-0000000000e3'::uuid, 'kinhdoanh2@triduc.vn', 'Ngô Bảo Ngọc', 'sales')
   ) as t(id, email, full_name, role)
   loop
     if not exists (select 1 from auth.users where id = u.id) then
@@ -72,3 +75,12 @@ insert into scan_logs (technician_id, device_id, ticket_id, action, allowed, rea
 insert into notifications (user_id, title, body, link) values
   ('00000000-0000-0000-0000-0000000000a1', 'Lượt quét bị từ chối', 'Đỗ Quốc Bảo – Máy X-quang di động: Không có quyền quét còn hạn cho thiết bị này', '/lich-su-quet?ket_qua=tu_choi'),
   ('00000000-0000-0000-0000-0000000000b1', 'Lượt quét bị từ chối', 'Đỗ Quốc Bảo – Máy X-quang di động: Không có quyền quét còn hạn cho thiết bị này', '/lich-su-quet?ket_qua=tu_choi');
+
+-- Danh mục hàng hóa & dịch vụ mẫu (giá tham khảo, admin/trưởng bộ phận KD sửa trong app)
+insert into product_services (id, code, name, kind, unit, description, price, vat_rate) values
+  ('50000000-0000-0000-0000-000000000001', 'DV-SC', 'Công sửa chữa thiết bị', 'dich_vu', 'Lần', 'Kiểm tra, chẩn đoán, sửa chữa tại chỗ', 1500000, 8),
+  ('50000000-0000-0000-0000-000000000002', 'DV-BT', 'Bảo trì định kỳ máy xét nghiệm', 'dich_vu', 'Lần', 'Vệ sinh, hiệu chỉnh, kiểm tra an toàn theo checklist hãng', 2500000, 8),
+  ('50000000-0000-0000-0000-000000000003', 'LK-LAMP', 'Đèn Halogen 12V 20W', 'linh_kien', 'Cái', 'Dùng cho máy sinh hóa', 850000, 10),
+  ('50000000-0000-0000-0000-000000000004', 'VT-CUV', 'Cuvette phản ứng', 'vat_tu', 'Hộp', 'Hộp 1.000 cái', 1200000, 5),
+  ('50000000-0000-0000-0000-000000000005', 'TB-H100', 'Máy xét nghiệm nước tiểu DIRUI H-100', 'thiet_bi', 'Bộ', '60/120 que/giờ, in kết quả ngay', 45000000, null)
+on conflict (id) do nothing;

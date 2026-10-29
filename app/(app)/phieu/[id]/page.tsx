@@ -6,7 +6,7 @@ import { ActionButton, Field, Modal } from "@/components/forms";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { SignaturePad } from "@/components/SignaturePad";
 import { Pill, PriorityBadge, StatusBadge } from "@/components/ui";
-import { getProfile, isStaff } from "@/lib/auth";
+import { requireTech, isStaff } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
 import { getOptions } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +17,7 @@ import { EditTicketForm, PartForm, StatusForm } from "../OfflineForms";
 
 export default async function TicketDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const profile = await getProfile();
+  const profile = await requireTech();
   const staff = isStaff(profile.role);
   const supabase = await createClient();
   const { data } = await supabase.from("tickets").select(ticketSelect).eq("id", id).maybeSingle();

@@ -413,8 +413,8 @@ create policy profiles_update on profiles for update to authenticated
 
 drop policy if exists customers_select on customers;
 create policy customers_select on customers for select to authenticated using (my_role() is not null);
+-- Ghi khách hàng: policy customers_insert/update/delete ở phần Kinh doanh (cần hàm can_sell)
 drop policy if exists customers_write on customers;
-create policy customers_write on customers for all to authenticated using (is_staff()) with check (is_staff());
 
 drop policy if exists devices_select on devices;
 create policy devices_select on devices for select to authenticated using (my_role() is not null);
@@ -769,3 +769,446 @@ insert into products (id, name, title, code, category, brand, origin, summary, u
   ('istar-500', 'YHLO iStar 500', 'Máy xét nghiệm miễn dịch hóa phát quang - iStar 500 YHLO', 'iStar 500', 'mien-dich', 'YHLO', 'Trung Quốc', 'đơn test, 36 test/giờ, kết quả đầu tiên sau 11 phút, 5 vị trí mẫu', 'https://thietbiytegroup.com/san-pham/chi-tiet/istar-500', '/devices/istar-500.webp', 23),
   ('ocg-102', 'Wondfo OCG-102', 'Máy xét nghiệm đông máu Wondfo OCG-102', 'OCG-102', 'dong-mau', 'Wondfo', 'Trung Quốc', 'que khô PT/INR, APTT, FIB, nặng 850 g, pin sạc, kết nối LIS', 'https://thietbiytegroup.com/san-pham/chi-tiet/ocg-102', '/devices/ocg-102.webp', 24)
 on conflict (id) do nothing;
+
+-- ===== Kinh doanh: khách hàng, cơ hội, báo giá, danh mục hàng hóa & dịch vụ =====
+-- Vai trò mới. Trong cùng lần chạy, giá trị enum mới chưa dùng được dạng hằng (lỗi "unsafe use of new value")
+-- nên mọi so sánh vai trò bên dưới đều ép sang text.
+alter type user_role add value if not exists 'sales';
+alter type user_role add value if not exists 'sales_manager';
+
+-- Được dùng phân hệ kinh doanh: admin, trưởng bộ phận KD, nhân viên KD
+create or replace function can_sell() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(my_role()::text in ('admin', 'sales_manager', 'sales'), false)
+$$;
+-- Xem toàn bộ, duyệt báo giá, sửa danh mục, nhập giá tự do: admin + trưởng bộ phận KD
+create or replace function is_sales_lead() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(my_role()::text in ('admin', 'sales_manager'), false)
+$$;
+
+-- Khách hàng: thêm thông tin kinh doanh (mã tự sinh, MST, email, địa chỉ xuất hóa đơn/giao hàng, người phụ trách)
+create sequence if not exists customer_seq;
+alter table customers add column if not exists code text;
+update customers set code = 'KH-' || lpad(nextval('customer_seq')::text, 4, '0') where code is null;
+alter table customers alter column code set default ('KH-' || lpad(nextval('customer_seq')::text, 4, '0'));
+alter table customers alter column code set not null;
+create unique index if not exists customers_code_key on customers (code);
+alter table customers add column if not exists kind text not null default 'benh_vien' check (kind in ('benh_vien', 'phong_kham', 'doanh_nghiep', 'ca_nhan'));
+alter table customers add column if not exists tax_code text;
+alter table customers add column if not exists email text;
+alter table customers add column if not exists billing_address text;
+alter table customers add column if not exists shipping_address text;
+alter table customers add column if not exists note text;
+alter table customers add column if not exists owner_id uuid references profiles on delete set null;
+alter table customers add column if not exists created_by uuid references profiles on delete set null default auth.uid();
+alter table customers add column if not exists updated_at timestamptz not null default now();
+
+drop policy if exists customers_insert on customers;
+create policy customers_insert on customers for insert to authenticated with check (is_staff() or can_sell());
+drop policy if exists customers_update on customers;
+create policy customers_update on customers for update to authenticated using (is_staff() or can_sell()) with check (is_staff() or can_sell());
+drop policy if exists customers_delete on customers;
+create policy customers_delete on customers for delete to authenticated using (is_staff() or is_sales_lead());
+
+-- Danh mục hàng hóa & dịch vụ dùng cho báo giá. vat_rate null = không chịu thuế (KCT)
+create table if not exists product_services (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (length(trim(code)) > 0),
+  name text not null check (length(trim(name)) > 0),
+  kind text not null default 'linh_kien' check (kind in ('thiet_bi', 'linh_kien', 'vat_tu', 'dich_vu')),
+  unit text not null default 'Cái' check (length(trim(unit)) > 0),
+  description text,
+  price numeric(18, 0) not null default 0 check (price >= 0),
+  vat_rate numeric(5, 2) check (vat_rate is null or vat_rate between 0 and 100),
+  product_id text references products on delete set null,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table product_services enable row level security;
+drop policy if exists ps_select on product_services;
+create policy ps_select on product_services for select to authenticated using (can_sell() or is_staff());
+drop policy if exists ps_write on product_services;
+create policy ps_write on product_services for all to authenticated using (is_sales_lead()) with check (is_sales_lead());
+
+-- Cơ hội kinh doanh
+create sequence if not exists opportunity_seq;
+create table if not exists sales_opportunities (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('CH-' || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-' || lpad(nextval('opportunity_seq')::text, 4, '0')),
+  name text not null check (length(trim(name)) > 0),
+  customer_id uuid not null references customers on delete restrict,
+  owner_id uuid references profiles on delete set null default auth.uid(),
+  need text not null default 'mua_sam' check (need in ('mua_sam', 'sua_chua', 'bao_tri', 'khac')),
+  expected_value numeric(18, 0) not null default 0 check (expected_value >= 0),
+  expected_close date,
+  stage text not null default 'moi' check (stage in ('moi', 'tiep_can', 'bao_gia', 'dam_phan', 'thang', 'thua')),
+  note text,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists opp_customer_idx on sales_opportunities (customer_id);
+alter table sales_opportunities enable row level security;
+drop policy if exists opp_select on sales_opportunities;
+create policy opp_select on sales_opportunities for select to authenticated
+  using (is_sales_lead() or (can_sell() and (owner_id = auth.uid() or created_by = auth.uid())));
+drop policy if exists opp_insert on sales_opportunities;
+create policy opp_insert on sales_opportunities for insert to authenticated
+  with check (can_sell() and created_by = auth.uid() and (is_sales_lead() or owner_id = auth.uid()));
+drop policy if exists opp_update on sales_opportunities;
+create policy opp_update on sales_opportunities for update to authenticated
+  using (is_sales_lead() or (can_sell() and (owner_id = auth.uid() or created_by = auth.uid())))
+  with check (is_sales_lead() or (can_sell() and owner_id = auth.uid()));
+drop policy if exists opp_delete on sales_opportunities;
+create policy opp_delete on sales_opportunities for delete to authenticated
+  using (is_sales_lead() or (can_sell() and created_by = auth.uid() and stage = 'moi'));
+
+-- Lịch sử liên hệ / hoạt động kinh doanh (theo khách hàng và/hoặc cơ hội)
+create table if not exists sales_activities (
+  id uuid primary key default gen_random_uuid(),
+  customer_id uuid references customers on delete cascade,
+  opportunity_id uuid references sales_opportunities on delete cascade,
+  kind text not null default 'ghi_chu' check (kind in ('goi_dien', 'gap_mat', 'email', 'ghi_chu', 'cap_nhat')),
+  content text not null check (length(trim(content)) > 0),
+  at timestamptz not null default now(),
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  check (customer_id is not null or opportunity_id is not null)
+);
+create index if not exists act_customer_idx on sales_activities (customer_id, at desc);
+create index if not exists act_opp_idx on sales_activities (opportunity_id, at desc);
+alter table sales_activities enable row level security;
+drop policy if exists act_select on sales_activities;
+create policy act_select on sales_activities for select to authenticated using (can_sell());
+drop policy if exists act_insert on sales_activities;
+create policy act_insert on sales_activities for insert to authenticated with check (can_sell() and created_by = auth.uid());
+drop policy if exists act_delete on sales_activities;
+create policy act_delete on sales_activities for delete to authenticated using (is_sales_lead() or created_by = auth.uid());
+
+-- Báo giá. Tiền: numeric làm tròn tới đồng; tổng tiền do database tính lại từ các dòng (không nhận từ trình duyệt)
+create sequence if not exists quotation_seq;
+create table if not exists quotations (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  root_id uuid references quotations on delete set null,
+  version int not null default 1 check (version >= 1),
+  customer_id uuid not null references customers on delete restrict,
+  opportunity_id uuid references sales_opportunities on delete set null,
+  ticket_id uuid references tickets on delete set null,
+  device_id uuid references devices on delete set null,
+  contact_name text,
+  address text,
+  phone text,
+  email text,
+  subject text not null check (length(trim(subject)) > 0),
+  issue_date date not null default (now() at time zone 'Asia/Ho_Chi_Minh')::date,
+  valid_until date,
+  currency text not null default 'VND' check (currency = 'VND'),
+  delivery_terms text,
+  warranty_terms text,
+  payment_terms text,
+  validity_terms text,
+  note text,
+  status text not null default 'draft' check (status in ('draft', 'pending', 'approved', 'rejected', 'sent', 'accepted', 'declined', 'cancelled')),
+  subtotal numeric(18, 0) not null default 0,
+  discount_total numeric(18, 0) not null default 0,
+  tax_total numeric(18, 0) not null default 0,
+  total numeric(18, 0) not null default 0,
+  owner_id uuid references profiles on delete set null default auth.uid(),
+  created_by uuid references profiles on delete set null default auth.uid(),
+  approved_by uuid references profiles on delete set null,
+  approved_at timestamptz,
+  sent_at timestamptz,
+  decided_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (valid_until is null or valid_until >= issue_date)
+);
+create index if not exists quotations_customer_idx on quotations (customer_id);
+create index if not exists quotations_status_idx on quotations (status, issue_date desc);
+
+create table if not exists quotation_items (
+  id uuid primary key default gen_random_uuid(),
+  quotation_id uuid not null references quotations on delete cascade,
+  position int not null default 0,
+  product_service_id uuid references product_services on delete set null,
+  code text,
+  name text not null check (length(trim(name)) > 0),
+  description text,
+  unit text not null default 'Cái' check (length(trim(unit)) > 0),
+  quantity numeric(14, 3) not null check (quantity > 0 and quantity <= 1000000),
+  unit_price numeric(18, 0) not null check (unit_price >= 0 and unit_price < 1000000000000),
+  discount_pct numeric(5, 2) not null default 0 check (discount_pct between 0 and 100),
+  vat_rate numeric(5, 2) check (vat_rate is null or vat_rate between 0 and 100),
+  -- Thành tiền = SL × đơn giá; chiết khấu theo %; thuế trên số sau chiết khấu; mỗi bước làm tròn tới đồng (khớp lib/money.ts)
+  amount numeric(18, 0) generated always as (round(quantity * unit_price, 0)) stored,
+  discount numeric(18, 0) generated always as (round(round(quantity * unit_price, 0) * discount_pct / 100, 0)) stored,
+  tax numeric(18, 0) generated always as (round((round(quantity * unit_price, 0) - round(round(quantity * unit_price, 0) * discount_pct / 100, 0)) * coalesce(vat_rate, 0) / 100, 0)) stored,
+  created_at timestamptz not null default now()
+);
+create index if not exists qitems_quotation_idx on quotation_items (quotation_id, position);
+
+create table if not exists quotation_approval_history (
+  id uuid primary key default gen_random_uuid(),
+  quotation_id uuid not null references quotations on delete cascade,
+  action text not null,
+  from_status text,
+  to_status text,
+  note text,
+  actor_id uuid references profiles on delete set null default auth.uid(),
+  at timestamptz not null default now()
+);
+create index if not exists qhist_quotation_idx on quotation_approval_history (quotation_id, at);
+
+-- Nhật ký thay đổi chung (chỉ ghi qua trigger)
+create table if not exists audit_logs (
+  id bigserial primary key,
+  table_name text not null,
+  row_id text,
+  action text not null,
+  actor_id uuid,
+  at timestamptz not null default now(),
+  old_data jsonb,
+  new_data jsonb
+);
+create index if not exists audit_row_idx on audit_logs (table_name, row_id, at desc);
+alter table audit_logs enable row level security;
+drop policy if exists audit_select on audit_logs;
+create policy audit_select on audit_logs for select to authenticated using (is_sales_lead());
+
+create or replace function audit_row() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into audit_logs (table_name, row_id, action, actor_id, old_data, new_data)
+  values (tg_table_name, (case when tg_op = 'DELETE' then old.id else new.id end)::text, lower(tg_op), auth.uid(),
+    case when tg_op <> 'INSERT' then to_jsonb(old) end, case when tg_op <> 'DELETE' then to_jsonb(new) end);
+  return null;
+end $$;
+drop trigger if exists audit_customers on customers;
+create trigger audit_customers after insert or update or delete on customers for each row execute function audit_row();
+drop trigger if exists audit_product_services on product_services;
+create trigger audit_product_services after insert or update or delete on product_services for each row execute function audit_row();
+drop trigger if exists audit_opportunities on sales_opportunities;
+create trigger audit_opportunities after insert or update or delete on sales_opportunities for each row execute function audit_row();
+drop trigger if exists audit_quotations on quotations;
+create trigger audit_quotations after insert or update or delete on quotations for each row execute function audit_row();
+drop trigger if exists audit_quotation_items on quotation_items;
+create trigger audit_quotation_items after insert or update or delete on quotation_items for each row execute function audit_row();
+
+-- Mã báo giá: <tiền tố>-YYMM-0001 từ sequence (không trùng khi tạo đồng thời); phiên bản sau: <mã gốc>-V2...
+-- Tiền tố đổi được ở app_settings key 'quote.prefix'
+create or replace function quotations_before_insert() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  -- root_id/version chỉ đặt được qua quotation_copy()
+  if coalesce(current_setting('app.quote_copy', true), '') <> '1' then new.root_id := null; end if;
+  new.status := 'draft';
+  new.approved_by := null; new.approved_at := null; new.sent_at := null; new.decided_at := null;
+  new.subtotal := 0; new.discount_total := 0; new.tax_total := 0; new.total := 0;
+  if new.root_id is not null then
+    new.code := (select code from quotations where id = new.root_id) || '-V' || new.version;
+  else
+    new.version := 1;
+    new.code := coalesce((select nullif(trim(value), '') from app_settings where key = 'quote.prefix'), 'BG')
+      || '-' || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-' || lpad(nextval('quotation_seq')::text, 4, '0');
+  end if;
+  return new;
+end $$;
+drop trigger if exists quotations_insert on quotations;
+create trigger quotations_insert before insert on quotations for each row execute function quotations_before_insert();
+
+-- Sửa báo giá: tổng tiền luôn tính lại từ dòng; trạng thái/duyệt chỉ đổi qua quotation_action();
+-- đã gửi duyệt trở đi thì không sửa nội dung (tạo phiên bản mới)
+create or replace function quotations_before_update() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare via_action boolean := coalesce(current_setting('app.quote_action', true), '') = '1';
+  skip text[] := array['updated_at', 'subtotal', 'discount_total', 'tax_total', 'total'];
+begin
+  new.code := old.code; new.root_id := old.root_id; new.version := old.version; new.created_by := old.created_by; new.created_at := old.created_at;
+  if not via_action then
+    if new.status is distinct from old.status then raise exception 'Đổi trạng thái báo giá phải dùng các nút Gửi duyệt / Duyệt / Từ chối / Đã gửi khách'; end if;
+    new.approved_by := old.approved_by; new.approved_at := old.approved_at; new.sent_at := old.sent_at; new.decided_at := old.decided_at;
+    if old.status not in ('draft', 'rejected') and (to_jsonb(new) - skip) is distinct from (to_jsonb(old) - skip) then
+      raise exception 'Báo giá đã gửi duyệt, không sửa được nữa. Hãy tạo phiên bản mới';
+    end if;
+  end if;
+  select coalesce(sum(amount), 0), coalesce(sum(discount), 0), coalesce(sum(tax), 0)
+    into new.subtotal, new.discount_total, new.tax_total from quotation_items where quotation_id = new.id;
+  new.total := new.subtotal - new.discount_total + new.tax_total;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists quotations_update on quotations;
+create trigger quotations_update before update on quotations for each row execute function quotations_before_update();
+
+-- Dòng báo giá: nhân viên KD chỉ chọn từ danh mục và dùng đúng giá/thuế danh mục; trưởng bộ phận/admin được nhập tự do
+create or replace function quotation_items_before() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare ps product_services%rowtype;
+begin
+  if new.product_service_id is not null then
+    select * into ps from product_services where id = new.product_service_id;
+    if not found then raise exception 'Mặt hàng không có trong danh mục'; end if;
+    new.code := coalesce(nullif(trim(new.code), ''), ps.code);
+    new.name := coalesce(nullif(trim(new.name), ''), ps.name);
+    new.unit := coalesce(nullif(trim(new.unit), ''), ps.unit);
+  end if;
+  if not is_sales_lead() and coalesce(current_setting('app.quote_copy', true), '') <> '1' then
+    if new.product_service_id is null then raise exception 'Chỉ trưởng bộ phận kinh doanh được nhập mặt hàng ngoài danh mục'; end if;
+    if not ps.active then raise exception 'Mặt hàng đã ngừng kinh doanh'; end if;
+    new.unit_price := ps.price;
+    new.vat_rate := ps.vat_rate;
+  end if;
+  return new;
+end $$;
+drop trigger if exists quotation_items_check on quotation_items;
+create trigger quotation_items_check before insert or update on quotation_items for each row execute function quotation_items_before();
+
+-- Dòng đổi -> tính lại tổng của báo giá
+create or replace function quotation_items_after() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update quotations set updated_at = now() where id = coalesce(new.quotation_id, old.quotation_id);
+  return null;
+end $$;
+drop trigger if exists quotation_items_total on quotation_items;
+create trigger quotation_items_total after insert or update or delete on quotation_items for each row execute function quotation_items_after();
+
+-- Ghi lịch sử khi tạo báo giá
+create or replace function quotations_after_insert() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  -- Bản sao/phiên bản mới: quotation_copy() tự ghi lịch sử
+  if coalesce(current_setting('app.quote_copy', true), '') <> '1' then
+    insert into quotation_approval_history (quotation_id, action, to_status, actor_id) values (new.id, 'create', new.status, auth.uid());
+  end if;
+  return null;
+end $$;
+drop trigger if exists quotations_created on quotations;
+create trigger quotations_created after insert on quotations for each row execute function quotations_after_insert();
+
+alter table quotations enable row level security;
+alter table quotation_items enable row level security;
+alter table quotation_approval_history enable row level security;
+-- Nhân viên KD: báo giá mình lập/phụ trách; trưởng bộ phận + admin: tất cả
+drop policy if exists q_select on quotations;
+create policy q_select on quotations for select to authenticated
+  using (is_sales_lead() or (can_sell() and (owner_id = auth.uid() or created_by = auth.uid())));
+drop policy if exists q_insert on quotations;
+create policy q_insert on quotations for insert to authenticated
+  with check (can_sell() and created_by = auth.uid() and (is_sales_lead() or owner_id = auth.uid()));
+drop policy if exists q_update on quotations;
+create policy q_update on quotations for update to authenticated
+  using (is_sales_lead() or (can_sell() and (owner_id = auth.uid() or created_by = auth.uid())))
+  with check (is_sales_lead() or (can_sell() and (owner_id = auth.uid() or created_by = auth.uid())));
+drop policy if exists q_delete on quotations;
+create policy q_delete on quotations for delete to authenticated
+  using (status = 'draft' and (is_sales_lead() or (can_sell() and created_by = auth.uid())));
+
+drop policy if exists qi_select on quotation_items;
+create policy qi_select on quotation_items for select to authenticated
+  using (exists (select 1 from quotations q where q.id = quotation_id));
+drop policy if exists qi_write on quotation_items;
+create policy qi_write on quotation_items for all to authenticated
+  using (exists (select 1 from quotations q where q.id = quotation_id and q.status in ('draft', 'rejected')))
+  with check (exists (select 1 from quotations q where q.id = quotation_id and q.status in ('draft', 'rejected')));
+
+drop policy if exists qh_select on quotation_approval_history;
+create policy qh_select on quotation_approval_history for select to authenticated
+  using (exists (select 1 from quotations q where q.id = quotation_id));
+
+-- Chuyển trạng thái báo giá (một nơi duy nhất), ghi lịch sử + báo cho người liên quan
+create or replace function quotation_action(p_id uuid, p_action text, p_note text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare q quotations%rowtype; v_uid uuid := auth.uid(); v_lead boolean := is_sales_lead(); v_to text;
+begin
+  if not can_sell() then raise exception 'Bạn không có quyền thực hiện thao tác này'; end if;
+  select * into q from quotations where id = p_id for update;
+  if not found then raise exception 'Không tìm thấy báo giá'; end if;
+  if not v_lead and q.owner_id is distinct from v_uid and q.created_by is distinct from v_uid then
+    raise exception 'Bạn không có quyền với báo giá này';
+  end if;
+  v_to := case p_action
+    when 'submit' then case when q.status in ('draft', 'rejected') then 'pending' end
+    when 'approve' then case when q.status = 'pending' then 'approved' end
+    when 'reject' then case when q.status = 'pending' then 'rejected' end
+    when 'send' then case when q.status = 'approved' then 'sent' end
+    when 'accept' then case when q.status = 'sent' then 'accepted' end
+    when 'decline' then case when q.status = 'sent' then 'declined' end
+    when 'cancel' then case when q.status not in ('accepted', 'declined', 'cancelled') then 'cancelled' end
+  end;
+  if v_to is null then raise exception 'Không thể thực hiện thao tác này ở trạng thái hiện tại'; end if;
+  if p_action in ('approve', 'reject') and not v_lead then raise exception 'Chỉ trưởng bộ phận kinh doanh hoặc quản trị viên được duyệt báo giá'; end if;
+  if p_action = 'approve' and q.created_by = v_uid and my_role()::text <> 'admin' then raise exception 'Không được tự duyệt báo giá do mình lập'; end if;
+  if p_action = 'reject' and coalesce(trim(p_note), '') = '' then raise exception 'Nhập lý do từ chối'; end if;
+  if p_action = 'submit' and not exists (select 1 from quotation_items where quotation_id = p_id) then raise exception 'Báo giá chưa có dòng hàng nào'; end if;
+
+  perform set_config('app.quote_action', '1', true);
+  update quotations set status = v_to,
+    approved_by = case when p_action = 'approve' then v_uid when p_action = 'submit' then null else approved_by end,
+    approved_at = case when p_action = 'approve' then now() when p_action = 'submit' then null else approved_at end,
+    sent_at = case when p_action = 'send' then now() else sent_at end,
+    decided_at = case when p_action in ('accept', 'decline') then now() else decided_at end
+  where id = p_id;
+  perform set_config('app.quote_action', '', true);
+  insert into quotation_approval_history (quotation_id, action, from_status, to_status, note, actor_id)
+  values (p_id, p_action, q.status, v_to, nullif(trim(p_note), ''), v_uid);
+
+  if p_action = 'accept' and q.opportunity_id is not null then
+    update sales_opportunities set stage = 'thang', updated_at = now() where id = q.opportunity_id;
+  end if;
+  if p_action = 'submit' then
+    insert into notifications (user_id, title, body, link)
+    select id, 'Báo giá chờ duyệt', q.code || ' – ' || q.subject, '/bao-gia/' || p_id
+    from profiles where active and role::text in ('admin', 'sales_manager') and id <> v_uid;
+  elsif p_action in ('approve', 'reject') and q.owner_id is not null and q.owner_id <> v_uid then
+    insert into notifications (user_id, title, body, link)
+    values (q.owner_id, case when p_action = 'approve' then 'Báo giá đã được duyệt' else 'Báo giá bị từ chối' end,
+      q.code || ' – ' || q.subject || coalesce(': ' || nullif(trim(p_note), ''), ''), '/bao-gia/' || p_id);
+  end if;
+  return v_to;
+end $$;
+grant execute on function quotation_action(uuid, text, text) to authenticated;
+
+-- Nhân bản (báo giá mới, mã mới) hoặc tạo phiên bản mới (cùng mã gốc, -V2...) kèm toàn bộ dòng
+create or replace function quotation_copy(p_id uuid, p_new_version boolean default false) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare q quotations%rowtype; v_uid uuid := auth.uid(); v_id uuid; v_root uuid; v_ver int := 1;
+begin
+  if not can_sell() then raise exception 'Bạn không có quyền thực hiện thao tác này'; end if;
+  select * into q from quotations where id = p_id;
+  if not found or not (is_sales_lead() or q.owner_id = v_uid or q.created_by = v_uid) then raise exception 'Không tìm thấy báo giá'; end if;
+  if p_new_version then
+    v_root := coalesce(q.root_id, q.id);
+    select max(version) + 1 into v_ver from quotations where id = v_root or root_id = v_root;
+  end if;
+  perform set_config('app.quote_copy', '1', true);
+  insert into quotations (root_id, version, customer_id, opportunity_id, ticket_id, device_id, contact_name, address, phone, email, subject,
+    valid_until, delivery_terms, warranty_terms, payment_terms, validity_terms, note, owner_id, created_by)
+  values (v_root, v_ver, q.customer_id, q.opportunity_id, q.ticket_id, q.device_id, q.contact_name, q.address, q.phone, q.email, q.subject,
+    case when q.valid_until is null then null else (now() at time zone 'Asia/Ho_Chi_Minh')::date + (q.valid_until - q.issue_date) end,
+    q.delivery_terms, q.warranty_terms, q.payment_terms, q.validity_terms, q.note,
+    case when is_sales_lead() then coalesce(q.owner_id, v_uid) else v_uid end, v_uid)
+  returning id into v_id;
+  -- Chép nguyên dòng đã báo (giá đã qua kiểm tra lúc lập), cờ chỉ có hiệu lực trong giao dịch này
+  perform set_config('app.quote_copy', '1', true);
+  insert into quotation_items (quotation_id, position, product_service_id, code, name, description, unit, quantity, unit_price, discount_pct, vat_rate)
+  select v_id, position, product_service_id, code, name, description, unit, quantity, unit_price, discount_pct, vat_rate from quotation_items where quotation_id = p_id;
+  perform set_config('app.quote_copy', '', true);
+  insert into quotation_approval_history (quotation_id, action, note, actor_id)
+  values (v_id, case when p_new_version then 'new_version' else 'clone' end, 'Từ ' || q.code, v_uid);
+  return v_id;
+end $$;
+grant execute on function quotation_copy(uuid, boolean) to authenticated;
+
+-- Cấu hình công ty dùng cho báo giá/PDF (thông tin pháp lý, ngân hàng, tiền tố mã): mọi người dùng nội bộ đọc, chỉ admin sửa.
+-- Chỉ mở các key company.* / quote.* (push_secret vẫn kín)
+drop policy if exists settings_select on app_settings;
+create policy settings_select on app_settings for select to authenticated
+  using (my_role() is not null and (key like 'company.%' or key like 'quote.%'));
+drop policy if exists settings_write on app_settings;
+create policy settings_write on app_settings for all to authenticated
+  using (my_role()::text = 'admin' and (key like 'company.%' or key like 'quote.%'))
+  with check (my_role()::text = 'admin' and (key like 'company.%' or key like 'quote.%'));

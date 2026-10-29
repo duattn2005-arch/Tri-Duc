@@ -80,7 +80,13 @@ export async function updateUser(id: string, fd: FormData) {
       const { error } = await createServiceClient().auth.admin.updateUserById(id, { ...(password && { password }), ...(newLogin && { email: newLogin, email_confirm: true }) });
       if (error) throw new Error(/already|registered|exists/i.test(error.message) ? "Số điện thoại đã được dùng cho tài khoản khác" : "Không cập nhật được tài khoản, vui lòng thử lại");
     }
+    const before = must(await supabase.from("profiles").select("role").eq("id", id).maybeSingle());
     must(await supabase.from("profiles").update({ full_name, phone, role: r, active, ...(newLogin && { email: newLogin }) }).eq("id", id));
+    // Đổi vai trò: cập nhật cả app_metadata để proxy (đọc từ JWT) chuyển hướng đúng ở lần đăng nhập/làm mới phiên sau
+    if (before?.role !== r) {
+      const { error } = await createServiceClient().auth.admin.updateUserById(id, { app_metadata: { role: r } });
+      if (error) throw new Error("Đã lưu hồ sơ nhưng chưa cập nhật được vai trò đăng nhập, vui lòng thử lại");
+    }
     revalidatePath("/ky-thuat-vien");
   });
 }

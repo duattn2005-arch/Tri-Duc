@@ -1,4 +1,4 @@
-export type Role = "admin" | "manager" | "technician";
+export type Role = "admin" | "manager" | "technician" | "sales_manager" | "sales";
 export type TicketStatus = "new" | "assigned" | "in_progress" | "waiting_parts" | "done" | "cancelled";
 export type Priority = "low" | "normal" | "high" | "urgent";
 export type ScanScope = "device" | "customer" | "ticket";
@@ -18,7 +18,7 @@ export type Ticket = {
 // Chuỗi select dùng chung cho danh sách phiếu
 export const ticketSelect = "*, devices(code, name), customers(name), technician:profiles!technician_id(full_name)";
 
-export const roleLabel: Record<Role, string> = { admin: "Quản trị viên", manager: "Quản lý", technician: "Kỹ thuật viên" };
+export const roleLabel: Record<Role, string> = { admin: "Quản trị viên", manager: "Quản lý kỹ thuật", technician: "Kỹ thuật viên", sales_manager: "Trưởng bộ phận kinh doanh", sales: "Nhân viên kinh doanh" };
 
 export const statusLabel: Record<TicketStatus, string> = {
   new: "Mới", assigned: "Đã phân công", in_progress: "Đang sửa", waiting_parts: "Chờ linh kiện", done: "Hoàn thành", cancelled: "Đã hủy",

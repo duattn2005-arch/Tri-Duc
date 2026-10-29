@@ -4,7 +4,7 @@ import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { Modal } from "@/components/forms";
 import { DataTable, PriorityBadge, StatusBadge } from "@/components/ui";
-import { getProfile, isStaff } from "@/lib/auth";
+import { requireTech, isStaff } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
 import { getOptions } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +21,7 @@ const isOpen = (s: TicketStatus) => s !== "done" && s !== "cancelled";
 export default async function TicketsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const { q, trang_thai, ktv, uu_tien, xem } = sp;
-  const profile = await getProfile();
+  const profile = await requireTech();
   const staff = isStaff(profile.role);
   const supabase = await createClient();
   const nowIso = new Date().toISOString();

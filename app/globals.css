@@ -187,7 +187,8 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .animate-page-in { animation: page-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  /* backwards (không giữ transform sau khi chạy): transform còn hiệu lực biến khối thành mốc cho nút .fab position:fixed bên trong -> nút trôi khỏi màn hình */
+  .animate-page-in { animation: page-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   .animate-fade { animation: fade-in 0.2s ease both; }
   .animate-sheet { animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .animate-drawer { animation: slide-in-left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

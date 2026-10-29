@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { getProfile, isStaff } from "@/lib/auth";
+import { requireTech, isStaff } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
 import { getOptions } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
@@ -63,7 +63,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const kieu: Kieu = sp.kieu && sp.kieu in kieuLabel ? (sp.kieu as Kieu) : "tuan";
   const anchor = isDay(sp.ngay) ? sp.ngay! : isDay(sp.tuan) ? sp.tuan! : dayKey(new Date());
-  const profile = await getProfile();
+  const profile = await requireTech();
   const staff = isStaff(profile.role);
   const r = range(kieu, anchor, sp.tu, sp.den);
   const days = Array.from({ length: daysBetween(r.from, r.to) }, (_, i) => addDays(r.from, i));
