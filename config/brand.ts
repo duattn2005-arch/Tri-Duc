@@ -10,9 +10,10 @@ export const brand = {
   logoHeight: 441,
   primaryColor: "#0E7C86",
   // Thông tin in trên biên bản; để trống mục nào thì mục đó không in
-  address: "",
-  phone: "",
-  email: "",
-  website: "",
+  // Theo mẫu báo giá của công ty (BG.TĐ-HO); admin sửa được trong Cài đặt báo giá (app_settings company.*)
+  address: "Số 168, ngõ 147a/60 Tân Mai, P. Tương Mai, Q. Hoàng Mai, Hà Nội",
+  phone: "024.366.582.68 – 0979.593.888",
+  email: "infoytetriduc@fpt.vn",
+  website: "www.ytetriduc.com.vn",
   taxCode: "",
 };

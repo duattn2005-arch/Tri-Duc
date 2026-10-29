@@ -1,0 +1,68 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Mail, MapPin, Phone, Plus, Trash2, UserRound } from "lucide-react";
+import { ListToolbar } from "@/components/ListToolbar";
+import { PageHeader } from "@/components/PageHeader";
+import { ActionButton, ActionForm, Modal } from "@/components/forms";
+import { DataTable, Pill } from "@/components/ui";
+import { canSell, getProfile, isSalesLead } from "@/lib/auth";
+import { customerKindLabel, type CustomerKind } from "@/lib/sales";
+import { createClient } from "@/lib/supabase/server";
+import { deleteCustomer, saveCustomer } from "./actions";
+import { CustomerFields, type CustomerRow } from "./CustomerFields";
+
+export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string; loai?: string; tao?: string }> }) {
+  const { q, loai, tao } = await searchParams;
+  const profile = await getProfile();
+  if (!canSell(profile.role)) redirect("/");
+  const supabase = await createClient();
+  let query = supabase.from("customers").select("id, code, name, kind, tax_code, address, contact_name, phone, email, billing_address, shipping_address, note, created_at").order("name").limit(500);
+  const term = q?.replace(/[,()%*]/g, " ").trim();
+  if (term) query = query.or(`name.ilike.%${term}%,code.ilike.%${term}%,phone.ilike.%${term}%,tax_code.ilike.%${term}%,contact_name.ilike.%${term}%`);
+  if (loai && loai in customerKindLabel) query = query.eq("kind", loai);
+  const { data } = await query;
+  const rows = (data ?? []) as CustomerRow[];
+
+  return (
+    <>
+      <PageHeader
+        title="Khách hàng"
+        subtitle={`${rows.length} khách hàng${term || loai ? " phù hợp" : ""}`}
+        actions={
+          <Modal title="Thêm khách hàng" defaultOpen={tao === "1"} triggerClassName="fab" label="Thêm khách hàng" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm khách hàng</span></>}>
+            <ActionForm action={saveCustomer.bind(null, null)} submit="Thêm khách hàng" done="Đã thêm khách hàng"><CustomerFields /></ActionForm>
+          </Modal>
+        }
+      />
+      <ListToolbar
+        search="Tìm tên, mã, SĐT, mã số thuế…"
+        active={loai ? 1 : 0}
+        filters={
+          <label className="block"><span className="label">Loại khách hàng</span>
+            <select name="loai" defaultValue={loai ?? ""} className="input">
+              <option value="">Tất cả</option>
+              {Object.entries(customerKindLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+        }
+      />
+      <DataTable
+        rows={rows}
+        href={(r) => `/khach-hang/${r.id}`}
+        empty={term || loai ? "Không có khách hàng phù hợp" : "Chưa có khách hàng. Bấm “Thêm khách hàng” để bắt đầu."}
+        columns={[
+          { header: "Khách hàng", cell: (r) => <span><span className="block font-semibold leading-snug">{r.name}</span><span className="font-mono text-xs text-muted">{r.code}</span></span> },
+          { header: "Loại", mobile: "badge", cell: (r) => <Pill className="bg-primary-soft text-primary-strong border-primary-line">{customerKindLabel[r.kind as CustomerKind] ?? r.kind}</Pill> },
+          { header: "Người liên hệ", icon: UserRound, cell: (r) => r.contact_name || <span className="text-subtle">Chưa có</span> },
+          { header: "Điện thoại", icon: Phone, cell: (r) => r.phone || <span className="text-subtle">Chưa có</span> }, // thẻ điện thoại đã là liên kết, không lồng thẻ <a>
+          { header: "Email", icon: Mail, mobile: "hide", cell: (r) => r.email || <span className="text-subtle">Chưa có</span> },
+          { header: "Địa chỉ", icon: MapPin, cell: (r) => r.address || <span className="text-subtle">Chưa có</span> },
+          { header: "Thao tác", cell: (r) => <>
+            <Link href={`/bao-gia/moi?khach=${r.id}`} className="btn-outline px-2.5">Lập báo giá</Link>
+            {isSalesLead(profile.role) && <ActionButton action={deleteCustomer.bind(null, r.id)} confirm={`Xóa khách hàng “${r.name}”? Khách hàng đã có báo giá/cơ hội thì không xóa được.`} done="Đã xóa khách hàng" className="btn-outline px-2.5 hover:text-danger" aria-label="Xóa khách hàng"><Trash2 className="w-4 h-4" /><span className="lg:sr-only">Xóa</span></ActionButton>}
+          </> },
+        ]}
+      />
+    </>
+  );
+}

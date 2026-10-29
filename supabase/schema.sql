@@ -926,6 +926,9 @@ create table if not exists quotations (
   updated_at timestamptz not null default now(),
   check (valid_until is null or valid_until >= issue_date)
 );
+-- Điều khoản theo mẫu báo giá Trí Đức: giá cả (VAT/vận chuyển), địa điểm giao hàng
+alter table quotations add column if not exists price_terms text;
+alter table quotations add column if not exists delivery_place text;
 create index if not exists quotations_customer_idx on quotations (customer_id);
 create index if not exists quotations_status_idx on quotations (status, issue_date desc);
 
@@ -1186,10 +1189,10 @@ begin
   end if;
   perform set_config('app.quote_copy', '1', true);
   insert into quotations (root_id, version, customer_id, opportunity_id, ticket_id, device_id, contact_name, address, phone, email, subject,
-    valid_until, delivery_terms, warranty_terms, payment_terms, validity_terms, note, owner_id, created_by)
+    valid_until, price_terms, delivery_terms, delivery_place, warranty_terms, payment_terms, validity_terms, note, owner_id, created_by)
   values (v_root, v_ver, q.customer_id, q.opportunity_id, q.ticket_id, q.device_id, q.contact_name, q.address, q.phone, q.email, q.subject,
     case when q.valid_until is null then null else (now() at time zone 'Asia/Ho_Chi_Minh')::date + (q.valid_until - q.issue_date) end,
-    q.delivery_terms, q.warranty_terms, q.payment_terms, q.validity_terms, q.note,
+    q.price_terms, q.delivery_terms, q.delivery_place, q.warranty_terms, q.payment_terms, q.validity_terms, q.note,
     case when is_sales_lead() then coalesce(q.owner_id, v_uid) else v_uid end, v_uid)
   returning id into v_id;
   -- Chép nguyên dòng đã báo (giá đã qua kiểm tra lúc lập), cờ chỉ có hiệu lực trong giao dịch này
@@ -1202,6 +1205,66 @@ begin
   return v_id;
 end $$;
 grant execute on function quotation_copy(uuid, boolean) to authenticated;
+
+-- Lưu báo giá (tạo mới khi p_id null) và thay toàn bộ dòng, tất cả trong một giao dịch.
+-- security invoker: RLS + trigger kiểm giá/tính tiền vẫn áp dụng như gọi trực tiếp
+create or replace function quotation_save(p_id uuid, p_data jsonb, p_items jsonb) returns uuid
+language plpgsql security invoker set search_path = public as $$
+declare v_id uuid := p_id; v_status text; it jsonb; n int := 0;
+begin
+  if not can_sell() then raise exception 'Bạn không có quyền thực hiện thao tác này'; end if;
+  if jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) > 300 then raise exception 'Danh sách hàng hóa không hợp lệ'; end if;
+  if nullif(trim(p_data ->> 'subject'), '') is null then raise exception 'Nhập nội dung báo giá'; end if;
+  if nullif(p_data ->> 'customer_id', '') is null then raise exception 'Chọn khách hàng'; end if;
+  if v_id is null then
+    insert into quotations (customer_id, subject) values ((p_data ->> 'customer_id')::uuid, trim(p_data ->> 'subject')) returning id into v_id; -- owner_id/created_by = auth.uid() theo mặc định cột
+  else
+    select status into v_status from quotations where id = v_id;
+    if not found then raise exception 'Không tìm thấy báo giá'; end if;
+    if v_status not in ('draft', 'rejected') then raise exception 'Báo giá đã gửi duyệt, không sửa được nữa. Hãy tạo phiên bản mới'; end if;
+  end if;
+  update quotations set
+    customer_id = (p_data ->> 'customer_id')::uuid,
+    subject = trim(p_data ->> 'subject'),
+    contact_name = nullif(trim(p_data ->> 'contact_name'), ''),
+    address = nullif(trim(p_data ->> 'address'), ''),
+    phone = nullif(trim(p_data ->> 'phone'), ''),
+    email = nullif(trim(p_data ->> 'email'), ''),
+    ticket_id = nullif(p_data ->> 'ticket_id', '')::uuid,
+    device_id = nullif(p_data ->> 'device_id', '')::uuid,
+    issue_date = coalesce(nullif(p_data ->> 'issue_date', '')::date, issue_date),
+    valid_until = nullif(p_data ->> 'valid_until', '')::date,
+    price_terms = nullif(trim(p_data ->> 'price_terms'), ''),
+    delivery_terms = nullif(trim(p_data ->> 'delivery_terms'), ''),
+    delivery_place = nullif(trim(p_data ->> 'delivery_place'), ''),
+    warranty_terms = nullif(trim(p_data ->> 'warranty_terms'), ''),
+    payment_terms = nullif(trim(p_data ->> 'payment_terms'), ''),
+    validity_terms = nullif(trim(p_data ->> 'validity_terms'), ''),
+    note = nullif(trim(p_data ->> 'note'), '')
+  where id = v_id;
+  if not found then raise exception 'Bạn không có quyền sửa báo giá này'; end if;
+  delete from quotation_items where quotation_id = v_id;
+  for it in select * from jsonb_array_elements(p_items) loop
+    n := n + 1;
+    if coalesce(nullif(it ->> 'quantity', '')::numeric, 0) <= 0 then raise exception 'Dòng %: số lượng phải lớn hơn 0', n; end if;
+    insert into quotation_items (quotation_id, position, product_service_id, code, name, description, unit, quantity, unit_price, discount_pct, vat_rate)
+    values (v_id, n, nullif(it ->> 'product_service_id', '')::uuid, nullif(trim(it ->> 'code'), ''), coalesce(trim(it ->> 'name'), ''),
+      nullif(trim(it ->> 'description'), ''), coalesce(nullif(trim(it ->> 'unit'), ''), 'Cái'), (it ->> 'quantity')::numeric,
+      coalesce(nullif(it ->> 'unit_price', '')::numeric, 0), coalesce(nullif(it ->> 'discount_pct', '')::numeric, 0), nullif(it ->> 'vat_rate', '')::numeric);
+  end loop;
+  return v_id;
+end $$;
+grant execute on function quotation_save(uuid, jsonb, jsonb) to authenticated;
+
+-- Phiếu sửa chữa của khách hàng cho trang chi tiết khách hàng (nhân viên KD không đọc trực tiếp bảng tickets)
+create or replace function customer_tickets(p_customer uuid)
+returns table (id uuid, code text, title text, status ticket_status, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select t.id, t.code, t.title, t.status, t.created_at from tickets t
+  where t.customer_id = p_customer and (can_sell() or is_staff())
+  order by t.created_at desc limit 30
+$$;
+grant execute on function customer_tickets(uuid) to authenticated;
 
 -- Cấu hình công ty dùng cho báo giá/PDF (thông tin pháp lý, ngân hàng, tiền tố mã): mọi người dùng nội bộ đọc, chỉ admin sửa.
 -- Chỉ mở các key company.* / quote.* (push_secret vẫn kín)

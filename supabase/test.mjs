@@ -394,6 +394,18 @@ await db.query(`insert into app_settings (key, value) values ('push_secret', 's'
 assert.deepEqual((await rowsOf(KD1, `select key from app_settings order by key`)).map((r) => r.key), ["company.bank"]);
 await assert.rejects(as(KD1, `insert into app_settings (key, value) values ('company.x', 'y')`));
 await as(ADM, `insert into app_settings (key, value) values ('company.x', 'y')`);
+// quotation_save: tạo + thay dòng trong 1 giao dịch; dòng lỗi thì không lưu gì; báo giá đã gửi duyệt không lưu được
+const saveItems = JSON.stringify([{ product_service_id: PS_SC, quantity: 1, discount_pct: 0 }, { product_service_id: PS_LAMP, quantity: 3, discount_pct: 5 }]);
+const qs1 = (await as(KD1, `select quotation_save(null, $1, $2) as id`, [JSON.stringify({ customer_id: cus.id, subject: "Thay đèn", price_terms: "Đã gồm VAT" }), saveItems])).rows[0].id;
+// 1.500.000 + 8% = 1.620.000; 3 × 850.000 = 2.550.000, CK 5% = 127.500 -> 2.422.500, +10% = 242.250 -> 2.664.750; tổng 4.284.750
+assert.equal(Number((await db.query(`select total from quotations where id = $1`, [qs1])).rows[0].total), 4284750);
+await assert.rejects(as(KD1, `select quotation_save($1, $2, $3)`, [qs1, JSON.stringify({ customer_id: cus.id, subject: "Sửa" }), JSON.stringify([{ product_service_id: PS_SC, quantity: 0 }])]), /số lượng/);
+assert.equal((await db.query(`select count(*)::int as n from quotation_items where quotation_id = $1`, [qs1])).rows[0].n, 2);
+assert.equal((await db.query(`select subject from quotations where id = $1`, [qs1])).rows[0].subject, "Thay đèn");
+await assert.rejects(as(KD2, `select quotation_save($1, $2, '[]')`, [qs1, JSON.stringify({ customer_id: cus.id, subject: "x" })]));
+await assert.rejects(as(KD1, `select quotation_save($1, $2, '[]')`, [q1.id, JSON.stringify({ customer_id: cus.id, subject: "x" })]), /phiên bản mới/);
+assert.ok((await rowsOf(KD1, `select * from customer_tickets('10000000-0000-0000-0000-000000000001')`)).length >= 2);
+assert.equal((await rowsOf(KTV1, `select * from customer_tickets('10000000-0000-0000-0000-000000000001')`)).length, 0);
 console.log("sales ok");
 
 console.log("ALL PASSED");

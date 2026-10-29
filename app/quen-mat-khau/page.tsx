@@ -55,7 +55,7 @@ export default function ForgotPasswordPage() {
             <p className="font-semibold mt-3">Đã gửi yêu cầu</p>
             <p className="text-sm text-muted mt-2">
               Nếu số điện thoại có tài khoản, quản trị viên sẽ nhận được thông báo và cấp mật khẩu tạm cho bạn (qua điện thoại/Zalo).
-              {brand.phone && <> Cần gấp, gọi <a href={`tel:${brand.phone}`} className="font-semibold text-primary">{brand.phone}</a>.</>}
+              {brand.phone && <> Cần gấp, gọi <a href={`tel:${brand.phone.split("–").pop()!.replace(/\D/g, "")}`} className="font-semibold text-primary">{brand.phone}</a>.</>}
             </p>
             <Link href="/dang-nhap" className="btn-primary w-full mt-4">Về trang đăng nhập</Link>
           </div>

@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BadgeCheck, Banknote, Building2, ClipboardCheck, FileText, Hourglass, Send, TrendingUp } from "lucide-react";
+import { BadgeCheck, Banknote, Building2, ClipboardCheck, FilePlus2, FileText, Hourglass, Send, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, Empty, Pill, StatCard } from "@/components/ui";
 import { canSell, getProfile } from "@/lib/auth";
@@ -48,12 +49,13 @@ export default async function SalesOverviewPage() {
 
   return (
     <>
-      <PageHeader title="Tổng quan kinh doanh" subtitle={profile.role === "sales" ? "Số liệu báo giá do bạn lập hoặc phụ trách" : "Số liệu toàn bộ phận kinh doanh"} />
+      <PageHeader title="Tổng quan kinh doanh" subtitle={profile.role === "sales" ? "Số liệu báo giá do bạn lập hoặc phụ trách" : "Số liệu toàn bộ phận kinh doanh"}
+        actions={<Link href="/bao-gia/moi" className="btn-primary"><FilePlus2 className="w-4 h-4" />Tạo báo giá</Link>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4">
-        <StatCard label="Tổng số báo giá" value={quotes.length} icon={FileText} />
-        <StatCard label="Chờ duyệt" value={n("pending")} icon={Hourglass} tone="text-amber-600" />
-        <StatCard label="Đã gửi khách" value={n("sent")} icon={Send} tone="text-violet-600" />
-        <StatCard label="Khách chấp nhận" value={n("accepted")} icon={BadgeCheck} tone="text-emerald-600" />
+        <StatCard label="Tổng số báo giá" value={quotes.length} icon={FileText} href="/bao-gia" />
+        <StatCard label="Chờ duyệt" value={n("pending")} icon={Hourglass} tone="text-amber-600" href="/bao-gia?trang_thai=pending" />
+        <StatCard label="Đã gửi khách" value={n("sent")} icon={Send} tone="text-violet-600" href="/bao-gia?trang_thai=sent" />
+        <StatCard label="Khách chấp nhận" value={n("accepted")} icon={BadgeCheck} tone="text-emerald-600" href="/bao-gia?trang_thai=accepted" />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-8 flex flex-col gap-4 min-w-0">
@@ -63,30 +65,30 @@ export default async function SalesOverviewPage() {
             <div className="card p-4"><p className="text-[13px] text-muted flex items-center gap-1.5"><TrendingUp className="w-4 h-4 text-primary" />Tỷ lệ chuyển đổi</p><p className="text-xl font-bold tabular-nums mt-1.5">{rate == null ? "Chưa có" : `${rate}%`}</p><p className="text-xs text-subtle mt-0.5">Chấp nhận / báo giá đã gửi khách</p></div>
           </div>
           <Card title="Báo giá theo tháng"><QuoteChart months={months} /></Card>
-          <Card title="Báo giá gần đây">
+          <Card title="Báo giá gần đây" action={<Link href="/bao-gia" className="text-[13px] font-semibold text-primary hover:underline">Xem tất cả</Link>}>
             {!quotes.length ? <Empty bare icon={FileText}>Chưa có báo giá nào</Empty> : (
               <ul className="divide-y divide-line -my-1">
                 {quotes.slice(0, 6).map((x) => (
-                  <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+                  <li key={x.id}><Link href={`/bao-gia/${x.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:text-primary">
                     <span className="font-mono text-[13px] font-semibold text-primary whitespace-nowrap">{x.code}</span>
                     <span className="min-w-0 flex-1 text-sm"><span className="font-medium">{x.subject}</span>{x.customers && <span className="block text-xs text-muted">{x.customers.name} · {fmtDate(x.issue_date)}</span>}</span>
                     <span className="text-sm font-semibold tabular-nums">{fmtVND(x.total)}</span>
                     <Pill className={quoteStatusStyle[x.status]}>{quoteStatusLabel[x.status]}</Pill>
-                  </li>
+                  </Link></li>
                 ))}
               </ul>
             )}
           </Card>
         </div>
         <div className="lg:col-span-4 flex flex-col gap-4 min-w-0">
-          <Card title="Khách hàng gần đây">
+          <Card title="Khách hàng gần đây" action={<Link href="/khach-hang" className="text-[13px] font-semibold text-primary hover:underline">Xem tất cả</Link>}>
             {!c?.length ? <Empty bare icon={Building2}>Chưa có khách hàng</Empty> : (
               <ul className="divide-y divide-line -my-1">
                 {c.map((x) => (
-                  <li key={x.id} className="flex items-center gap-3 py-2.5">
+                  <li key={x.id}><Link href={`/khach-hang/${x.id}`} className="flex items-center gap-3 py-2.5 hover:text-primary">
                     <span className="w-9 h-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0"><Building2 className="w-[18px] h-[18px]" /></span>
                     <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-snug">{x.name}</span><span className="block text-xs text-muted">{x.code} · {customerKindLabel[x.kind as CustomerKind] ?? x.kind}</span></span>
-                  </li>
+                  </Link></li>
                 ))}
               </ul>
             )}

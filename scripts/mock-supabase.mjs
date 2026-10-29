@@ -1,262 +1,236 @@
+// Supabase giả lập để chạy app + E2E trên máy không có Docker: node scripts/mock-supabase.mjs (cổng 54321).
+// Dữ liệu là supabase/schema.sql + seed.sql trong PGlite; mọi lệnh REST/RPC chạy THẬT trong Postgres với vai trò
+// authenticated + auth.uid() của người đăng nhập, nên RLS, trigger, hàm (báo giá, quét QR...) được kiểm như bản thật.
+// Không có: Realtime, Storage (trả 404), gửi email. Mật khẩu mọi tài khoản seed: TriDuc@123.
 import http from "node:http";
-import crypto from "node:crypto";
+import fs from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
-const PORT = 54321;
-const JWT_SECRET = "super-secret-jwt-token-with-at-least-32-characters-long";
+const root = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const db = new PGlite({ extensions: { pgcrypto } });
+await db.exec(`
+create role authenticated; create role anon; create role service_role;
+create schema auth;
+create table auth.users(id uuid primary key, email text, raw_user_meta_data jsonb, instance_id uuid, aud text, role text, encrypted_password text,
+  email_confirmed_at timestamptz, raw_app_meta_data jsonb, created_at timestamptz, updated_at timestamptz,
+  confirmation_token text, recovery_token text, email_change text, email_change_token_new text);
+create table auth.identities(id uuid, user_id uuid, provider_id text, identity_data jsonb, provider text, last_sign_in_at timestamptz, created_at timestamptz, updated_at timestamptz);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+create schema storage;
+create table storage.buckets(id text primary key, name text, public boolean);
+create table storage.objects(bucket_id text, name text, owner uuid);
+create function storage.foldername(name text) returns text[] language sql as $$ select string_to_array(name, '/') $$;
+`);
+await db.exec(fs.readFileSync(`${root}/supabase/schema.sql`, "utf8"));
+await db.exec(`grant usage on schema public, auth to authenticated; grant all on all tables in schema public to authenticated;
+  grant usage on all sequences in schema public to authenticated; grant execute on all functions in schema public to authenticated;`);
+await db.exec(fs.readFileSync(`${root}/supabase/seed.sql`, "utf8"));
 
-function createJwt(payload) {
-  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
-  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const signature = crypto.createHmac("sha256", JWT_SECRET).update(`${header}.${body}`).digest("base64url");
-  return `${header}.${body}.${signature}`;
+// Kiểu trả về giống PostgREST: date giữ chuỗi, numeric thành số, thời gian ISO
+const parsers = { 1082: (v) => v, 1700: (v) => Number(v), 1184: (v) => new Date(v).toISOString(), 1114: (v) => v };
+const fks = (await db.query(`
+  select tc.table_name t, kcu.column_name c, ccu.table_name r from information_schema.table_constraints tc
+  join information_schema.key_column_usage kcu on kcu.constraint_name = tc.constraint_name and kcu.table_schema = tc.table_schema
+  join information_schema.constraint_column_usage ccu on ccu.constraint_name = tc.constraint_name
+  where tc.constraint_type = 'FOREIGN KEY' and tc.table_schema = 'public'`)).rows;
+const tables = new Set((await db.query(`select table_name from information_schema.tables where table_schema = 'public'`)).rows.map((r) => r.table_name));
+
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const jwt = (u) => `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: u.id, email: u.email, role: "authenticated", aud: "authenticated", exp: Math.floor(Date.now() / 1000) + 86400, iat: Math.floor(Date.now() / 1000), app_metadata: u.raw_app_meta_data ?? {}, user_metadata: u.raw_user_meta_data ?? {} })}.sig`;
+const userObj = (u) => ({ id: u.id, aud: "authenticated", role: "authenticated", email: u.email, app_metadata: u.raw_app_meta_data ?? {}, user_metadata: u.raw_user_meta_data ?? {}, created_at: "2026-01-01T00:00:00Z" });
+const session = (u) => ({ access_token: jwt(u), token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: `r-${u.id}`, user: userObj(u) });
+const users = async () => (await db.query(`select id, email, encrypted_password, raw_app_meta_data, raw_user_meta_data from auth.users`)).rows;
+// Người gọi: JWT của người dùng (sub) hoặc khóa service_role (bỏ qua RLS)
+const caller = (req) => {
+  try {
+    const p = JSON.parse(Buffer.from((req.headers.authorization ?? "").split(" ")[1].split(".")[1], "base64url"));
+    return p.sub ? { uid: p.sub } : p.role === "service_role" ? { service: true } : {};
+  } catch { return {}; }
+};
+
+// Chạy fn trong 1 giao dịch với quyền người gọi (PGlite một kết nối nên các yêu cầu tự xếp hàng)
+const asCaller = (who, fn) => db.transaction(async (tx) => {
+  if (!who.service) {
+    await tx.query(`select set_config('test.uid', $1, true)`, [who.uid ?? ""]);
+    await tx.exec(`set local role ${who.uid ? "authenticated" : "anon"}`);
+  }
+  return fn((sql, params) => tx.query(sql, params, { parsers }).then((r) => r.rows));
+});
+
+const split = (s) => { const out = []; let d = 0, cur = ""; for (const c of s) { if (c === "(") d++; if (c === ")") d--; if (c === "," && !d) { out.push(cur.trim()); cur = ""; } else cur += c; } if (cur.trim()) out.push(cur.trim()); return out; };
+const id = (s) => `"${s.replace(/"/g, "")}"`;
+
+// Nhúng quan hệ kiểu PostgREST: alias:bang!goi_y(cot...) theo khóa ngoại thật
+async function shape(q, table, rows, sel, cache) {
+  const load = async (t) => { if (!cache.has(t)) cache.set(t, await q(`select * from public.${id(t)}`)); return cache.get(t); };
+  const plain = split(sel).filter((p) => !p.includes("("));
+  const out = rows.map((r) => (plain.includes("*") || !plain.length ? { ...r } : Object.fromEntries(plain.map((c) => { const [a, b] = c.split(":"); return [a, r[b ?? a]]; }))));
+  for (const part of split(sel)) {
+    const m = part.match(/^(?:(\w+):)?(\w+)(?:!(\w+))?\((.*)\)$/s);
+    if (!m) continue;
+    const [, alias, rel, hint, inner] = m;
+    const key = alias || rel;
+    const own = fks.filter((f) => f.t === table && f.r === rel && (!hint || hint === "inner" || f.c === hint));
+    const back = fks.filter((f) => f.t === rel && f.r === table);
+    const relRows = await load(rel);
+    if (own.length) {
+      const col = own.find((f) => f.c === `${rel.replace(/s$/, "")}_id`)?.c ?? own[0].c;
+      for (let i = 0; i < rows.length; i++) {
+        const hit = relRows.find((x) => x.id === rows[i][col]);
+        out[i][key] = hit ? (await shape(q, rel, [hit], inner, cache))[0] : null;
+      }
+      if (hint === "inner") for (let i = out.length - 1; i >= 0; i--) if (!out[i][key]) { out.splice(i, 1); rows.splice(i, 1); }
+    } else if (back.length) {
+      for (let i = 0; i < rows.length; i++) {
+        const kids = relRows.filter((x) => x[back[0].c] === rows[i].id);
+        out[i][key] = inner.trim() === "count" ? [{ count: kids.length }] : await shape(q, rel, kids, inner, cache);
+      }
+    }
+  }
+  return out;
 }
 
-const USERS = [
-  { id: "00000000-0000-0000-0000-0000000000a1", email: "admin@triduc.vn", full_name: "Trần Quản Trị", role: "admin", phone: "0900000001", active: true },
-  { id: "00000000-0000-0000-0000-0000000000b1", email: "quanly@triduc.vn", full_name: "Nguyễn Văn Quản", role: "manager", phone: "0903777888", active: true },
-  { id: "00000000-0000-0000-0000-0000000000c1", email: "ktv1@triduc.vn", full_name: "Lê Minh Tuấn", role: "technician", phone: "0903111222", active: true },
-  { id: "00000000-0000-0000-0000-0000000000c2", email: "ktv2@triduc.vn", full_name: "Phạm Thu Hà", role: "technician", phone: "0903333444", active: true },
-  { id: "00000000-0000-0000-0000-0000000000c3", email: "ktv3@triduc.vn", full_name: "Đỗ Quốc Bảo", role: "technician", phone: "0903555666", active: true },
-];
-
-const CUSTOMERS = [
-  { id: "10000000-0000-0000-0000-000000000001", name: "Bệnh viện Đa khoa Tâm An", address: "12 Nguyễn Trãi, Q.5, TP.HCM", contact_name: "BS. Hoàng Lan", phone: "028 3812 3456", lat: 10.755, lng: 106.666, radius_m: 300 },
-  { id: "10000000-0000-0000-0000-000000000002", name: "Phòng khám Đa khoa Minh Đức", address: "45 Lê Lợi, Q.1, TP.HCM", contact_name: "Chị Mai", phone: "028 3822 7788", lat: 10.776, lng: 106.700, radius_m: 200 },
-  { id: "10000000-0000-0000-0000-000000000003", name: "Bệnh viện Quận Bình Thạnh", address: "112 Đinh Tiên Hoàng, Bình Thạnh", contact_name: "Anh Khoa", phone: "028 3841 0000", lat: 10.801, lng: 106.699, radius_m: 250 },
-];
-
-const DEVICES = [
-  { id: "20000000-0000-0000-0000-000000000001", code: "TB-0001", name: "Máy thở Servo-u", model: "Servo-u", serial: "SVU-882103", customer_id: "10000000-0000-0000-0000-000000000001", location: "Khoa ICU, giường 03", qr_token: "11111111111111111111111111111111", customers: { name: "Bệnh viện Đa khoa Tâm An" } },
-  { id: "20000000-0000-0000-0000-000000000002", code: "TB-0002", name: "Monitor theo dõi bệnh nhân", model: "IntelliVue MX450", serial: "MX4-551920", customer_id: "10000000-0000-0000-0000-000000000001", location: "Khoa Cấp cứu", qr_token: "22222222222222222222222222222222", customers: { name: "Bệnh viện Đa khoa Tâm An" } },
-  { id: "20000000-0000-0000-0000-000000000003", code: "TB-0003", name: "Máy siêu âm", model: "LOGIQ P9", serial: "LP9-330181", customer_id: "10000000-0000-0000-0000-000000000002", location: "Phòng siêu âm 1", qr_token: "33333333333333333333333333333333", customers: { name: "Phòng khám Đa khoa Minh Đức" } },
-  { id: "20000000-0000-0000-0000-000000000004", code: "TB-0004", name: "Máy xét nghiệm sinh hóa", model: "AU480", serial: "AU4-771002", customer_id: "10000000-0000-0000-0000-000000000002", location: "Phòng xét nghiệm", qr_token: "44444444444444444444444444444444", customers: { name: "Phòng khám Đa khoa Minh Đức" } },
-  { id: "20000000-0000-0000-0000-000000000005", code: "TB-0005", name: "Máy X-quang di động", model: "Mobilett Mira Max", serial: "MMM-120457", customer_id: "10000000-0000-0000-0000-000000000003", location: "Khoa Chẩn đoán hình ảnh", qr_token: "55555555555555555555555555555555", customers: { name: "Bệnh viện Quận Bình Thạnh" } },
-  { id: "20000000-0000-0000-0000-000000000006", code: "TB-0006", name: "Bơm tiêm điện", model: "Perfusor Space", serial: "PFS-908812", customer_id: "10000000-0000-0000-0000-000000000003", location: "Khoa Nội", qr_token: "66666666666666666666666666666666", customers: { name: "Bệnh viện Quận Bình Thạnh" } },
-];
-
-const TICKETS = [
-  { id: "30000000-0000-0000-0000-000000000001", code: "YC-2610-0001", title: "Máy thở báo lỗi cảm biến lưu lượng", description: "Báo động Flow sensor liên tục", device_id: "20000000-0000-0000-0000-000000000001", customer_id: "10000000-0000-0000-0000-000000000001", technician_id: "00000000-0000-0000-0000-0000000000c1", status: "in_progress", priority: "urgent", scheduled_start: "2026-10-27T08:00:00+07:00", scheduled_end: "2026-10-27T11:00:00+07:00", created_at: "2026-10-27T07:30:00+07:00", devices: { name: "Máy thở Servo-u", location: "Khoa ICU, giường 03" }, customers: { name: "Bệnh viện Đa khoa Tâm An" }, technician: { full_name: "Lê Minh Tuấn" } },
-  { id: "30000000-0000-0000-0000-000000000002", code: "YC-2610-0002", title: "Bảo trì định kỳ monitor", description: "Kiểm tra SpO2, NIBP, ECG", device_id: "20000000-0000-0000-0000-000000000002", customer_id: "10000000-0000-0000-0000-000000000001", technician_id: "00000000-0000-0000-0000-0000000000c1", status: "assigned", priority: "normal", scheduled_start: "2026-10-28T09:00:00+07:00", scheduled_end: "2026-10-28T11:00:00+07:00", created_at: "2026-10-27T07:35:00+07:00", devices: { name: "Monitor theo dõi bệnh nhân", location: "Khoa Cấp cứu" }, customers: { name: "Bệnh viện Đa khoa Tâm An" }, technician: { full_name: "Lê Minh Tuấn" } },
-  { id: "30000000-0000-0000-0000-000000000003", code: "YC-2610-0003", title: "Đầu dò siêu âm bị nhiễu ảnh", description: null, device_id: "20000000-0000-0000-0000-000000000003", customer_id: "10000000-0000-0000-0000-000000000002", technician_id: "00000000-0000-0000-0000-0000000000c2", status: "waiting_parts", priority: "high", scheduled_start: "2026-10-29T14:00:00+07:00", scheduled_end: "2026-10-29T16:00:00+07:00", created_at: "2026-10-27T07:40:00+07:00", devices: { name: "Máy siêu âm", location: "Phòng siêu âm 1" }, customers: { name: "Phòng khám Đa khoa Minh Đức" }, technician: { full_name: "Phạm Thu Hà" } },
-  { id: "30000000-0000-0000-0000-000000000004", code: "YC-2610-0004", title: "Hiệu chuẩn máy sinh hóa", description: null, device_id: "20000000-0000-0000-0000-000000000004", customer_id: "10000000-0000-0000-0000-000000000002", technician_id: "00000000-0000-0000-0000-0000000000c2", status: "done", priority: "normal", scheduled_start: "2026-10-25T09:00:00+07:00", scheduled_end: "2026-10-25T12:00:00+07:00", completed_at: "2026-10-25T12:00:00+07:00", created_at: "2026-10-24T07:40:00+07:00", devices: { name: "Máy xét nghiệm sinh hóa", location: "Phòng xét nghiệm" }, customers: { name: "Phòng khám Đa khoa Minh Đức" }, technician: { full_name: "Phạm Thu Hà" } },
-  { id: "30000000-0000-0000-0000-000000000005", code: "YC-2610-0005", title: "X-quang không phát tia", description: "Lỗi E-213", device_id: "20000000-0000-0000-0000-000000000005", customer_id: "10000000-0000-0000-0000-000000000003", technician_id: "00000000-0000-0000-0000-0000000000c3", status: "assigned", priority: "high", scheduled_start: "2026-10-27T13:00:00+07:00", scheduled_end: "2026-10-27T16:00:00+07:00", created_at: "2026-10-27T08:00:00+07:00", devices: { name: "Máy X-quang di động", location: "Khoa Chẩn đoán hình ảnh" }, customers: { name: "Bệnh viện Quận Bình Thạnh" }, technician: { full_name: "Đỗ Quốc Bảo" } },
-  { id: "30000000-0000-0000-0000-000000000006", code: "YC-2610-0006", title: "Bơm tiêm điện báo tắc nghẽn", description: null, device_id: "20000000-0000-0000-0000-000000000006", customer_id: "10000000-0000-0000-0000-000000000003", technician_id: null, status: "new", priority: "normal", scheduled_start: null, scheduled_end: null, created_at: "2026-10-27T08:10:00+07:00", devices: { name: "Bơm tiêm điện", location: "Khoa Nội" }, customers: { name: "Bệnh viện Quận Bình Thạnh" }, technician: null },
-];
-
-const SCAN_LOGS = [
-  { id: "40000000-0000-0000-0000-000000000001", technician_id: "00000000-0000-0000-0000-0000000000c1", action: "check_in", allowed: true, reason: null, created_at: "2026-10-27T08:05:00+07:00", devices: { name: "Máy thở Servo-u", location: "Khoa ICU", customers: { name: "Bệnh viện Đa khoa Tâm An" } } }
-];
-
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host}`);
-  const pathname = url.pathname;
-
-  // Extract auth from Bearer token
-  const authHeader = req.headers.authorization || "";
-  let currentUser = null;
-  if (authHeader.startsWith("Bearer ")) {
-    const token = authHeader.slice(7);
-    try {
-      const parts = token.split(".");
-      if (parts.length === 3) {
-        const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString());
-        currentUser = USERS.find((u) => u.id === payload.sub);
-      }
-    } catch {}
+const cast = (v) => (v === "null" ? null : v === "true" ? true : v === "false" ? false : v);
+function test(row, col, expr) {
+  const neg = expr.startsWith("not."); if (neg) expr = expr.slice(4);
+  const i = expr.indexOf("."); const op = expr.slice(0, i), val = expr.slice(i + 1);
+  const v = row[col]; let ok = true;
+  const cmp = (a, b) => (typeof a === "number" ? a - Number(b) : String(a) < b ? -1 : String(a) > b ? 1 : 0);
+  if (op === "eq") ok = String(v) === val; else if (op === "neq") ok = String(v) !== val;
+  else if (op === "is") ok = v === cast(val); else if (op === "in") ok = val.replace(/[()"]/g, "").split(",").includes(String(v));
+  else if (op === "gte") ok = v != null && cmp(v, val) >= 0; else if (op === "lte") ok = v != null && cmp(v, val) <= 0;
+  else if (op === "gt") ok = v != null && cmp(v, val) > 0; else if (op === "lt") ok = v != null && cmp(v, val) < 0;
+  else if (op === "ilike" || op === "like") ok = v != null && new RegExp("^" + val.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/[*%]/g, ".*") + "$", op === "ilike" ? "i" : "").test(String(v));
+  return neg ? !ok : ok;
+}
+const orTest = (row, s) => split(s.replace(/^\(|\)$/g, "")).some((c) => { const [col, ...rest] = c.split("."); return test(row, col, rest.join(".")); });
+const skip = new Set(["select", "order", "limit", "offset", "columns", "on_conflict"]);
+// Điều kiện WHERE cho sửa/xóa (eq/neq/is/in/so sánh)
+function where(params, vals) {
+  const conds = [];
+  for (const [k, v] of params) {
+    if (skip.has(k)) continue;
+    const neg = v.startsWith("not."); const e = neg ? v.slice(4) : v; const i = e.indexOf(".");
+    const op = e.slice(0, i), val = e.slice(i + 1);
+    let c;
+    if (op === "is") c = `${id(k)} is ${val === "null" ? "null" : val}`;
+    else if (op === "in") { const xs = val.replace(/^\(|\)$/g, "").split(",").map((x) => x.replace(/"/g, "")); c = `${id(k)}::text in (${xs.map((x) => { vals.push(x); return `$${vals.length}`; }).join(",")})`; }
+    else { const sym = { eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" }[op]; if (!sym) continue; vals.push(val); c = `${id(k)}::text ${sym} $${vals.length}`; if (op !== "eq" && op !== "neq") c = `${id(k)} ${sym} $${vals.length}`; }
+    conds.push(neg ? `not (${c})` : c);
   }
+  return conds.length ? ` where ${conds.join(" and ")}` : "";
+}
+const val = (v) => (v !== null && typeof v === "object" ? JSON.stringify(v) : v);
+const pgError = (e) => ({ code: e.code ?? "", message: e.message, details: e.detail ?? null, hint: e.hint ?? null });
 
-  // Handle CORS
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
-  if (req.method === "OPTIONS") {
-    res.writeHead(200);
-    return res.end();
-  }
-
-  // 1. Auth: signInWithPassword
-  if (pathname === "/auth/v1/token" && req.method === "POST") {
-    let body = "";
-    for await (const chunk of req) body += chunk;
-    const json = JSON.parse(body || "{}");
-    const email = (json.email || "").toLowerCase().trim();
-    const user = USERS.find((u) => u.email === email || email.startsWith(u.phone));
-    if (!user || json.password !== "TriDuc@123") {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ error: "invalid_grant", error_description: "Invalid login credentials" }));
-    }
-    const token = createJwt({
-      sub: user.id,
-      email: user.email,
-      role: "authenticated",
-      aud: "authenticated",
-      app_metadata: { role: user.role },
-      user_metadata: { full_name: user.full_name, role: user.role },
-      exp: Math.floor(Date.now() / 1000) + 86400 * 30,
-    });
-    res.writeHead(200, { "Content-Type": "application/json" });
-    return res.end(JSON.stringify({
-      access_token: token,
-      token_type: "bearer",
-      expires_in: 86400 * 30,
-      refresh_token: "mock-refresh-token",
-      user: {
-        id: user.id,
-        aud: "authenticated",
-        role: "authenticated",
-        email: user.email,
-        email_confirmed_at: "2026-01-01T00:00:00Z",
-        user_metadata: { full_name: user.full_name, role: user.role },
-        app_metadata: { role: user.role },
-      },
-    }));
-  }
-
-  // 2. Auth: get user
-  if (pathname === "/auth/v1/user") {
-    if (!currentUser) {
-      res.writeHead(401, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ message: "Unauthenticated" }));
-    }
-    res.writeHead(200, { "Content-Type": "application/json" });
-    return res.end(JSON.stringify({
-      id: currentUser.id,
-      aud: "authenticated",
-      role: "authenticated",
-      email: currentUser.email,
-      user_metadata: { full_name: currentUser.full_name, role: currentUser.role },
-      app_metadata: { role: currentUser.role },
-    }));
-  }
-
-  // 3. REST endpoints
-  if (pathname.startsWith("/rest/v1/")) {
-    const table = pathname.replace("/rest/v1/", "").split("/")[0].split("?")[0];
-    const isSingle = req.headers.accept?.includes("application/vnd.pgrst.object+json");
-
-    // Profiles
-    if (table === "profiles") {
-      const idMatch = url.searchParams.get("id");
-      let list = USERS;
-      if (idMatch?.startsWith("eq.")) {
-        const id = idMatch.replace("eq.", "");
-        list = list.filter((u) => u.id === id);
+process.on("uncaughtException", (e) => console.error("ERR", e.message)); process.on("unhandledRejection", (e) => console.error("ERR", e?.message));
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://x");
+  let body = ""; for await (const c of req) body += c;
+  const send = (code, data, headers = {}) => { res.writeHead(code, { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-expose-headers": "content-range", ...headers }); res.end(data === undefined ? "" : JSON.stringify(data)); };
+  if (req.method === "OPTIONS") return send(204);
+  const p = url.pathname;
+  const j = body ? JSON.parse(body) : {};
+  try {
+    // ===== Auth =====
+    if (p === "/auth/v1/token") {
+      const all = await users();
+      let u = url.searchParams.get("grant_type") === "refresh_token" ? all.find((x) => `r-${x.id}` === j.refresh_token) : all.find((x) => x.email === j.email);
+      if (u && url.searchParams.get("grant_type") !== "refresh_token") {
+        const ok = (await db.query(`select encrypted_password = crypt($1, encrypted_password) as ok from auth.users where id = $2`, [j.password ?? "", u.id])).rows[0]?.ok;
+        if (!ok) u = null;
       }
-      const roleMatch = url.searchParams.get("role");
-      if (roleMatch?.startsWith("eq.")) {
-        const role = roleMatch.replace("eq.", "");
-        list = list.filter((u) => u.role === role);
-      }
-      res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify(isSingle ? (list[0] ?? null) : list));
+      return u ? send(200, session(u)) : send(400, { error: "invalid_grant", error_description: "Invalid login credentials", code: "invalid_credentials" });
+    }
+    if (p === "/auth/v1/user") {
+      const who = caller(req), u = (await users()).find((x) => x.id === who.uid);
+      if (req.method === "PUT" && u && j.password) await db.query(`update auth.users set encrypted_password = crypt($1, gen_salt('bf')) where id = $2`, [j.password, u.id]);
+      return u ? send(200, userObj(u)) : send(401, { msg: "no user" });
+    }
+    // Admin API (service role): tạo / sửa tài khoản -> trigger handle_new_user tạo hồ sơ như thật
+    if (p === "/auth/v1/admin/users" && req.method === "POST") {
+      if ((await users()).some((x) => x.email === j.email)) return send(422, { code: "email_exists", msg: "A user with this email address has already been registered" });
+      const r = (await db.query(`insert into auth.users (id, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, aud, role, email_confirmed_at, created_at, updated_at)
+        values (gen_random_uuid(), $1, crypt($2, gen_salt('bf')), $3, $4, 'authenticated', 'authenticated', now(), now(), now()) returning id, email, raw_app_meta_data, raw_user_meta_data`,
+        [j.email, j.password ?? "", JSON.stringify({ provider: "email", ...(j.app_metadata ?? {}) }), JSON.stringify(j.user_metadata ?? {})])).rows[0];
+      return send(200, userObj(r));
+    }
+    const am = p.match(/^\/auth\/v1\/admin\/users\/([0-9a-f-]{36})$/);
+    if (am) {
+      if (req.method === "DELETE") { await db.query(`delete from auth.users where id = $1`, [am[1]]); await db.query(`delete from public.profiles where id = $1`, [am[1]]); return send(200, {}); }
+      if (j.password) await db.query(`update auth.users set encrypted_password = crypt($1, gen_salt('bf')) where id = $2`, [j.password, am[1]]);
+      if (j.email) await db.query(`update auth.users set email = $1 where id = $2`, [j.email, am[1]]);
+      if (j.app_metadata) await db.query(`update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}') || $1::jsonb where id = $2`, [JSON.stringify(j.app_metadata), am[1]]);
+      const u = (await users()).find((x) => x.id === am[1]);
+      return u ? send(200, userObj(u)) : send(404, { msg: "not found" });
+    }
+    if (p.startsWith("/auth/v1/")) return send(204);
+    if (p.startsWith("/storage/v1/")) return send(404, { error: "mock: không có Storage" });
+
+    const who = caller(req);
+    // ===== RPC =====
+    if (p.startsWith("/rest/v1/rpc/")) {
+      const fn = p.slice("/rest/v1/rpc/".length);
+      const meta = (await db.query(`select proretset from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace`, [fn])).rows[0];
+      if (!meta) return send(404, { code: "PGRST202", message: `Không có hàm ${fn}` });
+      const keys = Object.keys(j), args = keys.map((k, i) => `${id(k)} => $${i + 1}`).join(", ");
+      const rows = await asCaller(who, (q) => q(meta.proretset ? `select * from public.${id(fn)}(${args})` : `select public.${id(fn)}(${args}) as r`, keys.map((k) => val(j[k]))));
+      return send(200, meta.proretset ? rows : rows[0]?.r ?? null);
     }
 
-    // Devices
-    if (table === "devices") {
-      let list = DEVICES;
-      const codeMatch = url.searchParams.get("code");
-      if (codeMatch?.startsWith("ilike.")) {
-        const code = codeMatch.replace("ilike.", "").toLowerCase();
-        list = list.filter((d) => d.code.toLowerCase() === code);
-      }
-      const qrMatch = url.searchParams.get("qr_token");
-      if (qrMatch?.startsWith("eq.")) {
-        const qr = qrMatch.replace("eq.", "");
-        list = list.filter((d) => d.qr_token === qr);
-      }
-      const idMatch = url.searchParams.get("id");
-      if (idMatch?.startsWith("eq.")) {
-        const id = idMatch.replace("eq.", "");
-        list = list.filter((d) => d.id === id);
-      }
-      res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify(isSingle ? (list[0] ?? null) : list));
-    }
-
-    // Customers
-    if (table === "customers") {
-      const idMatch = url.searchParams.get("id");
-      let list = CUSTOMERS;
-      if (idMatch?.startsWith("eq.")) {
-        const id = idMatch.replace("eq.", "");
-        list = list.filter((c) => c.id === id);
-      }
-      res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify(isSingle ? (list[0] ?? null) : list));
-    }
-
-    // Tickets (with RLS simulation)
-    if (table === "tickets") {
-      let list = [...TICKETS];
-      // Technician scoping: if currentUser is technician, they ONLY see tickets assigned to them
-      if (currentUser && currentUser.role === "technician") {
-        list = list.filter((t) => t.technician_id === currentUser.id);
-      }
-      const idMatch = url.searchParams.get("id");
-      if (idMatch?.startsWith("eq.")) {
-        const id = idMatch.replace("eq.", "");
-        list = list.filter((t) => t.id === id);
-      }
-      const techMatch = url.searchParams.get("technician_id");
-      if (techMatch?.startsWith("eq.")) {
-        const tid = techMatch.replace("eq.", "");
-        list = list.filter((t) => t.technician_id === tid);
-      }
-      res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify(isSingle ? (list[0] ?? null) : list));
-    }
-
-    // Scan logs
-    if (table === "scan_logs") {
-      let list = SCAN_LOGS;
-      if (currentUser && currentUser.role === "technician") {
-        list = list.filter((l) => l.technician_id === currentUser.id);
-      }
-      res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify(isSingle ? (list[0] ?? null) : list));
-    }
-
-    // Notifications
-    if (table === "notifications") {
-      res.writeHead(200, { "Content-Type": "application/json", "content-range": "0-0/0" });
-      return res.end(JSON.stringify([]));
-    }
-
-    // Ticket photos / parts / scan_grants
-    if (table === "ticket_photos" || table === "ticket_parts" || table === "scan_grants") {
-      res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify([]));
-    }
-
-    // RPC
-    if (table === "rpc") {
-      const rpcName = pathname.replace("/rest/v1/rpc/", "");
-      let body = "";
-      for await (const chunk of req) body += chunk;
-      const args = JSON.parse(body || "{}");
-
-      if (rpcName === "perform_scan") {
-        const dev = DEVICES.find((d) => d.qr_token === args.p_token);
-        if (!dev) {
-          res.writeHead(200, { "Content-Type": "application/json" });
-          return res.end(JSON.stringify({ allowed: false, reason: "Mã QR không hợp lệ hoặc đã bị thay", device: null, device_code: null }));
+    // ===== Bảng =====
+    const table = p.replace("/rest/v1/", "");
+    if (!tables.has(table)) return send(404, { message: `no table ${table}` });
+    const sel = url.searchParams.get("select") ?? "*";
+    const prefer = req.headers.prefer ?? "";
+    const result = await asCaller(who, async (q) => {
+      if (req.method === "POST") {
+        const list = Array.isArray(j) ? j : [j];
+        const out = [];
+        for (const r of list) {
+          const cols = Object.keys(r), vals = cols.map((c) => val(r[c]));
+          const conflict = url.searchParams.get("on_conflict");
+          const up = conflict && prefer.includes("merge-duplicates") ? ` on conflict (${conflict.split(",").map(id).join(",")}) do update set ${cols.map((c) => `${id(c)} = excluded.${id(c)}`).join(", ")}` : "";
+          out.push(...(await q(`insert into public.${id(table)} (${cols.map(id).join(",")}) values (${cols.map((_, i) => `$${i + 1}`).join(",")})${up} returning *`, vals)));
         }
-        res.writeHead(200, { "Content-Type": "application/json" });
-        return res.end(JSON.stringify({ allowed: true, reason: null, device: dev.name, device_code: dev.code }));
+        return { rows: out, status: 201 };
       }
+      if (req.method === "PATCH") {
+        const cols = Object.keys(j), vals = cols.map((c) => val(j[c]));
+        return { rows: await q(`update public.${id(table)} set ${cols.map((c, i) => `${id(c)} = $${i + 1}`).join(", ")}${where(url.searchParams, vals)} returning *`, vals) };
+      }
+      if (req.method === "DELETE") { const vals = []; return { rows: await q(`delete from public.${id(table)}${where(url.searchParams, vals)} returning *`, vals) }; }
+      // Đọc: RLS lọc ở Postgres, điều kiện/sắp xếp/phân trang ở đây
+      let rows = await q(`select * from public.${id(table)}`);
+      for (const [k, v] of url.searchParams) {
+        if (skip.has(k) || k.includes(".")) continue;
+        rows = k === "or" ? rows.filter((r) => orTest(r, v)) : rows.filter((r) => test(r, k, v));
+      }
+      const order = url.searchParams.get("order");
+      if (order) for (const o of order.split(",").reverse()) {
+        const [c, dir] = o.split(".");
+        rows = [...rows].sort((a, b) => { const x = a[c] ?? "", y = b[c] ?? ""; const d = typeof x === "number" && typeof y === "number" ? x - y : String(x) < String(y) ? -1 : String(x) > String(y) ? 1 : 0; return dir === "desc" ? -d : d; });
+      }
+      return { rows };
+    });
+    const cache = new Map();
+    let rows = result.rows;
+    const write = req.method !== "GET" && req.method !== "HEAD";
+    if (write && !prefer.includes("return=representation")) return send(result.status ?? 204, result.status ? undefined : undefined);
+    const shaped = await asCaller(who, (q) => shape(q, table, rows, sel, cache));
+    let total = shaped.length, out = shaped;
+    if (!write) {
+      const off = +(url.searchParams.get("offset") ?? 0), lim = url.searchParams.get("limit");
+      out = shaped.slice(off, lim ? off + +lim : undefined);
+      const headers = { "content-range": `${off}-${off + out.length - 1}/${total}` };
+      if (req.method === "HEAD") return send(200, undefined, headers);
+      if ((req.headers.accept ?? "").includes("vnd.pgrst.object")) return out.length === 1 ? send(200, out[0], headers) : send(406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: `The result contains ${out.length} rows`, hint: null });
+      return send(200, out, headers);
     }
+    if ((req.headers.accept ?? "").includes("vnd.pgrst.object")) return out.length === 1 ? send(result.status ?? 200, out[0]) : send(406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: `The result contains ${out.length} rows`, hint: null });
+    return send(result.status ?? 200, out);
+  } catch (e) {
+    return send(e.code === "42501" ? 403 : 400, pgError(e));
   }
-
-  // Storage mock
-  if (pathname.startsWith("/storage/v1/")) {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    return res.end(JSON.stringify([]));
-  }
-
-  res.writeHead(404, { "Content-Type": "application/json" });
-  res.end(JSON.stringify({ error: "Not found" }));
-});
-
-server.listen(PORT, "127.0.0.1", () => {
-  console.log(`[mock-supabase] Running on http://127.0.0.1:${PORT}`);
-});
+}).listen(54321, "127.0.0.1", () => console.log("mock supabase (PGlite + RLS) on 54321"));

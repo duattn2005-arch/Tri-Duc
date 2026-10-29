@@ -84,7 +84,7 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
             if (!items.length) return null;
             return (
               <div key={g} className="mt-1 first:mt-0">
-                <p className={`px-3 pt-2.5 pb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-subtle ${showWide}`}>{g}</p>
+                <p className={`px-3 pt-2 pb-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-subtle ${showWide}`}>{g}</p>
                 <span className={`block mx-3 my-2 h-px bg-line first:hidden ${showRail}`} aria-hidden />
                 <ul className="space-y-0.5">
                   {items.map(({ href, label, icon: Icon }) => {
@@ -96,7 +96,7 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
                           href={href}
                           aria-label={label}
                           aria-current={on ? "page" : undefined}
-                          className={`group relative flex items-center justify-center ${collapsed ? "" : "lg:justify-start"} gap-3 h-10 px-3 rounded-xl text-sm font-medium transition active:scale-[0.97] ${on ? "text-primary-strong font-semibold" : "text-muted hover:bg-soft hover:text-fg"}`}
+                          className={`group relative flex items-center justify-center ${collapsed ? "" : "lg:justify-start"} gap-3 h-9 px-3 rounded-xl text-sm font-medium transition active:scale-[0.97] ${on ? "text-primary-strong font-semibold" : "text-muted hover:bg-soft hover:text-fg"}`}
                         >
                           {on && <motion.span layoutId="nav-active" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-xl bg-primary-soft" />}
                           <Icon className="relative w-5 h-5 shrink-0" />
@@ -114,7 +114,8 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
             );
           })}
         </nav>
-        <div className={`px-3 pb-2 space-y-2 ${showWide}`}><InstallApp banner /></div>
+        {/* Banner cài app chỉ khi màn hình đủ cao, để menu không phải cuộn */}
+        <div className={`px-3 pb-2 space-y-2 hidden ${collapsed ? "" : "[@media(min-width:1024px)_and_(min-height:980px)]:block"}`}><InstallApp banner /></div>
         <div className={`border-t border-line p-2.5 flex flex-col items-center gap-2 ${collapsed ? "" : "lg:flex-row lg:gap-1"}`}>
           <button type="button" onClick={() => setMenu(true)} className={`flex items-center gap-2.5 rounded-2xl p-1.5 hover:bg-soft transition text-left min-w-0 ${collapsed ? "" : "lg:flex-1"}`} aria-label="Tài khoản">
             <UserBadge user={user} size={34} />
@@ -196,7 +197,7 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
         <p className="text-xs font-semibold text-muted uppercase tracking-wide mt-5 mb-2">Giao diện</p>
         <ThemeToggle />
         <div className="mt-4 space-y-2">
-          <div className="lg:hidden"><InstallApp /></div>
+          <InstallApp />
           {account}
         </div>
       </Sheet>

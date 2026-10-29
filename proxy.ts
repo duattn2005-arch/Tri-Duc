@@ -36,10 +36,10 @@ export async function proxy(request: NextRequest) {
     const under = (list: string[]) => list.some((prefix) => p === prefix || p.startsWith(`${prefix}/`));
     const sales = role === "sales" || role === "sales_manager";
     // Bộ phận kinh doanh chỉ dùng trang kinh doanh + thông báo; kỹ thuật không vào trang kinh doanh
-    if (sales && (p === "/" || under(["/phieu", "/lich", "/bao-tri", "/thiet-bi", "/quet", "/lich-su-quet", "/phan-quyen", "/ky-thuat-vien", "/dong-bo", "/in"]))) {
+    if (sales && (p === "/" || under(["/phieu", "/lich", "/bao-tri", "/thiet-bi", "/quet", "/lich-su-quet", "/phan-quyen", "/ky-thuat-vien", "/dong-bo", "/in/phieu"]))) {
       return NextResponse.redirect(new URL("/kinh-doanh", request.url));
     }
-    if ((role === "technician" || role === "manager") && under(["/kinh-doanh", "/khach-hang", "/co-hoi", "/bao-gia", "/hang-hoa", "/bao-cao-kinh-doanh"])) {
+    if ((role === "technician" || role === "manager") && under(["/kinh-doanh", "/khach-hang", "/co-hoi", "/bao-gia", "/hang-hoa", "/bao-cao-kinh-doanh", "/cai-dat-bao-gia", "/in/bao-gia"])) {
       return NextResponse.redirect(new URL("/", request.url));
     }
     if (role === "technician") {
