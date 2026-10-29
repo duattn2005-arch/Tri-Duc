@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { AlertTriangle, Clock, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, Clock, CloudCheck, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
 import { Empty } from "@/components/ui";
 import { fmtDateTime } from "@/lib/format";
 import { db, getMeta, type Op, type OpKind, type OpStatus } from "@/lib/offline/db";
@@ -108,7 +108,7 @@ export function SyncQueue() {
 
       {msg && <p className="text-sm text-danger mb-3">{msg}</p>}
 
-      {!ops.length ? <Empty>Không có thao tác nào chờ đồng bộ</Empty> : (
+      {!ops.length ? <Empty icon={CloudCheck}>Không có thao tác nào chờ đồng bộ</Empty> : (
         <div className="flex flex-col gap-4">
           {needs.length > 0 && (
             <section>

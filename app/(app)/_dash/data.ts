@@ -7,36 +7,43 @@ export type RawTicket = {
   scheduled_start: string | null; scheduled_end: string | null; completed_at: string | null; created_at: string;
   devices: { name: string; location: string | null } | null; customers: { name: string } | null; technician: { full_name: string } | null;
 };
-export type RawLog = { technician_id: string; action: string; allowed: boolean; created_at: string; devices: { name: string; location: string | null; customers: { name: string } | null } | null };
 export type RawTech = { id: string; full_name: string; avatar_path: string | null };
 
-export type Stat = { n: number; delta: number | null };
-export type TechState = "working" | "moving" | "offline";
+export type Kpi = { n: number; spark: number[]; delta: number | null };
+export type QueueItem = {
+  id: string; code: string; title: string; device: string; place: string; customer: string; status: TicketStatus; priority: Priority;
+  ago: string; overdue: boolean; tech: string | null; techAvatar: string | null;
+};
 export type DashData = {
-  hero: { open: number; inProgress: number; overdue: number; doneMonth: number };
-  perf: { month: string; maxMonth: string; rate: number; done: Stat; overdue: Stat; active: Stat; series: { m: string; n: number }[] };
-  queue: { id: string; code: string; title: string; device: string; place: string; customer: string; status: TicketStatus; priority: Priority; ago: string }[];
-  schedule: { day: string; today: boolean; items: { id: string; time: string; title: string; tech: string; place: string; live: boolean }[] };
-  trend: Record<"7" | "30" | "90" | "365", { label: string; n: number }[]>;
-  techs: { id: string; name: string; avatar: string | null; place: string; state: TechState; count: number }[] | null;
+  hero: { open: Kpi; inProgress: Kpi; overdue: Kpi; done: Kpi };
+  summary: { overdue: number; urgent: number; today: number };
+  perf: {
+    month: string; maxMonth: string; rate: number; onTime: number | null; avgHours: number | null;
+    weeks: { w: string; range: string; created: number; done: number }[];
+    top: { id: string; name: string; avatar: string | null; done: number }[] | null;
+  };
+  queue: QueueItem[];
+  schedule: { day: string; today: boolean; todayKey: string; week: { d: string; n: number }[]; items: { id: string; time: string; title: string; tech: string; place: string; live: boolean; status: TicketStatus }[] };
 };
 
 const rank: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 const ms = (v: string) => +new Date(v);
+const DAY = 864e5;
 const monthStart = (m: string) => ms(`${m}-01T00:00:00+07:00`);
 export const addMonth = (m: string, k: number) => {
   const [y, mo] = m.split("-").map(Number);
   const d = new Date(Date.UTC(y, mo - 1 + k, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 };
+export const addDay = (d: string, k: number) => new Date(Date.parse(`${d}T00:00:00Z`) + k * DAY).toISOString().slice(0, 10);
+const endOfDay = (d: string) => ms(`${d}T00:00:00+07:00`) + DAY;
 
 // Trạng thái phiếu tại thời điểm `at` (dựng lại từ created_at/completed_at; phiếu hủy không tính)
 const openAt = (t: RawTicket, at: number) =>
   t.status !== "cancelled" && ms(t.created_at) < at && !(t.completed_at && ms(t.completed_at) < at) && !(t.status === "done" && !t.completed_at);
 const overdueAt = (t: RawTicket, at: number) => openAt(t, at) && !!t.scheduled_end && ms(t.scheduled_end) < at;
-
-// Tháng trước = 0 thì chênh lệch trùng chính con số -> không hiện
-const diff = (n: number, prev: number) => (prev ? n - prev : null);
+// shortcut: không lưu lịch sử đổi trạng thái nên "đang sửa" trong quá khứ = phiếu hiện đang sửa và đã mở lúc đó; cần chính xác thì thêm bảng ticket_events
+const inProgressAt = (t: RawTicket, at: number) => t.status === "in_progress" && openAt(t, at);
 
 export const timeAgo = (v: string, now: number) => {
   const m = Math.max(0, Math.round((now - ms(v)) / 6e4));
@@ -47,7 +54,7 @@ export const timeAgo = (v: string, now: number) => {
 };
 
 export function buildDashboard(
-  { tickets, logs, techs }: { tickets: RawTicket[]; logs: RawLog[]; techs: RawTech[] | null },
+  { tickets, techs }: { tickets: RawTicket[]; techs: RawTech[] | null },
   { month: wantMonth, day: wantDay, now = Date.now() }: { month?: string; day?: string; now?: number },
 ): DashData {
   const today = dayKey(new Date(now));
@@ -56,80 +63,84 @@ export function buildDashboard(
   const month = wantMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(wantMonth) && wantMonth >= "2020-01" && wantMonth <= curMonth ? wantMonth : curMonth;
 
   const open = tickets.filter((t) => t.status !== "done" && t.status !== "cancelled");
-  const doneIn = (m: string) => tickets.filter((t) => t.completed_at && dayKey(t.completed_at).startsWith(m)).length;
-  // Số liệu một tháng: hoàn thành trong tháng; quá hạn/đang xử lý chụp ở cuối tháng (tháng hiện tại: lúc này)
-  const snap = (m: string) => {
-    const at = m === curMonth ? now : monthStart(addMonth(m, 1));
-    return { done: doneIn(m), overdue: tickets.filter((t) => overdueAt(t, at)).length, active: tickets.filter((t) => openAt(t, at)).length };
-  };
-  const cur = snap(month), prev = snap(addMonth(month, -1));
-  const year = month.slice(0, 4);
-  const series = Array.from({ length: +month.slice(5) }, (_, i) => ({ m: `T${i + 1}`, n: doneIn(`${year}-${String(i + 1).padStart(2, "0")}`) }));
+  const doneDay = tickets.filter((t) => t.completed_at).map((t) => ({ t, d: dayKey(t.completed_at!) }));
 
+  // KPI: sparkline 7 ngày (chụp cuối mỗi ngày, hôm nay = lúc này) + chênh lệch so với 7 ngày trước
+  const days = Array.from({ length: 7 }, (_, i) => addDay(today, i - 6));
+  const at = (d: string) => (d === today ? now : endOfDay(d));
+  const snapKpi = (f: (t: RawTicket, at: number) => boolean): Kpi => {
+    const n = tickets.filter((t) => f(t, now)).length;
+    return { n, spark: days.map((d) => tickets.filter((t) => f(t, at(d))).length), delta: n - tickets.filter((t) => f(t, now - 7 * DAY)).length };
+  };
+  const doneIn = (from: string, to: string) => doneDay.filter((x) => x.d >= from && x.d <= to).length;
+  const thisWeek = doneIn(addDay(today, -6), today), lastWeek = doneIn(addDay(today, -13), addDay(today, -7));
+
+  // Hiệu suất tháng: tỷ lệ hoàn thành, đúng hạn, thời gian xử lý TB, biểu đồ theo tuần, top KTV
+  const doneM = doneDay.filter((x) => x.d.startsWith(month)).map((x) => x.t);
+  const activeAt = month === curMonth ? now : monthStart(addMonth(month, 1));
+  const active = tickets.filter((t) => openAt(t, activeAt)).length;
+  const timed = doneM.filter((t) => t.scheduled_end);
+  const lastDay = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate();
+  const lastShown = month === curMonth ? +today.slice(8) : lastDay;
+  const weeks = [];
+  for (let s = 1, w = 1; s <= lastShown; s += 7, w++) {
+    const e = Math.min(s + 6, lastDay);
+    const from = `${month}-${String(s).padStart(2, "0")}`, to = `${month}-${String(e).padStart(2, "0")}`;
+    weeks.push({
+      w: `Tuần ${w}`, range: `${s}–${e}/${+month.slice(5)}`,
+      created: tickets.filter((t) => { const d = dayKey(t.created_at); return d >= from && d <= to; }).length,
+      done: doneIn(from, to),
+    });
+  }
+  let top: DashData["perf"]["top"] = null;
+  if (techs) {
+    const by = new Map<string, number>();
+    for (const t of doneM) if (t.technician_id) by.set(t.technician_id, (by.get(t.technician_id) ?? 0) + 1);
+    top = techs.filter((p) => by.has(p.id)).map((p) => ({ id: p.id, name: p.full_name, avatar: p.avatar_path, done: by.get(p.id)! }))
+      .sort((a, b) => b.done - a.done).slice(0, 5);
+  }
+
+  const avatars = new Map((techs ?? []).map((p) => [p.id, p.avatar_path]));
   const queue = [...open]
     .sort((a, b) => rank[a.priority] - rank[b.priority] || (a.scheduled_end ?? "9").localeCompare(b.scheduled_end ?? "9") || b.created_at.localeCompare(a.created_at))
-    .slice(0, 5)
+    .slice(0, 30)
     .map((t) => ({
-      id: t.id, code: t.code, title: t.title, device: t.devices?.name ?? t.title, place: t.devices?.location ?? "—",
+      id: t.id, code: t.code, title: t.title, device: t.devices?.name ?? t.title, place: t.devices?.location ?? "",
       customer: t.customers?.name ?? "", status: t.status, priority: t.priority, ago: timeAgo(t.created_at, now),
+      overdue: !!t.scheduled_end && ms(t.scheduled_end) < now, tech: t.technician?.full_name ?? null, techAvatar: t.technician_id ? avatars.get(t.technician_id) ?? null : null,
     }));
 
   const day = wantDay && /^\d{4}-\d{2}-\d{2}$/.test(wantDay) ? wantDay : today;
-  const items = tickets
-    .filter((t) => t.status !== "cancelled" && t.scheduled_start && dayKey(t.scheduled_start) === day)
+  const scheduled = tickets.filter((t) => t.status !== "cancelled" && t.scheduled_start);
+  const startKeys = scheduled.map((t) => dayKey(t.scheduled_start!));
+  // Dải 7 ngày: tuần (thứ Hai → Chủ nhật) chứa ngày đang xem
+  const monday = addDay(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+  const week = Array.from({ length: 7 }, (_, i) => { const d = addDay(monday, i); return { d, n: startKeys.filter((x) => x === d).length }; });
+  const items = scheduled
+    .filter((_, i) => startKeys[i] === day)
     .sort((a, b) => a.scheduled_start!.localeCompare(b.scheduled_start!))
     .map((t) => {
       const s = ms(t.scheduled_start!), e = t.scheduled_end ? ms(t.scheduled_end) : s + 2 * 36e5;
       return {
-        id: t.id, time: fmtTime(t.scheduled_start), title: t.title, tech: t.technician?.full_name ?? "Chưa phân công",
-        place: [t.devices?.location, t.customers?.name].filter(Boolean).join(" · ") || "—", live: t.status !== "done" && now >= s && now < e,
+        id: t.id, time: fmtTime(t.scheduled_start), title: t.title, tech: t.technician?.full_name ?? "Chưa phân công", status: t.status,
+        place: [t.devices?.location, t.customers?.name].filter(Boolean).join(" · "), live: t.status !== "done" && now >= s && now < e,
       };
     });
 
-  // Xu hướng: số phiếu tạo mới theo ngày (7/30 ngày), theo tuần (3 tháng), theo tháng (1 năm)
-  const created = tickets.map((t) => dayKey(t.created_at));
-  const daily = (n: number) => Array.from({ length: n }, (_, i) => {
-    const d = dayKey(new Date(now - (n - 1 - i) * 864e5));
-    return { label: `${d.slice(8)}/${d.slice(5, 7)}`, n: created.filter((x) => x === d).length };
-  });
-  const weekly = Array.from({ length: 13 }, (_, i) => {
-    const from = dayKey(new Date(now - (13 - i) * 7 * 864e5 + 864e5)), to = dayKey(new Date(now - (12 - i) * 7 * 864e5));
-    return { label: `${from.slice(8)}/${from.slice(5, 7)}`, n: created.filter((x) => x >= from && x <= to).length };
-  });
-  const monthly = Array.from({ length: 12 }, (_, i) => {
-    const m = addMonth(curMonth, i - 11);
-    return { label: `T${+m.slice(5)}/${m.slice(2, 4)}`, n: created.filter((x) => x.startsWith(m)).length };
-  });
-
-  let techRows: DashData["techs"] = null;
-  if (techs) {
-    const last = new Map<string, RawLog>();
-    for (const l of logs) if (l.allowed && (!last.has(l.technician_id) || l.created_at > last.get(l.technician_id)!.created_at)) last.set(l.technician_id, l);
-    const order: Record<TechState, number> = { working: 0, moving: 1, offline: 2 };
-    techRows = techs.map((p) => {
-      const mine = open.filter((t) => t.technician_id === p.id);
-      const l = last.get(p.id);
-      const state: TechState = l?.action === "check_in" ? "working" : mine.some((t) => t.scheduled_start && dayKey(t.scheduled_start) === today) ? "moving" : "offline";
-      const place = state === "working"
-        ? [l!.devices?.location, l!.devices?.customers?.name].filter(Boolean).join(" · ") || l!.devices?.name || "—"
-        : mine[0] ? [mine[0].devices?.location, mine[0].customers?.name].filter(Boolean).join(" · ") || "—" : "Chưa có phiếu";
-      return { id: p.id, name: p.full_name, avatar: p.avatar_path, place, state, count: mine.length };
-    }).sort((a, b) => order[a.state] - order[b.state] || b.count - a.count).slice(0, 5);
-  }
-
+  const overdue = snapKpi(overdueAt);
   return {
     hero: {
-      open: open.length, inProgress: open.filter((t) => t.status === "in_progress").length,
-      overdue: open.filter((t) => t.scheduled_end && ms(t.scheduled_end) < now).length, doneMonth: doneIn(curMonth),
+      open: snapKpi(openAt), inProgress: snapKpi(inProgressAt), overdue,
+      done: { n: doneDay.filter((x) => x.d.startsWith(curMonth)).length, spark: days.map((d) => doneIn(d, d)), delta: thisWeek - lastWeek },
     },
+    summary: { overdue: overdue.n, urgent: open.filter((t) => t.priority === "urgent").length, today: startKeys.filter((x, i) => x === today && scheduled[i].status !== "done").length },
     perf: {
-      month, maxMonth: curMonth, rate: cur.done + cur.active ? Math.round((cur.done / (cur.done + cur.active)) * 100) : 0,
-      done: { n: cur.done, delta: diff(cur.done, prev.done) }, overdue: { n: cur.overdue, delta: diff(cur.overdue, prev.overdue) },
-      active: { n: cur.active, delta: diff(cur.active, prev.active) }, series,
+      month, maxMonth: curMonth, rate: doneM.length + active ? Math.round((doneM.length / (doneM.length + active)) * 100) : 0,
+      onTime: timed.length ? Math.round((timed.filter((t) => ms(t.completed_at!) <= ms(t.scheduled_end!)).length / timed.length) * 100) : null,
+      avgHours: doneM.length ? doneM.reduce((s, t) => s + (ms(t.completed_at!) - ms(t.created_at)), 0) / doneM.length / 36e5 : null,
+      weeks, top,
     },
     queue,
-    schedule: { day, today: day === today, items },
-    trend: { "7": daily(7), "30": daily(30), "90": weekly, "365": monthly },
-    techs: techRows,
+    schedule: { day, today: day === today, todayKey: today, week, items },
   };
 }

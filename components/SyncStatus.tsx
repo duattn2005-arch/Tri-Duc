@@ -7,8 +7,8 @@ import { db } from "@/lib/offline/db";
 
 const open = ["pending", "syncing", "failed", "conflict"];
 
-// Dải nhỏ trên header: trạng thái mạng + số thao tác chờ đồng bộ, bấm để mở /dong-bo
-export function SyncStatus() {
+// Trạng thái mạng + hàng đợi đồng bộ (dùng cho dải trạng thái, badge menu, chấm trên avatar)
+export function useSyncState() {
   const [online, setOnline] = useState(true);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -26,7 +26,12 @@ export function SyncStatus() {
   const bad = ops.filter((o) => o.status === "failed" || o.status === "conflict").length;
   const syncing = ops.some((o) => o.status === "syncing");
   const waiting = ops.length - bad;
+  return { online, bad, syncing, waiting };
+}
 
+// Dải nhỏ trên header: trạng thái mạng + số thao tác chờ đồng bộ, bấm để mở /dong-bo
+export function SyncStatus() {
+  const { online, bad, syncing, waiting } = useSyncState();
   let tone = "bg-soft text-muted";
   let icon = <CheckCircle2 className="w-3.5 h-3.5" />;
   let label = "Đã đồng bộ";

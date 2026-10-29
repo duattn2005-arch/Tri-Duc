@@ -48,3 +48,27 @@ export function ThemeToggle() {
     </div>
   );
 }
+
+// Nút tròn trên header: bấm để đổi nhanh Sáng ↔ Tối (lựa chọn chi tiết ở menu tài khoản)
+export function ThemeButton({ className = "" }: { className?: string }) {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const sync = () => setDark(document.documentElement.dataset.theme === "dark");
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
+  }, []);
+  const toggle = () => {
+    const m: Mode = dark ? "light" : "dark";
+    try { localStorage.setItem("theme", m); } catch {}
+    applyTheme(m);
+  };
+  const Icon = dark ? Sun : Moon;
+  return (
+    <button type="button" onClick={toggle} aria-label={dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"} title={dark ? "Giao diện sáng" : "Giao diện tối"}
+      className={`inline-flex items-center justify-center rounded-2xl text-muted hover:text-primary transition active:scale-90 ${className}`}>
+      <Icon key={String(dark)} className={`w-5 h-5 animate-fade ${dark ? "text-amber-300" : ""}`} />
+    </button>
+  );
+}

@@ -35,11 +35,11 @@ export function Toaster() {
             initial={{ opacity: 0, y: 24, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96, transition: { duration: 0.18 } }}
-            className={`pointer-events-auto flex items-center gap-2 max-w-sm rounded-2xl px-4 py-3 text-sm font-medium shadow-[0_12px_32px_-8px_rgba(15,23,42,0.4)] ${
-              t.error ? "bg-[#e53935] text-white" : "bg-[#0f172a] text-white"
+            className={`pointer-events-auto flex items-center gap-3 max-w-sm rounded-2xl pl-2 pr-4 py-2 text-sm font-medium text-white border border-white/10 backdrop-blur-xl shadow-[0_16px_36px_-10px_rgba(8,40,60,0.55)] ${
+              t.error ? "bg-[#b91c1c]/95" : "bg-[#0b1626]/92"
             }`}
           >
-            {t.error ? <XCircle className="w-5 h-5 shrink-0" /> : <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />}
+            <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${t.error ? "bg-white/15" : "bg-grad"}`}>{t.error ? <XCircle className="w-[18px] h-[18px]" /> : <CheckCircle2 className="w-[18px] h-[18px]" />}</span>
             {t.text}
           </motion.div>
         ))}

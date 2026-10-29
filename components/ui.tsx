@@ -16,7 +16,8 @@ export const StatusBadge = ({ s }: { s: TicketStatus }) => <Pill className={stat
 const priorityIcon = { urgent: AlertCircle, high: AlertTriangle, normal: Minus, low: ArrowDown };
 export const PriorityBadge = ({ p }: { p: Priority }) => {
   const Icon = priorityIcon[p];
-  return <span className={`inline-flex items-center gap-1 whitespace-nowrap min-h-6 px-2 py-0.5 rounded-full border text-xs leading-tight font-semibold ${priorityStyle[p]}`}><Icon className="w-3.5 h-3.5" />{priorityLabel[p]}</span>;
+  // Khẩn cấp: glow + pulse nhẹ để nổi giữa danh sách
+  return <span className={`inline-flex items-center gap-1 whitespace-nowrap min-h-6 px-2 py-0.5 rounded-full border text-xs leading-tight font-semibold ${priorityStyle[p]} ${p === "urgent" ? "animate-pulse-dot shadow-[0_0_14px_-2px_rgba(229,57,53,0.45)]" : ""}`}><Icon className="w-3.5 h-3.5" />{priorityLabel[p]}</span>;
 };
 
 // Ảnh đại diện: chữ cái đầu nằm dưới, ảnh (bucket công khai "avatars") phủ lên; mất mạng/ảnh lỗi vẫn thấy chữ cái
@@ -40,12 +41,51 @@ export const DeviceImage = ({ d, products, size = 44, className = "" }: { d: { c
   );
 };
 
-export const Empty = ({ children = "Chưa có dữ liệu" }: { children?: React.ReactNode }) => (
-  <div className="card p-10 text-center text-sm text-muted">
-    <span className="mx-auto mb-3 w-12 h-12 rounded-2xl bg-soft flex items-center justify-center"><Inbox className="w-6 h-6 text-subtle" /></span>
-    {children}
+// Trạng thái trống: minh họa nhẹ + lời nhắn + nút hành động (tùy chọn); bare = không bọc thẻ (dùng bên trong thẻ khác)
+export const Empty = ({ children = "Chưa có dữ liệu", icon: Icon = Inbox, action, bare = false }: { children?: React.ReactNode; icon?: LucideIcon; action?: React.ReactNode; bare?: boolean }) => (
+  <div className={`${bare ? "py-8" : "card p-10"} text-center text-sm text-muted flex flex-col items-center`}>
+    <span className="relative mb-3 w-16 h-16 flex items-center justify-center" aria-hidden>
+      <span className="absolute inset-0 rounded-[22px] bg-grad opacity-15 rotate-6" />
+      <span className="absolute inset-1 rounded-[18px] bg-surface border border-line shadow-sm" />
+      <Icon className="relative w-7 h-7 text-primary" />
+    </span>
+    <div className="max-w-xs">{children}</div>
+    {action && <div className="mt-4">{action}</div>}
   </div>
 );
+export const EmptyState = Empty;
+
+// Thẻ có tiêu đề: icon trong ô gradient nhạt, nút/thao tác bên phải
+export function Card({ title, icon: Icon, action, className = "", children }: { title?: React.ReactNode; icon?: LucideIcon; action?: React.ReactNode; className?: string; children: React.ReactNode }) {
+  return (
+    <section className={`card p-4 lg:p-5 ${className}`}>
+      {(title || action) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <h2 className="text-[17px] font-semibold flex items-center gap-2.5">{Icon && <span className="icon-tile w-8 h-8 text-primary"><Icon className="w-[18px] h-[18px]" /></span>}{title}</h2>
+          {action}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+// Ô chỉ số: icon trong ô màu, số lớn tabular, chú thích; có href thì bấm được
+export function StatCard({ label, value, icon: Icon, tone = "text-primary", hint, href }: { label: string; value: number; icon: LucideIcon; tone?: string; hint?: React.ReactNode; href?: string }) {
+  const body = (
+    <>
+      <span className={`icon-tile w-10 h-10 ${tone}`}><Icon className="w-5 h-5" /></span>
+      <div className="min-w-0">
+        <p className="text-2xl font-bold leading-none tabular-nums"><CountUp value={value} /></p>
+        <p className="text-[13px] text-muted mt-1 leading-snug">{label}</p>
+        {hint && <p className="text-xs text-subtle leading-snug">{hint}</p>}
+      </div>
+    </>
+  );
+  return href
+    ? <Link href={href} className="card card-hover p-3.5 flex items-center gap-3">{body}</Link>
+    : <div className="card p-3.5 flex items-center gap-3">{body}</div>;
+}
 
 // Cột: icon = hiện thành dòng "biểu tượng + giá trị" trên thẻ điện thoại; mobile "badge" = hàng nhãn dưới tiêu đề, "hide" = ẩn trên thẻ.
 // Cột tên "Thao tác": máy tính hiện nút trong bảng, điện thoại/tablet gom vào menu "⋯".

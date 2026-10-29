@@ -5,7 +5,8 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { getVisibleNav, getVisibleSecondaryNav, bottomNav, navItems } from "@/config/nav";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { getVisibleNav, getVisibleSecondaryNav, bottomNav, navItems, navGroups } from "@/config/nav";
 import { brand } from "@/config/brand";
 import { BrandLogo } from "./BrandLogo";
 import { UserAvatar } from "./ui";
@@ -13,30 +14,51 @@ import { InstallApp } from "./InstallApp";
 import { Toaster } from "./Toaster";
 import { Offline } from "./Offline";
 import { Sheet } from "./Sheet";
-import { ThemeToggle } from "./ThemeToggle";
+import { ThemeButton, ThemeToggle } from "./ThemeToggle";
 import { Realtime } from "./Realtime";
-import { SyncStatus } from "./SyncStatus";
+import { SyncStatus, useSyncState } from "./SyncStatus";
 import { OfflineBoot } from "./OfflineBoot";
+import { CommandPalette } from "./CommandPalette";
 import type { Role } from "@/lib/types";
 
 // So theo đoạn đường dẫn: "/lich" không được khớp "/lich-su-quet"
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 
-const Badge = ({ n, dot = false }: { n: number; dot?: boolean }) =>
-  n <= 0 ? null : dot
-    ? <span className="absolute top-1 right-1/2 translate-x-4 w-2.5 h-2.5 rounded-full bg-danger ring-2 ring-surface" />
-    : <span className="ml-auto min-w-5 h-5 px-1 rounded-full bg-danger text-white text-xs font-bold flex items-center justify-center">{n > 99 ? "99+" : n}</span>;
+const count = (n: number) => (n > 99 ? "99+" : n);
 
 type User = { id: string; name: string; role: string; rawRole?: Role; avatar?: string | null };
 
-const Avatar = ({ name, avatar, size = 36 }: { name: string; avatar?: string | null; size?: number }) => <UserAvatar name={name} path={avatar} size={size} className="bg-primary text-white" />;
+// Ảnh đại diện viền gradient + chấm trạng thái đồng bộ (xoay khi đang đồng bộ)
+function UserBadge({ user, size = 36 }: { user: User; size?: number }) {
+  const { online, bad, syncing, waiting } = useSyncState();
+  const [dot, label] = bad ? ["bg-danger", `${bad} thao tác cần xử lý`] : !online ? ["bg-slate-400", "Ngoại tuyến"] : syncing ? ["", "Đang đồng bộ"] : waiting ? ["bg-amber-500", `${waiting} chờ đồng bộ`] : ["bg-emerald-500", "Đã đồng bộ"];
+  return (
+    <span className="relative inline-flex shrink-0 rounded-full p-[2px] bg-grad" title={label}>
+      <span className="rounded-full ring-2 ring-surface"><UserAvatar name={user.name} path={user.avatar} size={size} className="bg-primary text-white" /></span>
+      {syncing
+        ? <span className="absolute -right-0.5 -bottom-0.5 w-3.5 h-3.5 rounded-full border-2 border-primary border-t-transparent bg-surface animate-spin" aria-label={label} />
+        : <span className={`absolute -right-0.5 -bottom-0.5 w-3.5 h-3.5 rounded-full ring-2 ring-surface ${dot}`} aria-label={label} />}
+    </span>
+  );
+}
 
-// Bố cục: điện thoại = header 56px + thanh dưới; tablet (md) = rail biểu tượng; máy tính (lg) = sidebar đầy đủ
-export function AppShell({ children, user, account, unread = 0 }: { children: React.ReactNode; user: User; account: React.ReactNode; unread?: number }) {
+// Bố cục: điện thoại = header 56px + thanh dưới; tablet (md) = rail biểu tượng; máy tính (lg) = sidebar đầy đủ, thu gọn được
+export function AppShell({ children, user, account, unread = 0, openTickets = 0 }: { children: React.ReactNode; user: User; account: React.ReactNode; unread?: number; openTickets?: number }) {
   const path = usePathname();
   const [menu, setMenu] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const { waiting, bad } = useSyncState();
   const visibleNav = getVisibleNav(user.rawRole);
   const visibleSecondary = getVisibleSecondaryNav(user.rawRole);
+  const badges: Record<string, number> = { "/phieu": openTickets, "/thong-bao": unread, "/dong-bo": waiting + bad };
+
+  useEffect(() => {
+    try { setCollapsed(localStorage.getItem("sidebar") === "thu-gon"); } catch {}
+  }, []);
+  const toggleCollapsed = () => {
+    setCollapsed(!collapsed);
+    try { localStorage.setItem("sidebar", collapsed ? "mo" : "thu-gon"); } catch {}
+  };
 
   // Nút avatar trên header trang (Tổng quan, máy tính) mở cùng menu tài khoản
   useEffect(() => {
@@ -45,52 +67,78 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
     return () => window.removeEventListener("open-account-menu", open);
   }, []);
 
+  // Sidebar đầy đủ (chỉ máy tính, chưa thu gọn); còn lại là rail chỉ icon + tooltip
+  const showWide = collapsed ? "hidden" : "hidden lg:block";
+  const showRail = collapsed ? "" : "lg:hidden";
+
   return (
     <div className="min-h-dvh md:flex">
-      {/* Rail (tablet) / sidebar (máy tính) */}
-      <aside className="hidden md:flex md:flex-col md:w-[84px] lg:w-64 shrink-0 glass border-r border-line h-dvh sticky top-0 print:hidden">
-        <Link href="/" className="flex justify-center items-center h-16 lg:h-20 border-b border-line px-3" aria-label="Trang chủ" title={brand.companyName}>
-          <Image src="/icon-192.png" alt={brand.shortName} width={36} height={36} className="lg:hidden rounded-lg" />
-          <span className="hidden lg:block"><BrandLogo height={52} /></span>
+      <aside className={`hidden md:flex md:flex-col md:w-[84px] ${collapsed ? "lg:w-[84px]" : "lg:w-64"} shrink-0 glass border-r border-line h-dvh sticky top-0 z-30 print:hidden transition-[width] duration-300`}>
+        <Link href="/" className={`flex justify-center items-center h-16 border-b border-line px-3 ${collapsed ? "" : "lg:h-[72px]"}`} aria-label="Trang chủ" title={brand.companyName}>
+          <Image src="/icon-192.png" alt={brand.shortName} width={36} height={36} className={`rounded-lg ${showRail}`} />
+          <span className={showWide}><BrandLogo height={48} /></span>
         </Link>
-        <nav className="flex-1 overflow-y-auto px-2 lg:px-3 py-3 space-y-1" aria-label="Điều hướng chính">
-          {visibleNav.map(({ href, label, short, icon: Icon }) => {
-            const on = isActive(path, href);
+        <nav className={`flex-1 px-3 py-2 ${collapsed ? "" : "lg:px-3"}`} aria-label="Điều hướng chính">
+          {navGroups.map((g) => {
+            const items = visibleNav.filter((n) => n.group === g);
+            if (!items.length) return null;
             return (
-              <Link
-                key={href}
-                href={href}
-                title={label}
-                className={`relative flex flex-col lg:flex-row items-center gap-1 lg:gap-3 px-1 lg:px-3 py-2 lg:py-2.5 rounded-xl text-xs lg:text-sm font-medium transition active:scale-95 ${on ? "text-primary-strong font-semibold" : "text-muted hover:bg-soft hover:text-fg"}`}
-              >
-                {on && <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-primary-soft border border-primary-line/70" />}
-                <Icon className={`relative w-5 h-5 ${on ? "text-primary" : ""}`} />
-                <span className="relative lg:hidden text-center leading-tight">{short}</span>
-                <span className="relative hidden lg:inline">{label}</span>
-                {href === "/thong-bao" && <span className="relative hidden lg:contents"><Badge n={unread} /></span>}
-                {href === "/thong-bao" && <span className="lg:hidden"><Badge n={unread} dot /></span>}
-              </Link>
+              <div key={g} className="mt-1 first:mt-0">
+                <p className={`px-3 pt-2.5 pb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-subtle ${showWide}`}>{g}</p>
+                <span className={`block mx-3 my-2 h-px bg-line first:hidden ${showRail}`} aria-hidden />
+                <ul className="space-y-0.5">
+                  {items.map(({ href, label, icon: Icon }) => {
+                    const on = isActive(path, href);
+                    const n = badges[href] ?? 0;
+                    return (
+                      <li key={href}>
+                        <Link
+                          href={href}
+                          aria-label={label}
+                          aria-current={on ? "page" : undefined}
+                          className={`group relative flex items-center justify-center ${collapsed ? "" : "lg:justify-start"} gap-3 h-10 px-3 rounded-xl text-sm font-medium transition active:scale-[0.97] ${on ? "text-white" : "text-muted hover:bg-primary-soft/60 hover:text-fg"}`}
+                        >
+                          {on && <motion.span layoutId="nav-active" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-xl bg-grad shadow-[var(--glow)]" />}
+                          <Icon className="relative w-5 h-5 shrink-0" />
+                          <span className={`relative flex-1 ${showWide}`}>{label}</span>
+                          {n > 0 && <span className={`relative min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold items-center justify-center tabular-nums ${on ? "bg-white/25 text-white" : href === "/phieu" ? "bg-primary-soft text-primary-strong" : "bg-accent text-white"} ${collapsed ? "hidden" : "hidden lg:flex"}`}>{count(n)}</span>}
+                          {n > 0 && <span className={`absolute top-1.5 right-1/2 translate-x-4 w-2 h-2 rounded-full ring-2 ring-surface ${href === "/phieu" ? "bg-primary" : "bg-accent"} ${showRail}`} />}
+                          {/* Tooltip khi ở dạng rail */}
+                          <span className={`pointer-events-none absolute left-full ml-3 z-50 whitespace-nowrap rounded-lg bg-[#0f172a] text-white text-xs font-semibold px-2.5 py-1.5 shadow-lg opacity-0 -translate-x-1 transition group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 ${showRail}`}>{label}{n > 0 && ` (${count(n)})`}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             );
           })}
         </nav>
-        <div className="hidden lg:block px-3 pb-2 space-y-2"><SyncStatus /><InstallApp /></div>
-        <button type="button" onClick={() => setMenu(true)} className="flex items-center justify-center lg:justify-start gap-2.5 border-t border-line p-3 hover:bg-soft transition text-left" aria-label="Tài khoản">
-          <Avatar name={user.name} avatar={user.avatar} />
-          <span className="hidden lg:block min-w-0">
-            <span className="block text-sm font-semibold leading-snug">{user.name}</span>
-            <span className="block text-xs text-muted">{user.role}</span>
-          </span>
-        </button>
+        <div className={`px-3 pb-2 space-y-2 ${showWide}`}><InstallApp banner /></div>
+        <div className={`border-t border-line p-2.5 flex flex-col items-center gap-2 ${collapsed ? "" : "lg:flex-row lg:gap-1"}`}>
+          <button type="button" onClick={() => setMenu(true)} className={`flex items-center gap-2.5 rounded-2xl p-1.5 hover:bg-soft transition text-left min-w-0 ${collapsed ? "" : "lg:flex-1"}`} aria-label="Tài khoản">
+            <UserBadge user={user} size={34} />
+            <span className={`min-w-0 ${showWide}`}>
+              <span className="block text-sm font-semibold leading-snug">{user.name}</span>
+              <span className="block text-xs text-muted">{user.role}</span>
+            </span>
+          </button>
+          <ThemeButton className="w-9 h-9 hover:bg-soft" />
+          <button type="button" onClick={toggleCollapsed} className="hidden lg:inline-flex w-9 h-9 items-center justify-center rounded-2xl text-muted hover:text-primary hover:bg-soft transition" aria-label={collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"} title={collapsed ? "Mở rộng" : "Thu gọn"}>
+            {collapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
+          </button>
+        </div>
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col min-h-dvh">
-        {/* Header điện thoại 56px: logo trái, avatar phải */}
+        {/* Header điện thoại 56px: logo trái, đồng bộ + theme + avatar phải */}
         <header className="md:hidden sticky top-0 z-30 h-14 pt-[env(safe-area-inset-top)] box-content bg-surface/85 backdrop-blur-xl border-b border-line flex items-center justify-between px-4 print:hidden">
           <Link href="/" aria-label="Trang chủ" title={brand.companyName}><BrandLogo height={30} /></Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <SyncStatus />
+            <ThemeButton className="w-9 h-9" />
             <button type="button" onClick={() => setMenu(true)} className="active:scale-90 transition rounded-full" aria-label="Tài khoản và menu">
-              <Avatar name={user.name} avatar={user.avatar} size={34} />
+              <UserBadge user={user} size={30} />
             </button>
           </div>
         </header>
@@ -99,29 +147,30 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
         <footer className="hidden lg:block px-8 pb-6 text-xs text-subtle print:hidden">© {new Date().getFullYear()} {brand.companyName}</footer>
       </div>
 
-      {/* Thanh điều hướng dưới (điện thoại), Quét QR ở giữa */}
+      {/* Thanh điều hướng dưới (điện thoại), Quét QR nổi to ở giữa */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/90 backdrop-blur-xl border-t border-line grid grid-cols-5 h-[calc(64px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] print:hidden" aria-label="Điều hướng nhanh">
         {bottomNav.map((href) => {
           const item = navItems.find((n) => n.href === href)!;
           const Icon = item.icon;
           const on = isActive(path, href);
+          const n = badges[href] ?? 0;
           if (href === "/quet")
             return (
-              <Link key={href} href={href} className="flex flex-col items-center -mt-5" aria-label={item.label}>
-                <motion.span whileTap={{ scale: 0.88 }} className="animate-qr-ring w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center ring-4 ring-bg">
-                  <Icon className="w-6 h-6" />
+              <Link key={href} href={href} className="flex flex-col items-center -mt-6" aria-label={item.label}>
+                <motion.span whileTap={{ scale: 0.88 }} className="animate-qr-ring w-[60px] h-[60px] rounded-[20px] bg-grad text-white flex items-center justify-center ring-4 ring-bg shadow-[var(--glow)]">
+                  <Icon className="w-7 h-7" />
                 </motion.span>
-                <span className="text-xs leading-tight text-center font-semibold text-primary mt-0.5">{item.short}</span>
+                <span className={`text-xs leading-tight text-center font-semibold mt-1 ${on ? "text-primary" : "text-fg"}`}>{item.short}</span>
               </Link>
             );
           return (
-            <Link key={href} href={href} className={`relative flex flex-col items-center justify-center gap-0.5 px-0.5 text-xs leading-tight text-center font-medium ${on ? "text-primary font-semibold" : "text-muted"}`}>
+            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center justify-center gap-0.5 px-0.5 text-xs leading-tight text-center font-medium ${on ? "text-primary font-semibold" : "text-muted"}`}>
               <motion.span whileTap={{ scale: 0.85 }} className="relative px-4 py-1 rounded-full">
-                {on && <motion.span layoutId="bottom-active" className="absolute inset-0 rounded-full bg-primary-soft" />}
+                {on && <motion.span layoutId="bottom-active" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-full bg-primary-soft" />}
                 <Icon className="relative w-5 h-5" />
+                {n > 0 && <span className={`absolute -top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ring-2 ring-surface tabular-nums ${href === "/phieu" ? "bg-primary text-white" : "bg-accent text-white"}`}>{count(n)}</span>}
               </motion.span>
               {item.short}
-              {href === "/thong-bao" && <Badge n={unread} dot />}
             </Link>
           );
         })}
@@ -130,7 +179,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
       {/* Menu avatar: mục phụ + giao diện + tài khoản */}
       <Sheet open={menu} onClose={() => setMenu(false)} title="Tài khoản">
         <div className="flex items-center gap-3 mb-4">
-          <Avatar name={user.name} avatar={user.avatar} size={44} />
+          <UserBadge user={user} size={44} />
           <div className="min-w-0">
             <p className="font-semibold leading-snug">{user.name}</p>
             <p className="text-xs text-muted">{user.role}</p>
@@ -138,8 +187,9 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
         </div>
         <nav className="grid grid-cols-2 gap-2 md:hidden" aria-label="Mục khác">
           {visibleSecondary.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} onClick={() => setMenu(false)} className={`flex items-center gap-2.5 p-3 rounded-xl border text-sm font-medium active:scale-95 transition ${isActive(path, href) ? "border-primary bg-primary-soft text-primary-strong" : "border-line text-fg"}`}>
-              <Icon className="w-5 h-5 text-primary shrink-0" />{label}
+            <Link key={href} href={href} onClick={() => setMenu(false)} className={`relative flex items-center gap-2.5 p-3 rounded-xl border text-sm font-medium active:scale-95 transition ${isActive(path, href) ? "border-primary bg-primary-soft text-primary-strong" : "border-line text-fg"}`}>
+              <span className="icon-tile w-8 h-8 text-primary"><Icon className="w-[18px] h-[18px]" /></span>{label}
+              {(badges[href] ?? 0) > 0 && <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-accent text-white text-[11px] font-bold flex items-center justify-center">{count(badges[href])}</span>}
             </Link>
           ))}
         </nav>
@@ -151,6 +201,7 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
         </div>
       </Sheet>
       <Toaster />
+      <CommandPalette items={visibleNav} />
       <Realtime userId={user.id} />
       <OfflineBoot />
       <Suspense><Offline /></Suspense>

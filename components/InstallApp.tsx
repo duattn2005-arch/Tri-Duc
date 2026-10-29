@@ -6,18 +6,21 @@ import { Download, Loader2, Share, SquarePlus, X } from "lucide-react";
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 // Nút "Cài ứng dụng": Android/máy tính dùng hộp cài của trình duyệt; iPhone và trình duyệt khác thì hiện hướng dẫn
-export function InstallApp({ className = "" }: { className?: string }) {
+// banner: thẻ nhỏ trong sidebar, tắt được (nhớ trong máy)
+export function InstallApp({ className = "", banner = false }: { className?: string; banner?: boolean }) {
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [installed, setInstalled] = useState(true); // ẩn cho tới khi biết chắc chưa cài
   const [ios, setIos] = useState(false);
   const [help, setHelp] = useState(false);
   // Android: sau khi đồng ý, Chrome đóng gói app qua máy chủ Google (10 giây – 2 phút) rồi mới phát "appinstalled"
   const [installing, setInstalling] = useState(false);
+  const [hidden, setHidden] = useState(banner);
 
   useEffect(() => {
     const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
     setInstalled(standalone);
     setIos(/iPhone|iPad|iPod/i.test(navigator.userAgent));
+    if (banner) try { setHidden(localStorage.getItem("install-dismissed") === "1"); } catch { setHidden(false); }
     const onPrompt = (e: Event) => { e.preventDefault(); setPrompt(e as InstallPrompt); };
     const onInstalled = () => setInstalled(true);
     window.addEventListener("beforeinstallprompt", onPrompt);
@@ -26,9 +29,9 @@ export function InstallApp({ className = "" }: { className?: string }) {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };
-  }, []);
+  }, [banner]);
 
-  if (installed) return null;
+  if (installed || hidden) return null;
 
   if (installing)
     return (
@@ -38,20 +41,29 @@ export function InstallApp({ className = "" }: { className?: string }) {
       </div>
     );
 
+  const install = async () => {
+    if (!prompt) return setHelp(true);
+    await prompt.prompt();
+    if ((await prompt.userChoice).outcome === "accepted") setInstalling(true);
+    setPrompt(null);
+  };
+
   return (
     <>
-      <button
-        type="button"
-        className={`btn-outline w-full border-primary text-primary ${className}`}
-        onClick={async () => {
-          if (!prompt) return setHelp(true);
-          await prompt.prompt();
-          if ((await prompt.userChoice).outcome === "accepted") setInstalling(true);
-          setPrompt(null);
-        }}
-      >
-        <Download className="w-4 h-4" />Cài ứng dụng lên máy
-      </button>
+      {banner ? (
+        <div className={`relative flex items-center gap-2.5 rounded-2xl border border-primary-line/60 bg-primary-soft/60 p-2.5 pr-8 ${className}`}>
+          <span className="icon-tile w-8 h-8 text-primary"><Download className="w-4 h-4" /></span>
+          <button type="button" onClick={install} className="text-left text-xs leading-snug">
+            <span className="block font-semibold text-primary-strong">Cài ứng dụng</span>
+            <span className="block text-muted">Mở nhanh, dùng cả khi mất mạng</span>
+          </button>
+          <button type="button" onClick={() => { setHidden(true); try { localStorage.setItem("install-dismissed", "1"); } catch {} }} className="absolute right-1.5 top-1.5 p-1 rounded-lg text-subtle hover:text-fg hover:bg-soft" aria-label="Ẩn gợi ý cài ứng dụng"><X className="w-3.5 h-3.5" /></button>
+        </div>
+      ) : (
+        <button type="button" className={`btn-outline w-full border-primary text-primary ${className}`} onClick={install}>
+          <Download className="w-4 h-4" />Cài ứng dụng lên máy
+        </button>
+      )}
 
       {help && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/30 p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Hướng dẫn cài ứng dụng">

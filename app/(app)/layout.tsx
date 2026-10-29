@@ -11,11 +11,11 @@ import { changePassword, signOut } from "../dang-nhap/actions";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const profile = await getProfile();
   const supabase = await createClient();
-  const { count } = await supabase
-    .from("notifications")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", profile.id)
-    .is("read_at", null);
+  // Badge menu: thông báo chưa đọc + phiếu đang mở (theo quyền xem)
+  const [{ count }, { count: openTickets }] = await Promise.all([
+    supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", profile.id).is("read_at", null),
+    supabase.from("tickets").select("id", { count: "exact", head: true }).not("status", "in", "(done,cancelled)"),
+  ]);
 
   // Phần tài khoản trong menu avatar (chạy phía server: đổi mật khẩu, đăng xuất)
   const account = (
@@ -39,7 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
 
   return (
-    <AppShell user={{ id: profile.id, name: profile.full_name, role: roleLabel[profile.role], rawRole: profile.role, avatar: profile.avatar_path }} account={account} unread={count ?? 0}>
+    <AppShell user={{ id: profile.id, name: profile.full_name, role: roleLabel[profile.role], rawRole: profile.role, avatar: profile.avatar_path }} account={account} unread={count ?? 0} openTickets={openTickets ?? 0}>
       {children}
     </AppShell>
   );

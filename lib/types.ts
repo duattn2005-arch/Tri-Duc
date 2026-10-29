@@ -23,10 +23,10 @@ export const roleLabel: Record<Role, string> = { admin: "Quản trị viên", ma
 export const statusLabel: Record<TicketStatus, string> = {
   new: "Mới", assigned: "Đã phân công", in_progress: "Đang sửa", waiting_parts: "Chờ linh kiện", done: "Hoàn thành", cancelled: "Đã hủy",
 };
-// Badge thống nhất (dùng cả cho thẻ lịch): teal = đã phân công; tím = đang sửa; xanh lá = xong; vàng = chờ; xám = mới/hủy. Đỏ chỉ cho khẩn/quá hạn/lỗi.
+// Badge thống nhất (dùng cả cho thẻ lịch): xanh dương = đã phân công; tím = đang sửa; xanh lá = xong; vàng = chờ; xám = mới/hủy. Đỏ chỉ cho khẩn/quá hạn/lỗi.
 export const statusStyle: Record<TicketStatus, string> = {
   new: "bg-slate-100 text-slate-700 border-slate-200",
-  assigned: "bg-primary-soft text-primary-strong border-primary-line",
+  assigned: "bg-blue-50 text-blue-700 border-blue-200",
   in_progress: "bg-violet-50 text-violet-700 border-violet-200",
   waiting_parts: "bg-amber-50 text-amber-800 border-amber-200",
   done: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -35,14 +35,14 @@ export const statusStyle: Record<TicketStatus, string> = {
 
 // Màu đậm cùng tông cho chấm/thanh (Kanban, lịch tháng trên điện thoại)
 export const statusDot: Record<TicketStatus, string> = {
-  new: "bg-slate-400", assigned: "bg-primary", in_progress: "bg-violet-500", waiting_parts: "bg-amber-500", done: "bg-emerald-500", cancelled: "bg-slate-300",
+  new: "bg-slate-400", assigned: "bg-blue-500", in_progress: "bg-violet-500", waiting_parts: "bg-amber-500", done: "bg-emerald-500", cancelled: "bg-slate-300",
 };
 
 export const priorityLabel: Record<Priority, string> = { low: "Thấp", normal: "Bình thường", high: "Cao", urgent: "Khẩn cấp" };
 export const priorityStyle: Record<Priority, string> = {
   low: "bg-slate-100 text-slate-600 border-slate-200",
   normal: "bg-slate-100 text-slate-600 border-slate-200",
-  high: "bg-amber-50 text-amber-800 border-amber-200",
+  high: "bg-orange-50 text-orange-700 border-orange-200",
   urgent: "bg-danger-soft text-danger border-danger/30",
 };
 
