@@ -12,6 +12,7 @@ export const quoteFields = [
   { key: "company.tax_code", label: "Mã số thuế", def: brand.taxCode },
   { key: "company.bank", label: "Thông tin chuyển khoản", multiline: true, def: "Người thụ hưởng: Công ty TNHH Thương mại Dịch Vụ Trí Đức\nTài khoản 1: 110002783189 tại Ngân hàng TMCP Công Thương Việt Nam – CN Hoàng Mai\nTài khoản 2: 39688888 tại Ngân hàng Á Châu ACB – CN Thăng Long" },
   { key: "quote.prefix", label: "Tiền tố mã báo giá (vd. BG → BG-2610-0001)", def: "BG" },
+  { key: "quote.max_discount_sales", label: "Chiết khấu tối đa của nhân viên kinh doanh (%)", def: "0" },
   { key: "quote.intro", label: "Lời mở đầu", multiline: true, def: "Công ty TNHH Thương Mại Dịch Vụ Trí Đức xin trân trọng gửi đến quý khách hàng báo giá như sau:" },
   { key: "quote.price_terms", label: "Giá cả (mặc định)", multiline: true, def: "Giá trên đã bao gồm thuế VAT, chi phí vận chuyển tại đơn vị sử dụng." },
   { key: "quote.delivery_terms", label: "Thời hạn giao hàng (mặc định)", multiline: true, def: "Trong vòng 02 - 06 tuần kể từ khi bên bán nhận được tiền thanh toán lần 1 của bên mua." },

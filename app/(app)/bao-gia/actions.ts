@@ -12,7 +12,7 @@ export type QuoteItemInput = {
   quantity: number; unit_price: number; discount_pct: number; vat_rate: number | null;
 };
 export type QuoteInput = Record<
-  "customer_id" | "subject" | "contact_name" | "address" | "phone" | "email" | "device_id" | "issue_date" | "valid_until" |
+  "customer_id" | "opportunity_id" | "subject" | "contact_name" | "address" | "phone" | "email" | "device_id" | "issue_date" | "valid_until" |
   "price_terms" | "delivery_terms" | "delivery_place" | "warranty_terms" | "payment_terms" | "validity_terms" | "note", string
 >;
 

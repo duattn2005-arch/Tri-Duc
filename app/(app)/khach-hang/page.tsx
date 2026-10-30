@@ -59,7 +59,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           { header: "Địa chỉ", icon: MapPin, cell: (r) => r.address || <span className="text-subtle">Chưa có</span> },
           { header: "Thao tác", cell: (r) => <>
             <Link href={`/bao-gia/moi?khach=${r.id}`} className="btn-outline px-2.5">Lập báo giá</Link>
-            {isSalesLead(profile.role) && <ActionButton action={deleteCustomer.bind(null, r.id)} confirm={`Xóa khách hàng “${r.name}”? Khách hàng đã có báo giá/cơ hội thì không xóa được.`} done="Đã xóa khách hàng" className="btn-outline px-2.5 hover:text-danger" aria-label="Xóa khách hàng"><Trash2 className="w-4 h-4" /><span className="lg:sr-only">Xóa</span></ActionButton>}
+            {profile.role === "admin" && <ActionButton action={deleteCustomer.bind(null, r.id)} confirm={`Xóa khách hàng “${r.name}”? Khách hàng đã có báo giá/cơ hội thì không xóa được.`} done="Đã xóa khách hàng" className="btn-outline px-2.5 hover:text-danger" aria-label="Xóa khách hàng"><Trash2 className="w-4 h-4" /><span className="lg:sr-only">Xóa</span></ActionButton>}
           </> },
         ]}
       />

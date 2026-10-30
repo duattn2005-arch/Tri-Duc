@@ -7,10 +7,10 @@ import { createClient } from "@/lib/supabase/server";
 import type { QuoteInput, QuoteItemInput } from "./actions";
 import type { Cust, Prod } from "./QuoteForm";
 
-const fields = ["customer_id", "subject", "contact_name", "address", "phone", "email", "device_id", "issue_date", "valid_until", "price_terms", "delivery_terms", "delivery_place", "warranty_terms", "payment_terms", "validity_terms", "note"] as const;
+const fields = ["customer_id", "opportunity_id", "subject", "contact_name", "address", "phone", "email", "device_id", "issue_date", "valid_until", "price_terms", "delivery_terms", "delivery_place", "warranty_terms", "payment_terms", "validity_terms", "note"] as const;
 
 // Dữ liệu cho form tạo/sửa báo giá; id = null là tạo mới (điền sẵn điều khoản mặc định từ Cài đặt báo giá)
-export async function loadQuoteForm(id: string | null, presetCustomer?: string) {
+export async function loadQuoteForm(id: string | null, presetCustomer?: string, presetOpp?: string) {
   const profile = await getProfile();
   if (!canSell(profile.role)) redirect("/");
   const supabase = await createClient();
@@ -37,7 +37,7 @@ export async function loadQuoteForm(id: string | null, presetCustomer?: string) 
   const cust = (c ?? []) as Cust[];
   const pre = cust.find((x) => x.id === presetCustomer);
   const defaults: QuoteInput = {
-    customer_id: pre?.id ?? "", subject: "", contact_name: pre?.contact_name ?? "", address: pre?.address ?? "", phone: pre?.phone ?? "", email: pre?.email ?? "",
+    customer_id: pre?.id ?? "", opportunity_id: presetOpp ?? "", subject: "", contact_name: pre?.contact_name ?? "", address: pre?.address ?? "", phone: pre?.phone ?? "", email: pre?.email ?? "",
     device_id: "", issue_date: today, valid_until: addDay(today, Math.max(0, Number(s["quote.validity_days"]) || 0)) ,
     price_terms: s["quote.price_terms"], delivery_terms: s["quote.delivery_terms"], delivery_place: s["quote.delivery_place"], warranty_terms: s["quote.warranty_terms"],
     payment_terms: s["quote.payment_terms"], validity_terms: s["quote.validity_terms"], note: "",

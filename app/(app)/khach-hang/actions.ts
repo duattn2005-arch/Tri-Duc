@@ -38,7 +38,7 @@ export async function saveCustomer(id: string | null, fd: FormData) {
 export async function deleteCustomer(id: string) {
   return run(async () => {
     const me = await requireRole(...SELL);
-    if (!isSalesLead(me.role)) throw new Error("Chỉ trưởng bộ phận kinh doanh hoặc quản trị viên được xóa khách hàng");
+    if (me.role !== "admin") throw new Error("Chỉ quản trị viên được xóa khách hàng");
     const supabase = await createClient();
     must(await supabase.from("customers").delete().eq("id", id));
     revalidatePath("/khach-hang");
