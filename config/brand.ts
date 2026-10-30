@@ -16,4 +16,6 @@ export const brand = {
   email: "infoytetriduc@fpt.vn",
   website: "www.ytetriduc.com.vn",
   taxCode: "",
+  // File APK Android trên Google Drive (chia sẻ "Bất kỳ ai có đường liên kết"); bản mới: Drive → Quản lý phiên bản để giữ link
+  androidApkUrl: "https://drive.google.com/file/d/1WhPUTFzFqzGtjKbcwctHvsnQ6YOSMuY3/view?usp=sharing",
 };

@@ -13,9 +13,10 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui";
+import { brand } from "@/config/brand";
 
 export default function InstallAppPage() {
-  const apkDownloadUrl = "https://github.com/duattn2005-arch/Tri-Duc/releases/latest/download/tri-duc.apk";
+  const apkDownloadUrl = brand.androidApkUrl; // GitHub repo riêng tư nên nhân viên tải qua Drive
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-16">
