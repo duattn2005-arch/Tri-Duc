@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 import { Camera, CheckCircle2, LogIn, LogOut, MapPin, RefreshCw, ScanLine, XCircle } from "lucide-react";
 import { fmtDateTime } from "@/lib/format";
+import { isNative } from "@/lib/native";
+import { scanBarcodeNative } from "@/lib/native/qr";
 import { lookupDevice, scan, type DeviceLookup, type ScanResult } from "./actions";
 import { localDevice, scanOffline } from "./offlineScan";
 
@@ -57,6 +59,18 @@ export function Scanner({ initialToken, ticketId }: { initialToken?: string; tic
   // Trình duyệt nhúng trong Zalo/Facebook thường chặn camera; xác định sau khi tải để server và máy khách hiển thị giống nhau
   const [inApp, setInApp] = useState(false);
   useEffect(() => setInApp(IN_APP.test(navigator.userAgent)), []);
+
+  // Native camera scanning
+  const handleNativeScan = async () => {
+    try {
+      const res = await scanBarcodeNative();
+      if (res?.content) {
+        setToken(extractToken(res.content));
+      }
+    } catch (err: any) {
+      setCamError(err?.message || "Lỗi quét mã camera native");
+    }
+  };
 
   // Dự phòng: chụp ảnh tem bằng máy ảnh của điện thoại rồi đọc mã từ ảnh (chạy được cả trong Zalo/Facebook)
   async function readPhoto(file: File | undefined) {
@@ -191,6 +205,17 @@ export function Scanner({ initialToken, ticketId }: { initialToken?: string; tic
   if (!token)
     return (
       <div className="card p-4 max-w-md mx-auto space-y-4">
+        {isNative() && (
+          <button
+            type="button"
+            onClick={handleNativeScan}
+            className="btn-primary w-full py-3 flex items-center justify-center gap-2"
+          >
+            <ScanLine className="w-5 h-5" />
+            <span>Quét bằng Camera ứng dụng (Nhanh)</span>
+          </button>
+        )}
+
         <div className="relative aspect-square rounded-xl overflow-hidden bg-black">
           <video ref={video} playsInline muted className="w-full h-full object-cover" />
           <div className="absolute inset-8 border-2 border-white/80 rounded-2xl pointer-events-none" />

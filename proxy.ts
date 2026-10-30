@@ -39,7 +39,7 @@ export async function proxy(request: NextRequest) {
     if (sales && (p === "/" || under(["/phieu", "/lich", "/bao-tri", "/thiet-bi", "/quet", "/lich-su-quet", "/phan-quyen", "/ky-thuat-vien", "/dong-bo", "/in/phieu"]))) {
       return NextResponse.redirect(new URL("/kinh-doanh", request.url));
     }
-    if ((role === "technician" || role === "manager") && under(["/kinh-doanh", "/khach-hang", "/co-hoi", "/bao-gia", "/hang-hoa", "/bao-cao-kinh-doanh", "/cai-dat-bao-gia", "/in/bao-gia"])) {
+    if ((role === "technician" || role === "manager") && under(["/kinh-doanh", "/khach-hang", "/co-hoi", "/bao-gia", "/hang-hoa", "/bao-cao-kinh-doanh", "/cai-dat-bao-gia", "/in/bao-gia", "/di-vien", "/in/di-vien"])) {
       return NextResponse.redirect(new URL("/", request.url));
     }
     if (role === "technician") {

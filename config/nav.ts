@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ClipboardList, QrCode, ScanLine, KeyRound,
-  History, Users, CalendarDays, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, type LucideIcon,
+  History, Users, CalendarDays, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, MapPinned, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/types";
 
@@ -21,6 +21,7 @@ export const navItems: NavItem[] = [
   { href: "/lich-su-quet", label: "Lịch sử quét", short: "Lịch sử", icon: History, group: "Thiết bị & QR", roles: ["admin", "manager"] },
   { href: "/phan-quyen", label: "Phân quyền quét", short: "Phân quyền", icon: KeyRound, group: "Thiết bị & QR", roles: ["admin", "manager"] },
   { href: "/kinh-doanh", label: "Tổng quan kinh doanh", short: "Kinh doanh", icon: BriefcaseBusiness, group: "Kinh doanh", roles: SALES },
+  { href: "/di-vien", label: "Đi viện (Báo cáo)", short: "Đi viện", icon: MapPinned, group: "Kinh doanh", roles: SALES },
   { href: "/co-hoi", label: "Cơ hội kinh doanh", short: "Cơ hội", icon: Target, group: "Kinh doanh", roles: SALES },
   { href: "/bao-gia", label: "Báo giá", short: "Báo giá", icon: FileText, group: "Kinh doanh", roles: SALES },
   { href: "/khach-hang", label: "Khách hàng", short: "Khách hàng", icon: Building2, group: "Kinh doanh", roles: SALES },
@@ -34,7 +35,7 @@ export const navItems: NavItem[] = [
 
 // Mobile bottom nav: Quét QR nằm giữa; bộ phận kinh doanh có thanh riêng
 export const bottomNav = ["/", "/phieu", "/quet", "/lich", "/thong-bao"];
-const salesBottomNav = ["/kinh-doanh", "/khach-hang", "/bao-gia", "/hang-hoa", "/thong-bao"];
+const salesBottomNav = ["/kinh-doanh", "/di-vien", "/bao-gia", "/khach-hang", "/thong-bao"];
 export const getBottomNav = (role?: Role) => (role === "sales" || role === "sales_manager" ? salesBottomNav : bottomNav);
 
 // Lọc mục nav theo vai trò

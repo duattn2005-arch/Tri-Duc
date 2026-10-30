@@ -19,6 +19,8 @@ import { Realtime } from "./Realtime";
 import { SyncStatus, useSyncState } from "./SyncStatus";
 import { OfflineBoot } from "./OfflineBoot";
 import { CommandPalette } from "./CommandPalette";
+import { initNativeAppBridge } from "@/lib/native/app";
+import { registerNativePush } from "@/lib/native/push";
 import type { Role } from "@/lib/types";
 
 // So theo đoạn đường dẫn: "/lich" không được khớp "/lich-su-quet"
@@ -54,6 +56,8 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
 
   useEffect(() => {
     try { setCollapsed(localStorage.getItem("sidebar") === "thu-gon"); } catch {}
+    initNativeAppBridge();
+    registerNativePush();
   }, []);
   const toggleCollapsed = () => {
     setCollapsed(!collapsed);

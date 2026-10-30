@@ -84,3 +84,17 @@ insert into product_services (id, code, name, kind, unit, description, price, va
   ('50000000-0000-0000-0000-000000000004', 'VT-CUV', 'Cuvette phản ứng', 'vat_tu', 'Hộp', 'Hộp 1.000 cái', 1200000, 5),
   ('50000000-0000-0000-0000-000000000005', 'TB-H100', 'Máy xét nghiệm nước tiểu DIRUI H-100', 'thiet_bi', 'Bộ', '60/120 que/giờ, in kết quả ngay', 45000000, null)
 on conflict (id) do nothing;
+
+
+-- Báo cáo đi viện mẫu
+insert into sales_visits (id, code, customer_id, department, met_name, met_title, met_phone, purpose, summary, equipment_notes, competitor, budget, decision_time, potential, next_step, next_date, status, created_by) values
+  ('60000000-0000-0000-0000-000000000001', 'TV-2610-0001', '10000000-0000-0000-0000-000000000001', 'Khoa Xét nghiệm', 'BS. Nguyễn Văn An', 'Trưởng khoa', '0912 345 678', 'cham_soc', 'Thăm khoa Xét nghiệm, máy sinh hóa hoạt động tốt, khoa có nhu cầu mua thêm máy xét nghiệm nước tiểu và thay bóng đèn sinh hóa', 'Máy sinh hóa CS-600B đang chạy ổn định, bóng đèn sắp hết tuổi thọ', 'Mindray đang chào dòng UA-66', 50000000, 'Tháng 11/2026', 'cao', 'Lập báo giá máy nước tiểu và linh kiện gửi bác sĩ An', current_date + interval '3 day', 'hoan_tat', '00000000-0000-0000-0000-0000000000e2'),
+  ('60000000-0000-0000-0000-000000000002', 'TV-2610-0002', '10000000-0000-0000-0000-000000000002', 'Khoa CĐHA', 'BS. Trần Thị Mai', 'Phó giám đốc', '0983 111 222', 'khao_sat', 'Khảo sát nhu cầu nâng cấp máy siêu âm 4D và gói bảo trì định kỳ', 'Máy siêu âm Sonoscape đang dùng tốt nhưng thiếu đầu dò tim', 'GE Healthcare', 200000000, 'Quý 1/2027', 'trung_binh', 'Gửi tài liệu kỹ thuật đầu dò tim và bảng giá bảo trì', current_date + interval '7 day', 'nhap', '00000000-0000-0000-0000-0000000000e3')
+on conflict (id) do nothing;
+select setval('sales_visit_seq', 10);
+
+insert into sales_visit_needs (id, visit_id, kind, product_service_id, description, quantity, priority) values
+  ('70000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', 'mua_moi', '50000000-0000-0000-0000-000000000005', 'Máy xét nghiệm nước tiểu DIRUI H-100 cho phòng khám vệ tinh', 1, 'cao'),
+  ('70000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000001', 'thay_the', '50000000-0000-0000-0000-000000000003', 'Đèn Halogen 12V 20W dự phòng cho máy sinh hóa', 2, 'trung_binh'),
+  ('70000000-0000-0000-0000-000000000003', '60000000-0000-0000-0000-000000000002', 'bao_tri', '50000000-0000-0000-0000-000000000002', 'Gói bảo trì định kỳ năm cho toàn bộ máy siêu âm', 1, 'trung_binh')
+on conflict (id) do nothing;

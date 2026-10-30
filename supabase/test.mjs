@@ -438,4 +438,47 @@ assert.ok(qcus1);
 console.log("sales security ok");
 console.log("sales ok");
 
+// 7. Đi viện (sales_visits, sales_visit_needs)
+const vNeeds = JSON.stringify([
+  { kind: "mua_moi", description: "Máy xét nghiệm nước tiểu", quantity: 1, priority: "cao" },
+  { kind: "sua_chua", description: "Sửa đầu dò siêu âm", quantity: 1, priority: "khan_cap" }
+]);
+const v1 = (await as(KD1, `select visit_save(null, $1, $2) as id`, [JSON.stringify({ customer_id: cus.id, summary: "Gặp bác sĩ trưởng khoa", next_date: "2026-11-05", next_step: "Gửi báo giá" }), vNeeds])).rows[0].id;
+assert.ok(v1);
+
+// NVKD khác không thấy, KTV không thấy
+assert.equal((await rowsOf(KD2, `select id from sales_visits where id = $1`, [v1])).length, 0);
+assert.equal((await rowsOf(KTV1, `select id from sales_visits where id = $1`, [v1])).length, 0);
+// Trưởng bộ phận thấy
+assert.equal((await rowsOf(TKD, `select id from sales_visits where id = $1`, [v1])).length, 1);
+
+// Lấy id 2 nhu cầu vừa tạo
+const needs = await rowsOf(KD1, `select id, kind from sales_visit_needs where visit_id = $1 order by kind`, [v1]);
+assert.equal(needs.length, 2);
+const needOpp = needs.find(n => n.kind === "mua_moi");
+const needRepair = needs.find(n => n.kind === "sua_chua");
+
+// Hàm chuyển thành cơ hội
+const oppId = (await as(KD1, `select visit_to_opportunity($1) as id`, [needOpp.id])).rows[0].id;
+assert.ok(oppId);
+const oppCheck = (await as(KD1, `select name, customer_id, need from sales_opportunities where id = $1`, [oppId])).rows[0];
+assert.equal(oppCheck.need, "mua_sam");
+
+// Hàm yêu cầu sửa chữa
+const ticketId = (await as(KD1, `select visit_request_repair($1) as id`, [needRepair.id])).rows[0].id;
+assert.ok(ticketId);
+const ticketCheck = (await as(ADM, `select title, priority, status from tickets where id = $1`, [ticketId])).rows[0];
+assert.equal(ticketCheck.priority, "urgent");
+assert.equal(ticketCheck.status, "new");
+// Quản lý kỹ thuật nhận thông báo
+assert.ok((await rowsOf(QL, `select id from notifications where link = $1`, ['/phieu/' + ticketId])).length > 0);
+
+// Chuyển hoàn tất
+await as(KD1, `update sales_visits set status = 'hoan_tat' where id = $1`, [v1]);
+// Đã hoàn tất: NVKD không sửa được nữa; Trưởng bộ phận thì sửa được
+await assert.rejects(as(KD1, `update sales_visits set summary = 'Sửa lại' where id = $1`, [v1]), /hoàn tất/);
+await as(TKD, `update sales_visits set summary = 'Trưởng bộ phận duyệt' where id = $1`, [v1]);
+console.log("visits ok");
+
+
 console.log("ALL PASSED");

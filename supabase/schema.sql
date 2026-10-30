@@ -633,10 +633,18 @@ grant execute on function perform_scan_offline to authenticated;
 create table if not exists push_subscriptions (
   endpoint text primary key,
   user_id uuid not null default auth.uid() references profiles on delete cascade,
-  p256dh text not null,
-  auth text not null,
+  p256dh text,
+  auth text,
+  platform text default 'web',
+  fcm_token text,
   created_at timestamptz not null default now()
 );
+alter table push_subscriptions add column if not exists platform text default 'web';
+alter table push_subscriptions add column if not exists fcm_token text;
+do $$ begin
+  alter table push_subscriptions alter column p256dh drop not null;
+  alter table push_subscriptions alter column auth drop not null;
+exception when others then null; end $$;
 alter table push_subscriptions enable row level security;
 drop policy if exists push_own on push_subscriptions;
 create policy push_own on push_subscriptions for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
@@ -1300,3 +1308,308 @@ drop policy if exists settings_write on app_settings;
 create policy settings_write on app_settings for all to authenticated
   using (my_role()::text = 'admin' and (key like 'company.%' or key like 'quote.%'))
   with check (my_role()::text = 'admin' and (key like 'company.%' or key like 'quote.%'));
+
+
+-- ===== ĐI VIỆN (BÁO CÁO THĂM KHÁCH HÀNG) =====
+create sequence if not exists sales_visit_seq;
+create table if not exists sales_visits (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('TV-' || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-' || lpad(nextval('sales_visit_seq')::text, 4, '0')),
+  customer_id uuid not null references customers(id) on delete restrict,
+  opportunity_id uuid references sales_opportunities(id) on delete set null,
+  visited_at timestamptz not null default now(),
+  checkin_lat numeric,
+  checkin_lng numeric,
+  checkin_accuracy numeric,
+  department text,
+  met_name text,
+  met_title text,
+  met_phone text,
+  purpose text check (purpose in ('gioi_thieu', 'cham_soc', 'khao_sat', 'bao_gia', 'thu_no', 'xu_ly_su_co', 'khac')),
+  summary text not null check (length(trim(summary)) > 0),
+  equipment_notes text,
+  competitor text,
+  budget numeric,
+  decision_time text,
+  potential text check (potential in ('thap', 'trung_binh', 'cao')),
+  next_step text,
+  next_date date,
+  status text not null default 'nhap' check (status in ('nhap', 'hoan_tat')),
+  created_by uuid references profiles(id) on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists visits_customer_idx on sales_visits (customer_id);
+create index if not exists visits_visited_idx on sales_visits (visited_at desc);
+
+create table if not exists sales_visit_needs (
+  id uuid primary key default gen_random_uuid(),
+  visit_id uuid not null references sales_visits(id) on delete cascade,
+  kind text check (kind in ('mua_moi', 'thay_the', 'sua_chua', 'bao_tri', 'hoa_chat_vat_tu', 'dao_tao', 'khac')),
+  device_id uuid references devices(id) on delete set null,
+  product_service_id uuid references product_services(id) on delete set null,
+  description text,
+  quantity numeric default 1,
+  priority text default 'trung_binh',
+  converted_opportunity_id uuid references sales_opportunities(id) on delete set null,
+  converted_ticket_id uuid references tickets(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists visit_needs_visit_idx on sales_visit_needs (visit_id);
+
+alter table sales_visits enable row level security;
+alter table sales_visit_needs enable row level security;
+
+-- RLS sales_visits: NVKD chỉ thấy/sửa của mình; trưởng bộ phận + admin thấy toàn bộ
+drop policy if exists visits_select on sales_visits;
+create policy visits_select on sales_visits for select to authenticated
+  using (is_sales_lead() or (can_sell() and created_by = auth.uid()));
+
+drop policy if exists visits_insert on sales_visits;
+create policy visits_insert on sales_visits for insert to authenticated
+  with check (can_sell() and created_by = auth.uid());
+
+drop policy if exists visits_update on sales_visits;
+create policy visits_update on sales_visits for update to authenticated
+  using (is_sales_lead() or (can_sell() and created_by = auth.uid()))
+  with check (is_sales_lead() or (can_sell() and created_by = auth.uid()));
+
+create or replace function sales_visits_guard() returns trigger
+language plpgsql as $$
+begin
+  if old.status = 'hoan_tat' and not is_sales_lead() then
+    raise exception 'Báo cáo đi viện đã hoàn tất, không sửa được nữa';
+  end if;
+  return new;
+end $$;
+drop trigger if exists sales_visits_guard on sales_visits;
+create trigger sales_visits_guard before update on sales_visits
+for each row execute function sales_visits_guard();
+
+drop policy if exists visits_delete on sales_visits;
+create policy visits_delete on sales_visits for delete to authenticated
+  using (status = 'nhap' and (is_sales_lead() or (can_sell() and created_by = auth.uid())));
+
+-- RLS sales_visit_needs: theo báo cáo đi viện tương ứng
+drop policy if exists visit_needs_select on sales_visit_needs;
+create policy visit_needs_select on sales_visit_needs for select to authenticated
+  using (exists (select 1 from sales_visits v where v.id = visit_id and (is_sales_lead() or (can_sell() and v.created_by = auth.uid()))));
+
+drop policy if exists visit_needs_insert on sales_visit_needs;
+create policy visit_needs_insert on sales_visit_needs for insert to authenticated
+  with check (exists (select 1 from sales_visits v where v.id = visit_id and (is_sales_lead() or (can_sell() and v.created_by = auth.uid() and v.status = 'nhap'))));
+
+drop policy if exists visit_needs_update on sales_visit_needs;
+create policy visit_needs_update on sales_visit_needs for update to authenticated
+  using (exists (select 1 from sales_visits v where v.id = visit_id and (is_sales_lead() or (can_sell() and v.created_by = auth.uid() and v.status = 'nhap'))))
+  with check (exists (select 1 from sales_visits v where v.id = visit_id and (is_sales_lead() or (can_sell() and v.created_by = auth.uid()))));
+
+drop policy if exists visit_needs_delete on sales_visit_needs;
+create policy visit_needs_delete on sales_visit_needs for delete to authenticated
+  using (exists (select 1 from sales_visits v where v.id = visit_id and (is_sales_lead() or (can_sell() and v.created_by = auth.uid() and v.status = 'nhap'))));
+
+drop trigger if exists audit_sales_visits on sales_visits;
+create trigger audit_sales_visits after insert or update or delete on sales_visits for each row execute function audit_row();
+
+drop trigger if exists audit_sales_visit_needs on sales_visit_needs;
+create trigger audit_sales_visit_needs after insert or update or delete on sales_visit_needs for each row execute function audit_row();
+
+-- Trigger khi hoàn tất đi viện: thêm hoạt động gặp mặt + tạo thông báo nhắc việc nếu có ngày hẹn
+create or replace function on_visit_status_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'hoan_tat' and (tg_op = 'INSERT' or old.status <> 'hoan_tat') then
+    insert into sales_activities (customer_id, opportunity_id, kind, content, at, created_by)
+    values (new.customer_id, new.opportunity_id, 'gap_mat', coalesce(new.summary, 'Đi viện: ' || new.code), coalesce(new.visited_at, now()), coalesce(new.created_by, auth.uid()));
+
+    if new.next_date is not null and new.created_by is not null then
+      insert into notifications (user_id, title, body, link)
+      values (new.created_by, 'Nhắc việc tiếp theo sau khi đi viện: ' || new.code, coalesce(new.next_step, 'Hẹn ngày ' || to_char(new.next_date, 'DD/MM/YYYY')), '/di-vien/' || new.id);
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists visit_after_status on sales_visits;
+create trigger visit_after_status after insert or update of status on sales_visits
+for each row execute function on_visit_status_change();
+
+-- Hàm visit_save: lưu báo cáo và danh sách nhu cầu trong 1 giao dịch
+create or replace function visit_save(p_id uuid, p_data jsonb, p_needs jsonb) returns uuid
+language plpgsql security invoker set search_path = public as $$
+declare
+  v_id uuid := p_id;
+  v_status text;
+  it jsonb;
+begin
+  if not can_sell() then raise exception 'Bạn không có quyền thực hiện thao tác này'; end if;
+  if nullif(p_data ->> 'customer_id', '') is null then raise exception 'Chọn khách hàng'; end if;
+  if nullif(trim(p_data ->> 'summary'), '') is null then raise exception 'Nhập tóm tắt buổi gặp'; end if;
+
+  if v_id is null then
+    insert into sales_visits (
+      customer_id, opportunity_id, visited_at, checkin_lat, checkin_lng, checkin_accuracy,
+      department, met_name, met_title, met_phone, purpose, summary, equipment_notes, competitor,
+      budget, decision_time, potential, next_step, next_date, status
+    ) values (
+      (p_data ->> 'customer_id')::uuid,
+      nullif(p_data ->> 'opportunity_id', '')::uuid,
+      coalesce(nullif(p_data ->> 'visited_at', '')::timestamptz, now()),
+      nullif(p_data ->> 'checkin_lat', '')::numeric,
+      nullif(p_data ->> 'checkin_lng', '')::numeric,
+      nullif(p_data ->> 'checkin_accuracy', '')::numeric,
+      nullif(trim(p_data ->> 'department'), ''),
+      nullif(trim(p_data ->> 'met_name'), ''),
+      nullif(trim(p_data ->> 'met_title'), ''),
+      nullif(trim(p_data ->> 'met_phone'), ''),
+      coalesce(nullif(trim(p_data ->> 'purpose'), ''), 'gioi_thieu'),
+      trim(p_data ->> 'summary'),
+      nullif(trim(p_data ->> 'equipment_notes'), ''),
+      nullif(trim(p_data ->> 'competitor'), ''),
+      nullif(p_data ->> 'budget', '')::numeric,
+      nullif(trim(p_data ->> 'decision_time'), ''),
+      coalesce(nullif(trim(p_data ->> 'potential'), ''), 'trung_binh'),
+      nullif(trim(p_data ->> 'next_step'), ''),
+      nullif(p_data ->> 'next_date', '')::date,
+      coalesce(nullif(trim(p_data ->> 'status'), ''), 'nhap')
+    ) returning id into v_id;
+  else
+    select status into v_status from sales_visits where id = v_id;
+    if not found then raise exception 'Không tìm thấy báo cáo đi viện'; end if;
+    if v_status = 'hoan_tat' and not is_sales_lead() then
+      raise exception 'Báo cáo đi viện đã hoàn tất, không sửa được nữa';
+    end if;
+
+    update sales_visits set
+      customer_id = (p_data ->> 'customer_id')::uuid,
+      opportunity_id = nullif(p_data ->> 'opportunity_id', '')::uuid,
+      visited_at = coalesce(nullif(p_data ->> 'visited_at', '')::timestamptz, visited_at),
+      checkin_lat = coalesce(nullif(p_data ->> 'checkin_lat', '')::numeric, checkin_lat),
+      checkin_lng = coalesce(nullif(p_data ->> 'checkin_lng', '')::numeric, checkin_lng),
+      checkin_accuracy = coalesce(nullif(p_data ->> 'checkin_accuracy', '')::numeric, checkin_accuracy),
+      department = nullif(trim(p_data ->> 'department'), ''),
+      met_name = nullif(trim(p_data ->> 'met_name'), ''),
+      met_title = nullif(trim(p_data ->> 'met_title'), ''),
+      met_phone = nullif(trim(p_data ->> 'met_phone'), ''),
+      purpose = coalesce(nullif(trim(p_data ->> 'purpose'), ''), purpose),
+      summary = trim(p_data ->> 'summary'),
+      equipment_notes = nullif(trim(p_data ->> 'equipment_notes'), ''),
+      competitor = nullif(trim(p_data ->> 'competitor'), ''),
+      budget = nullif(p_data ->> 'budget', '')::numeric,
+      decision_time = nullif(trim(p_data ->> 'decision_time'), ''),
+      potential = coalesce(nullif(trim(p_data ->> 'potential'), ''), potential),
+      next_step = nullif(trim(p_data ->> 'next_step'), ''),
+      next_date = nullif(p_data ->> 'next_date', '')::date,
+      status = coalesce(nullif(trim(p_data ->> 'status'), ''), status),
+      updated_at = now()
+    where id = v_id;
+  end if;
+
+  -- Xóa nhu cầu cũ chưa chuyển đổi để chèn lại
+  delete from sales_visit_needs where visit_id = v_id and converted_opportunity_id is null and converted_ticket_id is null;
+
+  if jsonb_typeof(p_needs) = 'array' then
+    for it in select * from jsonb_array_elements(p_needs) loop
+      insert into sales_visit_needs (
+        visit_id, kind, device_id, product_service_id, description, quantity, priority
+      ) values (
+        v_id,
+        coalesce(nullif(trim(it ->> 'kind'), ''), 'khac'),
+        nullif(it ->> 'device_id', '')::uuid,
+        nullif(it ->> 'product_service_id', '')::uuid,
+        nullif(trim(it ->> 'description'), ''),
+        coalesce(nullif(it ->> 'quantity', '')::numeric, 1),
+        coalesce(nullif(trim(it ->> 'priority'), ''), 'trung_binh')
+      );
+    end loop;
+  end if;
+
+  return v_id;
+end $$;
+grant execute on function visit_save(uuid, jsonb, jsonb) to authenticated;
+
+-- Hàm visit_to_opportunity: chuyển nhu cầu thành cơ hội kinh doanh
+create or replace function visit_to_opportunity(p_need uuid) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_need record;
+  v_opp_id uuid;
+begin
+  if not can_sell() then raise exception 'Bạn không có quyền thực hiện thao tác này'; end if;
+  select n.*, v.customer_id, v.created_by, v.code as visit_code
+  into v_need from sales_visit_needs n join sales_visits v on v.id = n.visit_id where n.id = p_need;
+  if not found then raise exception 'Không tìm thấy nhu cầu'; end if;
+  if not is_sales_lead() and v_need.created_by <> auth.uid() then
+    raise exception 'Bạn không có quyền chuyển đổi nhu cầu này';
+  end if;
+  if v_need.converted_opportunity_id is not null then
+    return v_need.converted_opportunity_id;
+  end if;
+
+  insert into sales_opportunities (name, customer_id, need, owner_id, created_by)
+  values (
+    coalesce(nullif(trim(v_need.description), ''), 'Cơ hội từ ' || v_need.visit_code),
+    v_need.customer_id,
+    case
+      when v_need.kind in ('mua_moi', 'thay_the') then 'mua_sam'
+      when v_need.kind = 'sua_chua' then 'sua_chua'
+      when v_need.kind = 'bao_tri' then 'bao_tri'
+      else 'khac'
+    end,
+    v_need.created_by,
+    v_need.created_by
+  ) returning id into v_opp_id;
+
+  update sales_visit_needs set converted_opportunity_id = v_opp_id where id = p_need;
+
+  insert into sales_activities (customer_id, opportunity_id, kind, content, at, created_by)
+  values (v_need.customer_id, v_opp_id, 'gap_mat', 'Tạo cơ hội từ đợt đi viện ' || v_need.visit_code, now(), auth.uid());
+
+  return v_opp_id;
+end $$;
+grant execute on function visit_to_opportunity(uuid) to authenticated;
+
+-- Hàm visit_request_repair: tạo phiếu sửa chữa từ nhu cầu đi viện
+create or replace function visit_request_repair(p_need uuid) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_need record;
+  v_ticket_id uuid;
+  v_prio ticket_priority;
+begin
+  if not can_sell() then raise exception 'Bạn không có quyền thực hiện thao tác này'; end if;
+  select n.*, v.customer_id, v.created_by, v.code as visit_code
+  into v_need from sales_visit_needs n join sales_visits v on v.id = n.visit_id where n.id = p_need;
+  if not found then raise exception 'Không tìm thấy nhu cầu'; end if;
+  if not is_sales_lead() and v_need.created_by <> auth.uid() then
+    raise exception 'Bạn không có quyền chuyển đổi nhu cầu này';
+  end if;
+  if v_need.converted_ticket_id is not null then
+    return v_need.converted_ticket_id;
+  end if;
+
+  v_prio := case
+    when v_need.priority in ('khan_cap', 'urgent') then 'urgent'::ticket_priority
+    when v_need.priority in ('cao', 'high') then 'high'::ticket_priority
+    when v_need.priority in ('thap', 'low') then 'low'::ticket_priority
+    else 'normal'::ticket_priority
+  end;
+
+  insert into tickets (title, description, customer_id, device_id, priority, status)
+  values (
+    'Yêu cầu từ kinh doanh: ' || coalesce(nullif(trim(v_need.description), ''), 'Sửa chữa từ ' || v_need.visit_code),
+    'Yêu cầu tạo từ báo cáo đi viện ' || v_need.visit_code || case when v_need.description is not null then ': ' || v_need.description else '' end,
+    v_need.customer_id,
+    v_need.device_id,
+    v_prio,
+    'new'
+  ) returning id into v_ticket_id;
+
+  update sales_visit_needs set converted_ticket_id = v_ticket_id where id = p_need;
+
+  insert into notifications (user_id, title, body, link)
+  select id, 'Yêu cầu sửa chữa mới từ kinh doanh', 'Phiếu ' || (select code from tickets where id = v_ticket_id) || ' từ báo cáo đi viện ' || v_need.visit_code, '/phieu/' || v_ticket_id
+  from profiles where role in ('admin', 'manager') and active = true;
+
+  return v_ticket_id;
+end $$;
+grant execute on function visit_request_repair(uuid) to authenticated;

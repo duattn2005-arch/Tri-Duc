@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Download, Loader2, Share, SquarePlus, X } from "lucide-react";
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -87,7 +88,14 @@ export function InstallApp({ className = "", banner = false }: { className?: str
                 <li>Bấm <b>Cài đặt</b>. App mở trong cửa sổ riêng, có biểu tượng trên màn hình.</li>
               </ol>
             )}
-            <button type="button" onClick={() => setHelp(false)} className="btn-primary w-full mt-4">Đã hiểu</button>
+            <div className="flex gap-2 mt-4">
+              <Link href="/cai-dat-app" onClick={() => setHelp(false)} className="btn-outline flex-1 text-center text-xs py-2">
+                Xem hướng dẫn chi tiết
+              </Link>
+              <button type="button" onClick={() => setHelp(false)} className="btn-primary flex-1 text-xs py-2">
+                Đã hiểu
+              </button>
+            </div>
           </div>
         </div>
       )}

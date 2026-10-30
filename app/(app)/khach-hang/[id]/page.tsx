@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Building2, ClipboardList, Cpu, FilePlus2, FileText, MessageSquarePlus, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Building2, ClipboardList, Cpu, FilePlus2, FileText, MapPinned, MessageSquarePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { ActionButton, ActionForm, Modal } from "@/components/forms";
 import { Card, Empty, Pill, StatusBadge } from "@/components/ui";
 import { canSell, getProfile } from "@/lib/auth";
@@ -10,27 +10,40 @@ import { createClient } from "@/lib/supabase/server";
 import type { TicketStatus } from "@/lib/types";
 import { addActivity, deleteActivity, saveCustomer } from "../actions";
 import { CustomerFields, type CustomerRow } from "../CustomerFields";
+import { potentialStyle, potentialLabel, purposeLabel, visitStatusLabel } from "../../di-vien/labels";
 
 const Info = ({ k, v }: { k: string; v: React.ReactNode }) => (
   <div className="min-w-0"><dt className="text-xs text-muted">{k}</dt><dd className="text-sm font-medium mt-0.5">{v || <span className="text-subtle font-normal">Chưa có</span>}</dd></div>
 );
+
+type VisitSummary = {
+  id: string;
+  code: string;
+  visited_at: string;
+  purpose: string;
+  summary: string;
+  status: "nhap" | "hoan_tat";
+  potential: "thap" | "trung_binh" | "cao";
+};
 
 export default async function CustomerDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const profile = await getProfile();
   if (!canSell(profile.role)) redirect("/");
   const supabase = await createClient();
-  const [{ data: c }, { data: acts }, { data: quotes }, { data: devices }, { data: tickets }] = await Promise.all([
+  const [{ data: c }, { data: acts }, { data: quotes }, { data: devices }, { data: tickets }, { data: visits }] = await Promise.all([
     supabase.from("customers").select("*").eq("id", id).maybeSingle(),
     supabase.from("sales_activities").select("id, kind, content, at, created_by, author:profiles!created_by(full_name)").eq("customer_id", id).order("at", { ascending: false }).limit(100),
     supabase.from("quotations").select("id, code, subject, status, total, issue_date").eq("customer_id", id).order("issue_date", { ascending: false }).limit(100),
     supabase.from("devices").select("id, code, name, model, location").eq("customer_id", id).order("name").limit(200),
     supabase.rpc("customer_tickets", { p_customer: id }),
+    supabase.from("sales_visits").select("id, code, visited_at, purpose, summary, status, potential").eq("customer_id", id).order("visited_at", { ascending: false }).limit(20),
   ]);
   if (!c) notFound();
   const cust = c as CustomerRow;
   type Act = { id: string; kind: string; content: string; at: string; created_by: string | null; author: { full_name: string } | null };
   const now = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 16);
+  const visitList = (visits ?? []) as unknown as VisitSummary[];
 
   return (
     <div className="animate-page-in">
@@ -47,6 +60,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
           <Modal title="Sửa khách hàng" triggerClassName="btn-outline" trigger={<><Pencil className="w-4 h-4" />Sửa</>}>
             <ActionForm action={saveCustomer.bind(null, cust.id)}><CustomerFields c={cust} /></ActionForm>
           </Modal>
+          <Link href={`/di-vien/moi?khach=${cust.id}`} className="btn-outline text-primary border-primary/30 hover:bg-primary-soft"><MapPinned className="w-4 h-4" />Đi viện</Link>
           <Link href={`/bao-gia/moi?khach=${cust.id}`} className="btn-primary"><FilePlus2 className="w-4 h-4" />Lập báo giá</Link>
         </div>
       </div>
@@ -65,6 +79,37 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
               {cust.note && <div className="sm:col-span-2"><Info k="Ghi chú" v={<span className="whitespace-pre-line">{cust.note}</span>} /></div>}
             </dl>
           </Card>
+
+          <Card
+            title="Các lần đi viện (Báo cáo thăm)"
+            icon={MapPinned}
+            action={<Link href={`/di-vien/moi?khach=${cust.id}`} className="text-[13px] font-semibold text-primary hover:underline flex items-center gap-1"><Plus className="w-3.5 h-3.5" />Đi viện</Link>}
+          >
+            {!visitList.length ? (
+              <Empty bare icon={MapPinned}>Chưa có lần đi viện nào cho khách hàng này</Empty>
+            ) : (
+              <ul className="divide-y divide-line -my-1">
+                {visitList.map((v) => (
+                  <li key={v.id}>
+                    <Link href={`/di-vien/${v.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 group">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-semibold text-primary">{v.code}</span>
+                          <span className="text-xs text-muted">{fmtDate(v.visited_at)}</span>
+                          <Pill className={potentialStyle[v.potential] ?? ""}>{potentialLabel[v.potential] ?? v.potential}</Pill>
+                        </div>
+                        <p className="text-sm font-medium text-fg group-hover:text-primary truncate mt-0.5">{v.summary}</p>
+                      </div>
+                      <Pill className={v.status === "hoan_tat" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-soft text-muted border-line"}>
+                        {visitStatusLabel[v.status] ?? v.status}
+                      </Pill>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
           <Card title="Báo giá" icon={FileText} action={<Link href={`/bao-gia?khach=${cust.id}`} className="text-[13px] font-semibold text-primary hover:underline">Xem tất cả</Link>}>
             {!quotes?.length ? <Empty bare icon={FileText}>Chưa có báo giá cho khách hàng này</Empty> : (
               <ul className="divide-y divide-line -my-1">

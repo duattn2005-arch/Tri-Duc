@@ -1,0 +1,77 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "capacitor.config.ts"
+      - "android/**"
+      - "public/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Node Dependencies
+        run: npm ci || npm install --legacy-peer-deps
+
+      - name: Install Capacitor CLI & Android Platform
+        run: |
+          npm install @capacitor/cli @capacitor/core @capacitor/android @capacitor/push-notifications @capacitor/geolocation @capacitor-mlkit/barcode-scanning --no-save
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Build Android APK with Gradle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Copy Built APK
+        run: |
+          mkdir -p build-output
+          cp android/app/build/outputs/apk/debug/app-debug.apk build-output/tri-duc.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tri-duc-apk
+          path: build-output/tri-duc.apk
+          retention-days: 14
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
+        with:
+          tag_name: latest
+          name: "Trí Đức KTV Android App (Latest)"
+          body: |
+            Bản dựng APK Android mới nhất từ nhánh `main`.
+            - Tải file `tri-duc.apk` bên dưới về điện thoại và cài đặt trực tiếp.
+            - Đồng bộ thời gian thực với hệ thống máy chủ Trí Đức.
+          files: build-output/tri-duc.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
