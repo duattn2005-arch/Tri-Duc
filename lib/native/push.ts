@@ -52,3 +52,4 @@ export async function registerNativePush(): Promise<string | null> {
     return null;
   }
 }
+

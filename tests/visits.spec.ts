@@ -87,3 +87,4 @@ test("Quy trình Đi viện: tạo báo cáo → 2 nhu cầu → chuyển thành
   await page.waitForURL((u) => u.pathname === "/");
   expect(page.url()).not.toContain("/di-vien");
 });
+

@@ -48,3 +48,4 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ error: "Thiếu thông tin đăng ký thông báo" }, { status: 400 });
 }
+

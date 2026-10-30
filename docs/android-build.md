@@ -72,3 +72,4 @@ cd android
 ./gradlew assembleRelease
 ```
 Cấu hình thông tin keystore trong file `android/app/build.gradle` hoặc thông qua các biến môi trường bí mật trên CI/CD.
+

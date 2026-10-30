@@ -270,3 +270,4 @@ export default async function VisitDetailPage({
     </div>
   );
 }
+

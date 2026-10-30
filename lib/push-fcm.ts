@@ -73,3 +73,4 @@ export async function sendFcmMessage(projectId: string, accessToken: string, fcm
 
   return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
 }
+

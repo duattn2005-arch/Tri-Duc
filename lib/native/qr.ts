@@ -56,3 +56,4 @@ export async function stopBarcodeNative(): Promise<void> {
     document.body.classList.remove("qr-scanner-active");
   } catch {}
 }
+

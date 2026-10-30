@@ -43,3 +43,4 @@ FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY----
    - Nếu đăng ký từ app Android (`fcm_token` có giá trị) → Tự động tạo JWT và gọi API **FCM HTTP v1**:
      `POST https://fcm.googleapis.com/v1/projects/{projectId}/messages:send`
 3. Nếu thiết bị đã gỡ app hoặc token hết hạn (mã lỗi `UNREGISTERED` hoặc `404`), hệ thống tự động dọn dẹp bản ghi trong bảng `push_subscriptions`.
+
