@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { getVisibleNav, getVisibleSecondaryNav, getBottomNav, navItems, navGroups } from "@/config/nav";
 import { brand } from "@/config/brand";
 import { BrandLogo } from "./BrandLogo";
@@ -47,6 +47,7 @@ function UserBadge({ user, size = 36 }: { user: User; size?: number }) {
 // Bố cục: điện thoại = header 56px + thanh dưới; tablet (md) = rail biểu tượng; máy tính (lg) = sidebar đầy đủ, thu gọn được
 export function AppShell({ children, user, account, unread = 0, openTickets = 0 }: { children: React.ReactNode; user: User; account: React.ReactNode; unread?: number; openTickets?: number }) {
   const path = usePathname();
+  const router = useRouter();
   const [menu, setMenu] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const { waiting, bad } = useSyncState();
@@ -138,7 +139,13 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
       <div className="flex-1 min-w-0 flex flex-col min-h-dvh">
         {/* Header điện thoại 56px: logo trái, đồng bộ + theme + avatar phải */}
         <header className="md:hidden sticky top-0 z-30 h-14 pt-[env(safe-area-inset-top)] box-content bg-surface/85 backdrop-blur-xl border-b border-line flex items-center justify-between px-4 print:hidden">
-          <Link href="/" aria-label="Trang chủ" title={brand.companyName}><BrandLogo height={30} /></Link>
+          {/* Trang con: nút quay lại (app cài ra màn hình chính iPhone không vuốt quay lại được) */}
+          {visibleNav.some((n) => n.href === path) ? <Link href="/" aria-label="Trang chủ" title={brand.companyName}><BrandLogo height={30} /></Link> : (
+            <div className="flex items-center gap-1 -ml-2">
+              <button type="button" onClick={() => (history.length > 1 ? router.back() : router.push(`/${path.split("/")[1]}`))} className="w-10 h-10 rounded-xl flex items-center justify-center text-fg active:bg-soft" aria-label="Quay lại"><ChevronLeft className="w-6 h-6" /></button>
+              <Link href="/" aria-label="Trang chủ" title={brand.companyName}><BrandLogo height={26} /></Link>
+            </div>
+          )}
           <div className="flex items-center gap-1.5">
             <SyncStatus />
             <ThemeButton className="w-9 h-9" />

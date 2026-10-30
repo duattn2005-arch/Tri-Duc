@@ -4,13 +4,20 @@ import { RegisterSW } from "@/components/RegisterSW";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
+// Màn hình chờ khi mở app từ màn hình chính iPhone (ảnh tạo sẵn trong public/splash theo từng đời máy)
+const splash = ([[375, 667, 2], [414, 736, 3], [375, 812, 3], [414, 896, 2], [414, 896, 3], [390, 844, 3], [428, 926, 3], [393, 852, 3], [430, 932, 3], [402, 874, 3], [440, 956, 3]] as const).map(([w, h, d]) => ({
+  url: `/splash/${w * d}x${h * d}.png`,
+  media: `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${d}) and (orientation: portrait)`,
+}));
+
 export const metadata: Metadata = {
   title: `${brand.appName} | ${brand.companyName}`,
   description: brand.appDescription,
-  appleWebApp: { capable: true, title: brand.appName, statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: brand.appName, statusBarStyle: "default", startupImage: splash },
 };
 
-export const viewport: Viewport = { themeColor: brand.primaryColor, viewportFit: "cover" };
+// Thanh trạng thái trắng liền với header trắng (giống app thật)
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
 
 // Áp chế độ sáng/tối trước khi vẽ trang để không nháy màu (localStorage "theme": light | dark | system)
 const themeScript = `try{var t=localStorage.getItem("theme")||"light";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"}catch(e){}`;

@@ -260,3 +260,12 @@ body {
 
 /* Không kéo-để-tải-lại (trình duyệt hiện vòng xoay): dữ liệu đã tự cập nhật qua Realtime */
 html, body { overscroll-behavior-y: none; }
+
+/* Cảm giác app khi cài ra màn hình chính: nhấn giữ nút/menu không bôi đen chữ, không hiện menu "Sao chép/Mở liên kết" */
+@media (display-mode: standalone) {
+  nav, button, a, label, [role="tab"], .fab { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+/* iPhone tự phóng to khi chạm ô nhập chữ < 16px: giữ tối thiểu 16px trên điện thoại */
+@media (max-width: 767.98px) {
+  input, select, textarea { font-size: max(16px, 1em) !important; }
+}
