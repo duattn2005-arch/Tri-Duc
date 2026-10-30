@@ -31,7 +31,9 @@ jobs:
           distribution: zulu
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # Máy ubuntu-latest đã có sẵn Android SDK (ANDROID_HOME); action setup-android lỗi sdkmanager nên không dùng
+      - name: Kiểm tra Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME/platforms"
 
       - name: Cài thư viện
         run: npm ci --no-audit --no-fund
