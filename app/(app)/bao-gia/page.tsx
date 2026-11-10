@@ -68,7 +68,8 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
       <DataTable
         rows={rows}
         href={(r) => `/bao-gia/${r.id}`}
-        empty={term || active || sp.khach ? "Không có báo giá phù hợp" : "Chưa có báo giá. Bấm “Tạo báo giá” để bắt đầu."}
+        empty={term || active || sp.khach ? "Không có báo giá phù hợp" : "Chưa có báo giá nào."}
+        emptyAction={!(term || active || sp.khach) && <Link href="/bao-gia/moi" className="btn-primary"><Plus className="w-4 h-4" />Tạo báo giá đầu tiên</Link>}
         columns={[
           { header: "Mã báo giá", cell: (r) => <span><span className="font-mono text-[13px] font-semibold text-primary whitespace-nowrap">{r.code}</span><span className="block font-semibold leading-snug lg:hidden mt-0.5">{r.subject}</span></span> },
           { header: "Trạng thái", mobile: "badge", cell: (r) => <Pill className={quoteStatusStyle[r.status]}>{quoteStatusLabel[r.status]}</Pill> },

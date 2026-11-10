@@ -90,6 +90,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         title="Lịch làm việc"
+        subtitle="Lịch hẹn sửa chữa, bảo trì của kỹ thuật viên"
       />
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <nav className="grid grid-cols-6 w-full sm:w-auto sm:flex p-1 bg-soft rounded-xl" aria-label="Kiểu xem lịch">

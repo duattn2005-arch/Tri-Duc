@@ -9,6 +9,7 @@ export default async function ScanPage({ searchParams }: { searchParams: Promise
     <>
       <PageHeader
         title="Quét QR"
+        subtitle="Quét tem QR trên thiết bị để check-in / check-out"
       />
       <Scanner initialToken={t} ticketId={ticket || phieu} />
     </>

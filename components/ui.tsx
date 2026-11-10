@@ -92,8 +92,8 @@ export function StatCard({ label, value, icon: Icon, tone = "text-primary", hint
 export type Column<T> = { header: string; cell: (row: T) => React.ReactNode; className?: string; mobile?: "badge" | "hide"; icon?: LucideIcon };
 
 // Máy tính (lg): bảng. Điện thoại: thẻ gọn; tablet: thẻ 2 cột. Cột đầu là tiêu đề thẻ.
-export function DataTable<T extends { id: string }>({ rows, columns, href, empty }: { rows: T[]; columns: Column<T>[]; href?: (row: T) => string; empty?: string }) {
-  if (!rows.length) return <Empty>{empty}</Empty>;
+export function DataTable<T extends { id: string }>({ rows, columns, href, empty, emptyAction }: { rows: T[]; columns: Column<T>[]; href?: (row: T) => string; empty?: string; emptyAction?: React.ReactNode }) {
+  if (!rows.length) return <Empty action={emptyAction}>{empty}</Empty>;
   const [first, ...rest] = columns;
   const badges = rest.filter((c) => c.mobile === "badge");
   const lines = rest.filter((c) => !c.mobile && c.header !== "Thao tác");
@@ -105,7 +105,7 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
           <thead className="bg-soft/70">
             <tr>
               {columns.map((c) => (
-                <th key={c.header} className={`px-4 py-3 text-left text-[13px] font-medium text-muted ${c.className ?? ""}`}>{c.header}</th>
+                <th key={c.header} className={`px-4 py-3 text-left text-[13px] font-medium text-muted ${c.header === "Thao tác" ? "w-px whitespace-nowrap" : ""} ${c.className ?? ""}`}>{c.header}</th>
               ))}
             </tr>
           </thead>
@@ -115,7 +115,7 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
                 {columns.map((c, i) => (
                   <td key={c.header} className={`px-4 py-3 ${c.mobile === "badge" ? "md:whitespace-nowrap" : ""} ${c.className ?? ""}`}>
                     {i === 0 && href ? <Link href={href(r)} className="hover:text-primary">{c.cell(r)}</Link>
-                      : c.header === "Thao tác" ? <div className="flex flex-wrap gap-1.5">{c.cell(r)}</div> : c.cell(r)}
+                      : c.header === "Thao tác" ? <div className="flex gap-1.5">{c.cell(r)}</div> : c.cell(r)}
                   </td>
                 ))}
               </tr>

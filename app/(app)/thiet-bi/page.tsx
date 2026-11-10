@@ -221,6 +221,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title="Thiết bị & Mã QR"
+        subtitle="Thiết bị tại bệnh viện, phòng khám và tem QR để quét"
         actions={staff && (
           <>
             <button form="print-form" className="btn-outline hidden lg:inline-flex"><Printer className="w-4 h-4" />In tem đã chọn</button>

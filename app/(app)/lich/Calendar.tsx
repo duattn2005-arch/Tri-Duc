@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Clock } from "lucide-react";
+import { Clock, MapPin, UserRound } from "lucide-react";
 import { dayKey, fmtTime } from "@/lib/format";
 import { priorityLabel, priorityStyle, statusDot, statusLabel, statusStyle, type Priority, type TicketStatus } from "@/lib/types";
 import { moveTicket } from "./actions";
@@ -142,12 +142,12 @@ export function Calendar({ days, techs, tickets, unscheduled, canEdit, kieu = da
                         <div className="h-full flex flex-col">
                           {g.items.map((t) => (
                             <Link key={t.id} href={`/phieu/${t.id}`} className={`flex-1 flex flex-col px-2 pt-1.5 pb-1 border ${statusBorder[t.status].replace("border-l-", "border-")} ${statusStyle[t.status]} text-fg leading-[1.5] hover:brightness-[0.97]`}>
-                              <p className="font-semibold text-fg">{t.title || "—"} <span className="font-normal text-muted">({t.code})</span></p>
-                              <p className="text-fg"><b className="font-semibold">KTV:</b> {tech(t)}</p>
-                              {(t.devices?.location || t.customers?.name) && <p className="text-fg"><b className="font-semibold">Nơi:</b> {[t.devices?.location, t.customers?.name].filter(Boolean).join(" – ")}</p>}
-                              <p className="text-fg"><b className="font-semibold">Trạng thái:</b> {statusLabel[t.status]}</p>
-                              <p className="font-semibold text-fg flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />{fmtTime(t.scheduled_start)} → {t.scheduled_end ? fmtTime(t.scheduled_end) : "—"}</p>
-                              <p className="mt-auto pt-1 border-t border-dashed border-current/30 text-center italic text-muted">Xem phiếu</p>
+                              {/* Màu thẻ = trạng thái (chú thích phía trên); nhãn trạng thái chỉ đọc cho trình đọc màn hình */}
+                              <p className="font-semibold text-fg leading-snug">{t.title || "—"}<span className="sr-only">, {statusLabel[t.status]}</span></p>
+                              <p className="font-mono text-[11px] text-muted">{t.code}</p>
+                              <p className="mt-1 flex items-center gap-1 font-semibold text-fg tabular-nums"><Clock className="w-3.5 h-3.5 shrink-0" />{fmtTime(t.scheduled_start)}–{t.scheduled_end ? fmtTime(t.scheduled_end) : "?"}</p>
+                              <p className="flex items-start gap-1 text-muted"><UserRound className="w-3.5 h-3.5 mt-[3px] shrink-0" />{tech(t)}</p>
+                              {(t.devices?.location || t.customers?.name) && <p className="flex items-start gap-1 text-muted"><MapPin className="w-3.5 h-3.5 mt-[3px] shrink-0" />{[t.devices?.location, t.customers?.name].filter(Boolean).join(" · ")}</p>}
                             </Link>
                           ))}
                         </div>
