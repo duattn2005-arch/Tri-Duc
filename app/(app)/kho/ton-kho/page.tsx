@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowDownToLine, ArrowUpFromLine, Boxes, CalendarClock, FilePlus2, PackageCheck, PackageX, Settings2, TriangleAlert, Wallet, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Boxes, CalendarClock, ChartColumn, FilePlus2, PackageCheck, PackageX, PieChart, Settings2, TriangleAlert, Wallet, X } from "lucide-react";
+import { brand } from "@/config/brand";
 import { PrintPreview } from "@/components/PrintPreview";
-import { MiniStat, StatTile } from "@/components/StatTiles";
+import { HeroBanner, MiniStat, StatTile } from "@/components/StatTiles";
+import { GroupDonut, InOutChart } from "../Charts";
 import { createClient } from "@/lib/supabase/server";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionForm, Modal } from "@/components/forms";
-import { DataTable, Pill } from "@/components/ui";
+import { Card, DataTable, Pill } from "@/components/ui";
 import { canStock, getProfile, isStockKeeper } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
 import { fmtVND, productKindLabel } from "@/lib/sales";
@@ -28,10 +30,15 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   const today = dayKey(new Date());
   const ym = thang && /^\d{4}-\d{2}$/.test(thang) && thang <= today.slice(0, 7) ? thang : today.slice(0, 7);
   const end = ym === today.slice(0, 7) ? today : monthEnd(ym);
+  const [y, m] = ym.split("-").map(Number);
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 12 + i, 1));
+    return { key: d.toISOString().slice(0, 7), label: `T${d.getUTCMonth() + 1}` };
+  });
   const supabase = await createClient();
   const [all, suppliers, warehouses, lots, { data: monthly }] = await Promise.all([
     loadStock(monthStart(ym), end), loadSuppliers(), loadWarehouses(), loadLots(),
-    supabase.rpc("stock_monthly", { p_from: monthStart(ym) }),
+    supabase.rpc("stock_monthly", { p_from: `${months[0].key}-01` }),
   ]);
   const term = q ? fold(q) : "";
   if (xem === "lo") return <LotView all={all} lots={lots} warehouses={warehouses} term={term} kho={kho} nhom={nhom} today={today} />;
@@ -44,7 +51,11 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   const enough = base.filter((i) => i.qty > 0 && !i.below).length;
   const below = base.filter((i) => i.below).length;
   const out = base.filter((i) => i.qty <= 0).length;
-  const mon = ((monthly ?? []) as { month: string; in_value: number; out_value: number }[]).find((m) => m.month === ym);
+  const mv = new Map(((monthly ?? []) as { month: string; in_value: number; out_value: number }[]).map((r) => [r.month, r]));
+  const mon = mv.get(ym);
+  const chart = months.map((x) => ({ label: x.label, in: Number(mv.get(x.key)?.in_value ?? 0), out: Number(mv.get(x.key)?.out_value ?? 0) }));
+  const groups = ["thiet_bi", "linh_kien", "vat_tu"].map((k) => ({ label: productKindLabel[k], value: base.filter((i) => i.kind === k).reduce((s, i) => s + i.value, 0) }));
+  const totalValue = base.reduce((s, i) => s + i.value, 0);
   const soon = new Date(Date.parse(today) + 90 * 864e5).toISOString().slice(0, 10);
   const dated = lots.filter((l) => l.expiry_date);
   const expiring = dated.filter((l) => l.expiry_date! >= today && l.expiry_date! < soon).length;
@@ -78,6 +89,16 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
           <Link href="/kho/lap-phieu" className="btn-primary"><FilePlus2 className="w-4 h-4" />Lập phiếu</Link>
         </>}
       />
+      <HeroBanner
+        title={brand.companyName}
+        badge="KHO"
+        sub={<>Tồn kho tháng <b className="text-white">{mm}</b> · {base.length} mã hàng · {warehouses.length || 1} kho</>}
+        statLabel="Giá trị tồn"
+        statValue={fmtVND(totalValue)}
+        statNote={`${below + out} mã cần đặt thêm`}
+        percent={base.length ? Math.round((enough / base.length) * 100) : 0}
+        percentLabel="đủ hàng"
+      />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4">
         <StatTile label="Tổng mã hàng" value={base.length} note={`Tháng ${mm}`} icon={Boxes} tone="from-cyan-600 to-sky-500" href={link({ duoi: undefined, tinh_trang: undefined })} />
         <StatTile label="Còn đủ hàng" value={enough} note={base.length ? `${Math.round((enough / base.length) * 100)}% số mã` : "Chưa có mã hàng"} icon={PackageCheck} tone="from-emerald-600 to-teal-500" />
@@ -85,10 +106,14 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
         <StatTile label="Đã hết" value={out} note={out ? "Tồn = 0" : "Không có mã nào hết hàng"} icon={PackageX} tone="from-rose-600 to-pink-500" href={link({ tinh_trang: "het", duoi: undefined })} />
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <MiniStat label="Giá trị tồn" value={fmtVND(base.reduce((s, i) => s + i.value, 0))} note="Theo giá vốn bình quân" icon={Wallet} tone="primary" />
+        <MiniStat label="Giá trị tồn" value={fmtVND(totalValue)} note="Theo giá vốn bình quân" icon={Wallet} tone="primary" />
         {mon && <MiniStat label="Tổng nhập tháng" value={fmtVND(Number(mon.in_value))} note={`${base.filter((i) => i.qty_in > 0).length} mã có nhập`} icon={ArrowDownToLine} tone="emerald" href="/kho/phieu" />}
         {mon && <MiniStat label="Tổng xuất tháng" value={fmtVND(Number(mon.out_value))} note={`${base.filter((i) => i.qty_out > 0).length} mã có xuất`} icon={ArrowUpFromLine} tone="sky" href="/kho/phieu" />}
         {dated.length > 0 && <MiniStat label="Lô sắp hết hạn" value={expiring} note={expired ? `Dưới 90 ngày · ${expired} lô đã hết hạn` : "Còn dưới 90 ngày"} icon={CalendarClock} tone="rose" href="/kho/ton-kho?xem=lo" alert={expiring + expired > 0} />}
+      </div>
+      <div className="grid lg:grid-cols-3 gap-4 mb-4">
+        <Card title="Giá trị nhập – xuất 12 tháng" icon={ChartColumn} className="lg:col-span-2"><InOutChart months={chart} /></Card>
+        <Card title="Tồn kho theo nhóm hàng" icon={PieChart}><GroupDonut groups={groups} /></Card>
       </div>
       <ViewTabs lot={false} />
       <ListToolbar
