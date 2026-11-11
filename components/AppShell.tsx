@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ChevronLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { getVisibleNav, getVisibleSecondaryNav, getBottomNav, navItems, navGroups } from "@/config/nav";
+import { getVisibleNav, getVisibleSecondaryNav, getBottomNav, navItems, navGroups, navTone } from "@/config/nav";
 import { brand } from "@/config/brand";
 import { BrandLogo } from "./BrandLogo";
 import { UserAvatar } from "./ui";
@@ -101,10 +101,10 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
                           href={href}
                           aria-label={label}
                           aria-current={on ? "page" : undefined}
-                          className={`group relative flex items-center justify-center ${collapsed ? "" : "lg:justify-start"} gap-3 h-9 px-3 rounded-xl text-sm font-medium transition active:scale-[0.97] ${on ? "text-primary-strong font-semibold" : "text-muted hover:bg-soft hover:text-fg"}`}
+                          className={`group relative flex items-center justify-center ${collapsed ? "" : "lg:justify-start"} gap-3 h-11 px-2 rounded-xl text-[15px] font-semibold transition active:scale-[0.97] ${on ? "text-white" : "text-fg hover:bg-soft"}`}
                         >
-                          {on && <motion.span layoutId="nav-active" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-xl bg-primary-soft" />}
-                          <Icon className="relative w-5 h-5 shrink-0" />
+                          {on && <motion.span layoutId="nav-active" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 shadow-md shadow-sky-600/25" />}
+                          <span className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${on ? "bg-white/20 text-white ring-1 ring-white/30" : `${navTone[href] ?? "bg-soft text-muted"} group-hover:scale-105`}`}><Icon className="w-[18px] h-[18px]" /></span>
                           <span className={`relative flex-1 ${showWide}`}>{label}</span>
                           {n > 0 && <span className={`relative min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold items-center justify-center tabular-nums ${href === "/phieu" ? "bg-primary-soft text-primary-strong" : "bg-accent text-white"} ${collapsed ? "hidden" : "hidden lg:flex"}`}>{count(n)}</span>}
                           {n > 0 && <span className={`absolute top-1.5 right-1/2 translate-x-4 w-2 h-2 rounded-full ring-2 ring-surface ${href === "/phieu" ? "bg-primary" : "bg-accent"} ${showRail}`} />}
@@ -200,7 +200,7 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
         <nav className="grid grid-cols-2 gap-2 md:hidden" aria-label="Mục khác">
           {visibleSecondary.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} onClick={() => setMenu(false)} className={`relative flex items-center gap-2.5 p-3 rounded-xl border text-sm font-medium active:scale-95 transition ${isActive(path, href) ? "border-primary bg-primary-soft text-primary-strong" : "border-line text-fg"}`}>
-              <span className="icon-tile w-8 h-8 text-primary"><Icon className="w-[18px] h-[18px]" /></span>{label}
+              <span className={`flex w-8 h-8 shrink-0 items-center justify-center rounded-lg ${navTone[href] ?? "bg-soft text-muted"}`}><Icon className="w-[18px] h-[18px]" /></span>{label}
               {(badges[href] ?? 0) > 0 && <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-accent text-white text-[11px] font-bold flex items-center justify-center">{count(badges[href])}</span>}
             </Link>
           ))}
