@@ -133,3 +133,25 @@ select v.doc::uuid, v.item::uuid, v.q, v.price from (values
 ) v(doc, item, q, price)
 where not exists (select 1 from stock_doc_items where doc_id = v.doc::uuid);
 update stock_docs d set total = (select coalesce(sum(amount), 0) from stock_doc_items where doc_id = d.id) where id::text like '90000000-%';
+
+-- K2.1: hóa chất theo lô + hạn dùng (1 lô sắp hết hạn, 1 lô đã hết hạn), máy theo serial; kho mặc định từng mặt hàng
+update product_services set warehouse_id = 'a0000000-0000-0000-0000-000000000002' where id = '50000000-0000-0000-0000-000000000005' and warehouse_id is null;
+insert into product_services (id, code, name, kind, unit, description, price, vat_rate, min_stock, supplier_id, track_lot, track_serial, warehouse_id) values
+  ('50000000-0000-0000-0000-000000000009', 'HC-GLU', 'Thuốc thử Glucose (GOD-PAP)', 'vat_tu', 'Hộp', 'Hộp 4 x 50 ml', 650000, 5, 6, '80000000-0000-0000-0000-000000000002', true, false, 'a0000000-0000-0000-0000-000000000003'),
+  ('50000000-0000-0000-0000-000000000010', 'HH-DIL', 'Dung dịch pha loãng huyết học', 'vat_tu', 'Can', 'Can 20 lít', 1100000, 5, 3, '80000000-0000-0000-0000-000000000002', true, false, 'a0000000-0000-0000-0000-000000000004'),
+  ('50000000-0000-0000-0000-000000000011', 'TB-BA88', 'Máy sinh hóa bán tự động BA-88 (mẫu)', 'thiet_bi', 'Máy', null, 52000000, null, 0, '80000000-0000-0000-0000-000000000001', false, true, 'a0000000-0000-0000-0000-000000000002')
+on conflict (id) do nothing;
+insert into stock_docs (id, code, kind, doc_date, supplier_id, reason, partner_name, created_by) values
+  ('90000000-0000-0000-0000-000000000004', 'PN-0000-0003', 'in', current_date - 30, '80000000-0000-0000-0000-000000000002', 'Nhập mua hàng', 'Lê Minh Khang', '00000000-0000-0000-0000-0000000000f1')
+on conflict (id) do nothing;
+insert into stock_doc_items (doc_id, item_id, quantity, unit_price, warehouse_id, lot_no, expiry_date, serial)
+select '90000000-0000-0000-0000-000000000004'::uuid, v.item::uuid, v.q, v.price, v.wh::uuid, v.lot, v.exp, v.sn from (values
+  ('50000000-0000-0000-0000-000000000009', 4, 520000, 'a0000000-0000-0000-0000-000000000003', 'GLU2401', current_date + 45, ''),
+  ('50000000-0000-0000-0000-000000000009', 10, 520000, 'a0000000-0000-0000-0000-000000000003', 'GLU2409', current_date + 400, ''),
+  ('50000000-0000-0000-0000-000000000009', 2, 520000, 'a0000000-0000-0000-0000-000000000003', 'GLU2312', current_date - 10, ''),
+  ('50000000-0000-0000-0000-000000000010', 5, 900000, 'a0000000-0000-0000-0000-000000000004', 'DIL2405', current_date + 150, ''),
+  ('50000000-0000-0000-0000-000000000011', 1, 47000000, 'a0000000-0000-0000-0000-000000000002', '', null::date, 'BA88-0001'),
+  ('50000000-0000-0000-0000-000000000011', 1, 47000000, 'a0000000-0000-0000-0000-000000000002', '', null::date, 'BA88-0002')
+) v(item, q, price, wh, lot, exp, sn)
+where not exists (select 1 from stock_doc_items where doc_id = '90000000-0000-0000-0000-000000000004');
+update stock_docs d set total = (select coalesce(sum(amount), 0) from stock_doc_items where doc_id = d.id) where id = '90000000-0000-0000-0000-000000000004';

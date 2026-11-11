@@ -8,19 +8,21 @@ import { fmtVND } from "@/lib/sales";
 import { stockReasons as reasons } from "@/lib/stock-labels";
 import { createStockDoc } from "../actions";
 
-type Item = { id: string; code: string; name: string; unit: string; qty: number; cost: number; price: number };
+type Item = { id: string; code: string; name: string; unit: string; cost: number; price: number; track_lot: boolean; track_serial: boolean; warehouse_id: string | null };
+type Lot = { item_id: string; warehouse_id: string; lot_no: string; serial: string; expiry_date: string | null; qty: number };
 type Opt = { id: string; name: string; code?: string; contact?: string | null };
-type Line = { key: number; text: string; item_id: string; quantity: string; unit_price: string };
+type Line = { key: number; text: string; item_id: string; quantity: string; unit_price: string; lot_no: string; expiry_date: string; serial: string };
 type Kind = "in" | "out";
 
 const label = (it: Item) => `${it.code} · ${it.name}`;
 const num = (s: string) => Number(s.replace(/\./g, "").replace(",", ".")) || 0;
+const dmy = (d: string | null) => (d ? d.split("-").reverse().join("/") : "");
 let seq = 0;
-const blank = (): Line => ({ key: ++seq, text: "", item_id: "", quantity: "", unit_price: "" });
+const blank = (): Line => ({ key: ++seq, text: "", item_id: "", quantity: "", unit_price: "", lot_no: "", expiry_date: "", serial: "" });
 
-// Phiếu nhập kho (01-VT) / xuất kho (02-VT): gõ mã hoặc tên hàng, hiện tồn hiện có, kiểm đủ tồn trước khi lưu
-export function StockForm({ items, suppliers, customers, today, initKind, initSupplier, initLines }: {
-  items: Item[]; suppliers: Opt[]; customers: Opt[]; today: string; initKind: Kind; initSupplier?: string; initLines?: { item_id: string; quantity: number }[];
+// Phiếu nhập/xuất kho theo kho: hóa chất bắt buộc số lô + hạn dùng, máy ghi serial; xuất gợi ý lô hết hạn trước (FEFO)
+export function StockForm({ items, lots, warehouses, suppliers, customers, today, initKind, initSupplier, initLines }: {
+  items: Item[]; lots: Lot[]; warehouses: Opt[]; suppliers: Opt[]; customers: Opt[]; today: string; initKind: Kind; initSupplier?: string; initLines?: { item_id: string; quantity: number }[];
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -32,49 +34,77 @@ export function StockForm({ items, suppliers, customers, today, initKind, initSu
   const fromInit = (k: Kind) => {
     const lines = (initLines ?? []).flatMap((l) => {
       const it = byId.get(l.item_id);
-      return it ? [{ key: ++seq, text: label(it), item_id: it.id, quantity: String(l.quantity), unit_price: priceFor(it, k) }] : [];
+      return it ? [{ ...blank(), text: label(it), item_id: it.id, quantity: String(l.quantity), unit_price: priceFor(it, k) }] : [];
     });
     return lines.length ? lines : [blank(), blank()];
   };
   const [kind, setKind] = useState<Kind>(initKind);
   const [lines, setLines] = useState<Line[]>(() => fromInit(initKind));
   const [head, setHead] = useState({
-    doc_date: today, supplier_id: initSupplier ?? "", customer_id: "", reason: reasons[initKind][0],
+    doc_date: today, warehouse_id: byId.get(initLines?.[0]?.item_id ?? "")?.warehouse_id ?? warehouses[0]?.id ?? "",
+    supplier_id: initSupplier ?? "", customer_id: "", reason: reasons[initKind][0],
     partner_name: suppliers.find((s) => s.id === initSupplier)?.contact ?? "", invoice_no: "", note: "",
   });
+
+  // Lô/serial còn tồn của kho đang chọn, theo mặt hàng (đã xếp FEFO từ server)
+  const lotsOf = (itemId: string) => lots.filter((l) => l.item_id === itemId && l.warehouse_id === head.warehouse_id);
+  const usable = (l: Lot) => !l.expiry_date || l.expiry_date >= head.doc_date;
+  const onHand = (itemId: string) => lotsOf(itemId).reduce((s, l) => s + l.qty, 0);
 
   const switchKind = (k: Kind) => {
     setKind(k);
     setHead((h) => ({ ...h, reason: reasons[k][0], partner_name: "" }));
-    setLines((ls) => ls.map((l) => { const it = byId.get(l.item_id); return it ? { ...l, unit_price: priceFor(it, k) } : l; }));
+    setLines((ls) => ls.map((l) => { const it = byId.get(l.item_id); return it ? { ...l, unit_price: priceFor(it, k), lot_no: "", expiry_date: "", serial: "" } : l; }));
   };
   const setLine = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const pick = (key: number, text: string) => {
     const t = text.trim().toLowerCase();
     const it = byLabel.get(t) ?? byCode.get(t);
-    setLine(key, it ? { text: label(it), item_id: it.id, unit_price: priceFor(it, kind) } : { text, item_id: "" });
+    setLine(key, it ? { text: label(it), item_id: it.id, unit_price: priceFor(it, kind), lot_no: "", expiry_date: "", serial: "", ...(it.track_serial ? { quantity: "1" } : {}) } : { text, item_id: "" });
   };
 
-  // Gộp số lượng theo mặt hàng để kiểm tồn khi một mã nằm ở nhiều dòng
+  // Kiểm tồn theo lô: dòng chọn lô đích danh so với lô đó; dòng "tự động" so với tổng lô còn hạn
   const valid = lines.filter((l) => l.item_id && num(l.quantity) > 0);
   const want = new Map<string, number>();
-  valid.forEach((l) => want.set(l.item_id, (want.get(l.item_id) ?? 0) + num(l.quantity)));
-  const short = kind === "out" ? [...want].filter(([id, q]) => q > (byId.get(id)?.qty ?? 0)).map(([id]) => byId.get(id)!) : [];
+  valid.forEach((l) => {
+    const it = byId.get(l.item_id)!;
+    const k = `${l.item_id}|${it.track_lot && !l.lot_no ? "*" : l.lot_no}|${l.serial}`;
+    want.set(k, (want.get(k) ?? 0) + num(l.quantity));
+  });
+  const avail = (k: string) => {
+    const [itemId, lot, serial] = k.split("|");
+    const ls = lotsOf(itemId).filter((l) => l.serial === serial);
+    return lot === "*" ? ls.filter(usable).reduce((s, l) => s + l.qty, 0) : ls.filter((l) => l.lot_no === lot).reduce((s, l) => s + l.qty, 0);
+  };
+  const shortKeys = kind === "out" ? [...want].filter(([k, q]) => q > avail(k)).map(([k]) => k) : [];
+  const isShort = (l: Line) => { const it = byId.get(l.item_id); return !!it && shortKeys.includes(`${l.item_id}|${it.track_lot && !l.lot_no ? "*" : l.lot_no}|${l.serial}`); };
   const unknown = lines.filter((l) => l.text.trim() && !l.item_id).length;
+  const needLot = kind === "in" ? valid.filter((l) => byId.get(l.item_id)!.track_lot && (!l.lot_no.trim() || !l.expiry_date)).length : 0;
+  const needSerial = valid.filter((l) => byId.get(l.item_id)!.track_serial && (!l.serial.trim() || num(l.quantity) !== 1)).length;
+  const serials = valid.filter((l) => l.serial.trim()).map((l) => `${l.item_id}|${l.serial.trim()}`);
+  const dupSerial = serials.length !== new Set(serials).size;
   const total = valid.reduce((s, l) => s + Math.round(num(l.quantity) * num(l.unit_price)), 0);
   const problems = [
+    !head.warehouse_id && "chưa chọn kho",
     kind === "in" && !head.supplier_id && "chưa chọn nhà cung cấp",
     !valid.length && "chưa có dòng hàng hợp lệ",
     unknown > 0 && `${unknown} dòng chưa chọn đúng mặt hàng trong danh mục`,
-    short.length > 0 && `không đủ tồn: ${short.map((i) => `${i.code} (còn ${i.qty})`).join(", ")}`,
+    needLot > 0 && `${needLot} dòng hóa chất thiếu số lô hoặc hạn sử dụng`,
+    needSerial > 0 && `${needSerial} dòng máy cần serial, mỗi dòng 1 chiếc`,
+    dupSerial && "trùng serial",
+    shortKeys.length > 0 && `không đủ tồn tại kho đã chọn: ${[...new Set(shortKeys.map((k) => byId.get(k.split("|")[0])!.code))].join(", ")}`,
   ].filter(Boolean) as string[];
 
   const reset = () => { setLines([blank(), blank()]); setHead((h) => ({ ...h, supplier_id: "", customer_id: "", partner_name: "", invoice_no: "", note: "" })); };
   const save = () => start(async () => {
     const res = await createStockDoc({
-      kind, doc_date: head.doc_date, supplier_id: kind === "in" ? head.supplier_id || null : null, customer_id: kind === "out" ? head.customer_id || null : null,
+      kind, doc_date: head.doc_date, warehouse_id: head.warehouse_id,
+      supplier_id: kind === "in" ? head.supplier_id || null : null, customer_id: kind === "out" ? head.customer_id || null : null,
       reason: head.reason, partner_name: head.partner_name, invoice_no: kind === "in" ? head.invoice_no : null, note: head.note,
-      items: valid.map((l) => ({ item_id: l.item_id, quantity: num(l.quantity), unit_price: num(l.unit_price) })),
+      items: valid.map((l) => ({
+        item_id: l.item_id, quantity: num(l.quantity), unit_price: num(l.unit_price),
+        lot_no: l.lot_no.trim() || null, expiry_date: kind === "in" ? l.expiry_date || null : null, serial: l.serial.trim() || null,
+      })),
     });
     if (res.error || !res.id) { toast(res.error ?? "Không lưu được phiếu", true); return; }
     toast("Đã lưu phiếu");
@@ -83,6 +113,46 @@ export function StockForm({ items, suppliers, customers, today, initKind, initSu
 
   const field = (lbl: string, el: React.ReactNode) => <label className="block"><span className="label">{lbl}</span>{el}</label>;
   const set = (k: keyof typeof head) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setHead((h) => ({ ...h, [k]: e.target.value }));
+
+  // Ô lô / HSD / serial dưới dòng hàng
+  const lotFields = (l: Line, it: Item, i: number) => {
+    if (kind === "in") return (
+      <div className="col-span-3 lg:col-span-8 lg:pl-10 grid grid-cols-2 sm:grid-cols-3 gap-2">
+        {it.track_lot && <>
+          <input value={l.lot_no} onChange={(e) => setLine(l.key, { lot_no: e.target.value })} className={`input ${!l.lot_no.trim() ? "border-amber-400" : ""}`} placeholder="Số lô *" aria-label={`Số lô dòng ${i + 1}`} />
+          <label className="flex items-center gap-2"><span className="text-xs text-muted whitespace-nowrap">HSD *</span><input type="date" value={l.expiry_date} onChange={(e) => setLine(l.key, { expiry_date: e.target.value })} className={`input ${!l.expiry_date ? "border-amber-400" : ""}`} aria-label={`Hạn sử dụng dòng ${i + 1}`} /></label>
+        </>}
+        {it.track_serial && <input value={l.serial} onChange={(e) => setLine(l.key, { serial: e.target.value })} className={`input ${!l.serial.trim() ? "border-amber-400" : ""}`} placeholder="Số serial *" aria-label={`Serial dòng ${i + 1}`} />}
+      </div>
+    );
+    const ls = lotsOf(it.id);
+    const auto = it.track_lot && !l.lot_no ? fefoPlan(ls.filter((x) => x.serial === l.serial && usable(x)), num(l.quantity)) : [];
+    const chosen = ls.find((x) => x.lot_no === l.lot_no && x.serial === l.serial);
+    const expired = chosen && !usable(chosen);
+    return (
+      <div className="col-span-3 lg:col-span-8 lg:pl-10 space-y-1">
+        <div className="grid sm:grid-cols-2 gap-2">
+          {it.track_lot && (
+            <select value={l.lot_no} onChange={(e) => setLine(l.key, { lot_no: e.target.value })} className={`input ${expired ? "border-danger" : ""}`} aria-label={`Lô xuất dòng ${i + 1}`}>
+              <option value="">Tự động: lô hết hạn trước (FEFO)</option>
+              {[...new Map(ls.filter((x) => x.serial === l.serial).map((x) => [x.lot_no, x])).values()].map((x) => (
+                <option key={x.lot_no} value={x.lot_no}>{x.lot_no} · HSD {dmy(x.expiry_date) || "—"} · còn {x.qty.toLocaleString("vi-VN")}{usable(x) ? "" : " · HẾT HẠN"}</option>
+              ))}
+            </select>
+          )}
+          {it.track_serial && (
+            <select value={l.serial} onChange={(e) => setLine(l.key, { serial: e.target.value, quantity: "1" })} className={`input ${!l.serial ? "border-amber-400" : ""}`} aria-label={`Serial dòng ${i + 1}`}>
+              <option value="">— Chọn serial —</option>
+              {ls.filter((x) => !it.track_lot || x.lot_no === l.lot_no || !l.lot_no).map((x) => <option key={`${x.lot_no}|${x.serial}`} value={x.serial}>{x.serial}{x.lot_no ? ` · lô ${x.lot_no}` : ""}</option>)}
+            </select>
+          )}
+        </div>
+        {auto.length > 0 && <p className="text-xs text-muted">Sẽ xuất: {auto.map((x) => `lô ${x.lot_no} (HSD ${dmy(x.expiry_date) || "—"}) × ${x.take.toLocaleString("vi-VN")}`).join("; ")}</p>}
+        {expired && <p className="text-xs text-danger flex items-center gap-1"><AlertCircle className="w-3.5 h-3.5" />Lô {chosen.lot_no} đã hết hạn {dmy(chosen.expiry_date)}: chỉ xuất khi hủy/trả hàng.</p>}
+        {it.track_lot && !l.lot_no && ls.some((x) => !usable(x)) && <p className="text-xs text-amber-700">Có lô đã hết hạn trong kho, không tự xuất.</p>}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-3">
@@ -98,6 +168,14 @@ export function StockForm({ items, suppliers, customers, today, initKind, initSu
       <section className="card p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div><span className="label">Số phiếu</span><p className="input bg-soft text-primary-strong font-semibold text-sm flex items-center">{kind === "in" ? "PN" : "PX"}-{head.doc_date.slice(2, 4)}{head.doc_date.slice(5, 7)}-… (tự đánh khi lưu)</p></div>
         {field("Ngày", <input type="date" value={head.doc_date} onChange={set("doc_date")} className="input" required />)}
+        {field(kind === "in" ? "Nhập tại kho *" : "Xuất tại kho *", (
+          <select value={head.warehouse_id} className="input" onChange={(e) => {
+            setHead((h) => ({ ...h, warehouse_id: e.target.value }));
+            if (kind === "out") setLines((ls) => ls.map((l) => ({ ...l, lot_no: "", serial: "" })));
+          }}>
+            {warehouses.map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
+          </select>
+        ))}
         {kind === "in" ? <>
           {field("Nhà cung cấp *", (
             <select value={head.supplier_id} className="input" onChange={(e) => {
@@ -128,12 +206,12 @@ export function StockForm({ items, suppliers, customers, today, initKind, initSu
       <section className="card p-3 sm:p-4">
         <datalist id="stock-items">{items.map((i) => <option key={i.id} value={label(i)} />)}</datalist>
         <div className="hidden lg:grid grid-cols-[2rem_minmax(0,1fr)_5rem_6rem_7rem_9rem_9rem_2.5rem] gap-2 px-1 pb-2 text-xs font-medium text-muted border-b border-line">
-          <span>STT</span><span>Mã hoặc tên hàng</span><span>ĐVT</span><span className="text-right">Tồn hiện có</span><span className="text-right">Số lượng</span><span className="text-right">{kind === "in" ? "Đơn giá nhập" : "Đơn giá (giá vốn)"}</span><span className="text-right">Thành tiền</span><span />
+          <span>STT</span><span>Mã hoặc tên hàng</span><span>ĐVT</span><span className="text-right">Tồn tại kho</span><span className="text-right">Số lượng</span><span className="text-right">{kind === "in" ? "Đơn giá nhập" : "Đơn giá (giá vốn)"}</span><span className="text-right">Thành tiền</span><span />
         </div>
         <ul className="divide-y divide-line">
           {lines.map((l, i) => {
             const it = byId.get(l.item_id);
-            const over = kind === "out" && it && (want.get(it.id) ?? 0) > it.qty;
+            const over = kind === "out" && isShort(l);
             return (
               <li key={l.key} className="py-2.5 grid grid-cols-[2rem_minmax(0,1fr)_2.5rem] lg:grid-cols-[2rem_minmax(0,1fr)_5rem_6rem_7rem_9rem_9rem_2.5rem] gap-2 items-center">
                 <span className="text-sm text-muted tabular-nums">{i + 1}</span>
@@ -141,11 +219,12 @@ export function StockForm({ items, suppliers, customers, today, initKind, initSu
                 <button type="button" onClick={() => setLines((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== l.key) : [blank()]))} className="lg:order-last w-9 h-9 rounded-lg flex items-center justify-center text-subtle hover:bg-danger-soft hover:text-danger" aria-label={`Xóa dòng ${i + 1}`}><X className="w-4 h-4" /></button>
                 <div className="col-span-3 lg:col-span-5 grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-[5rem_6rem_7rem_9rem_9rem] gap-2 items-center">
                   <span className="text-sm text-muted"><span className="lg:hidden">ĐVT: </span>{it?.unit ?? "—"}</span>
-                  <span className={`text-sm text-right tabular-nums ${over ? "text-danger font-semibold" : "text-muted"}`}><span className="lg:hidden">Tồn: </span>{it ? it.qty.toLocaleString("vi-VN") : "—"}</span>
-                  <input inputMode="decimal" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} className={`input text-right tabular-nums ${over ? "border-danger" : ""}`} placeholder="Số lượng" aria-label={`Số lượng dòng ${i + 1}`} />
+                  <span className={`text-sm text-right tabular-nums ${over ? "text-danger font-semibold" : "text-muted"}`}><span className="lg:hidden">Tồn: </span>{it ? onHand(it.id).toLocaleString("vi-VN") : "—"}</span>
+                  <input inputMode="decimal" value={l.quantity} readOnly={it?.track_serial} onChange={(e) => setLine(l.key, { quantity: e.target.value })} className={`input text-right tabular-nums ${over ? "border-danger" : ""}`} placeholder="Số lượng" aria-label={`Số lượng dòng ${i + 1}`} />
                   <input inputMode="numeric" value={l.unit_price ? Number(l.unit_price.replace(/\D/g, "")).toLocaleString("vi-VN") : ""} onChange={(e) => setLine(l.key, { unit_price: e.target.value.replace(/\D/g, "") })} className="input text-right tabular-nums" placeholder="Đơn giá" aria-label={`Đơn giá dòng ${i + 1}`} />
                   <span className="col-span-2 sm:col-span-1 text-right font-semibold tabular-nums">{fmtVND(Math.round(num(l.quantity) * num(l.unit_price)))}</span>
                 </div>
+                {it && (it.track_lot || it.track_serial) && lotFields(l, it, i)}
               </li>
             );
           })}
@@ -163,7 +242,20 @@ export function StockForm({ items, suppliers, customers, today, initKind, initSu
           <button type="button" onClick={save} disabled={pending || problems.length > 0} className="btn-primary"><Save className="w-4 h-4" />{pending ? "Đang lưu..." : "Lưu phiếu"}</button>
         </div>
       </div>
-      <p className="text-xs text-muted">Khi lưu: số phiếu tự đánh tiếp theo tháng, tồn kho cập nhật ngay, rồi mở bản in theo mẫu {kind === "in" ? "01-VT" : "02-VT"} (in hoặc lưu PDF).</p>
+      <p className="text-xs text-muted">Khi lưu: số phiếu tự đánh tiếp theo tháng, tồn kho theo kho/lô cập nhật ngay, rồi mở bản in theo mẫu {kind === "in" ? "01-VT" : "02-VT"} (in hoặc lưu PDF).</p>
     </div>
   );
+}
+
+// Chia số lượng xuất theo lô còn hạn, hết hạn sớm nhất trước (khớp stock_doc_create phía DB)
+function fefoPlan(lots: Lot[], qty: number) {
+  const out: (Lot & { take: number })[] = [];
+  let left = qty;
+  for (const l of [...lots].sort((a, b) => (a.expiry_date ?? "9999").localeCompare(b.expiry_date ?? "9999") || a.lot_no.localeCompare(b.lot_no))) {
+    if (left <= 0) break;
+    const take = Math.min(left, l.qty);
+    out.push({ ...l, take });
+    left -= take;
+  }
+  return out;
 }

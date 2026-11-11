@@ -7,7 +7,7 @@ import { getQuoteSettings } from "@/lib/quote-settings";
 import { vndInWords } from "@/lib/sales";
 import { createClient } from "@/lib/supabase/server";
 
-type Item = { id: string; quantity: number; unit_price: number; amount: number; product_services: { code: string; name: string; unit: string } | null };
+type Item = { id: string; quantity: number; unit_price: number; amount: number; lot_no: string; expiry_date: string | null; serial: string; warehouses: { name: string } | null; product_services: { code: string; name: string; unit: string } | null };
 type D = {
   id: string; code: string; kind: "in" | "out"; doc_date: string; reason: string | null; partner_name: string | null; invoice_no: string | null; note: string | null; total: number;
   suppliers: { name: string; address: string | null } | null; customers: { name: string; address: string | null } | null; creator: { full_name: string } | null; stock_doc_items: Item[];
@@ -31,7 +31,7 @@ export default async function PrintStockDoc({ params }: { params: Promise<{ id: 
   const supabase = await createClient();
   const [s, { data }] = await Promise.all([
     getQuoteSettings(),
-    supabase.from("stock_docs").select("*, suppliers(name, address), customers(name, address), creator:profiles!created_by(full_name), stock_doc_items(id, quantity, unit_price, amount, product_services(code, name, unit))").eq("id", id).maybeSingle(),
+    supabase.from("stock_docs").select("*, suppliers(name, address), customers(name, address), creator:profiles!created_by(full_name), stock_doc_items(id, quantity, unit_price, amount, lot_no, expiry_date, serial, warehouses(name), product_services(code, name, unit))").eq("id", id).maybeSingle(),
   ]);
   if (!data) notFound();
   const d = data as unknown as D;
@@ -39,6 +39,7 @@ export default async function PrintStockDoc({ params }: { params: Promise<{ id: 
   const [yy, mm, dd] = d.doc_date.split("-");
   const th = "border border-black px-1.5 py-1 font-bold text-center align-middle";
   const td = "border border-black px-1.5 py-1 align-top";
+  const whNames = [...new Set(d.stock_doc_items.map((it) => it.warehouses?.name).filter(Boolean))].join(", ") || "Kho công ty";
   const signers = inDoc
     ? ["Người lập phiếu", "Người giao hàng", "Thủ kho", "Kế toán trưởng"]
     : ["Người lập phiếu", "Người nhận hàng", "Thủ kho", "Kế toán trưởng", "Giám đốc"];
@@ -77,12 +78,12 @@ export default async function PrintStockDoc({ params }: { params: Promise<{ id: 
             <p>- Họ và tên người giao: {d.partner_name ?? ""}</p>
             <p>- Theo hóa đơn số {d.invoice_no || "........"} của {d.suppliers?.name ?? ""}</p>
             <p>- Lý do nhập: {d.reason ?? ""}</p>
-            <p>- Nhập tại kho: Kho công ty</p>
+            <p>- Nhập tại kho: {whNames}</p>
           </> : <>
             <p>- Họ và tên người nhận hàng: {d.partner_name ?? ""}{d.customers && <> — Đơn vị: {d.customers.name}</>}</p>
             {d.customers?.address && <p>- Địa chỉ: {d.customers.address}</p>}
             <p>- Lý do xuất kho: {d.reason ?? ""}</p>
-            <p>- Xuất tại kho: Kho công ty</p>
+            <p>- Xuất tại kho: {whNames}</p>
           </>}
           {d.note && <p>- Ghi chú: {d.note}</p>}
         </div>
@@ -108,7 +109,10 @@ export default async function PrintStockDoc({ params }: { params: Promise<{ id: 
             {d.stock_doc_items.map((it, i) => (
               <tr key={it.id}>
                 <td className={`${td} text-center`}>{i + 1}</td>
-                <td className={td}>{it.product_services?.name}</td>
+                <td className={td}>
+                  {it.product_services?.name}
+                  {(it.lot_no || it.serial) && <span className="block text-[12px] italic">{[it.lot_no && `Số lô: ${it.lot_no}`, it.expiry_date && `HSD: ${it.expiry_date.split("-").reverse().join("/")}`, it.serial && `Serial: ${it.serial}`].filter(Boolean).join(" · ")}</span>}
+                </td>
                 <td className={`${td} text-center`}>{it.product_services?.code}</td>
                 <td className={`${td} text-center`}>{it.product_services?.unit}</td>
                 <td className={`${td} text-right`}>{q(it.quantity)}</td>

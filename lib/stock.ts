@@ -3,6 +3,7 @@ import { dayKey } from "./format";
 
 export type StockItem = {
   id: string; code: string; name: string; kind: string; unit: string; price: number; min_stock: number; supplier_id: string | null; active: boolean;
+  track_lot: boolean; track_serial: boolean; warehouse_id: string | null;
   opening: number; qty_in: number; qty_out: number; qty: number; cost: number; value: number; out90: number;
   daysLeft: number | null; below: boolean; need: number;
 };
@@ -26,7 +27,7 @@ export const daysLeftStyle = (it: StockItem) =>
 export async function loadStock(from: string, to = dayKey(new Date())): Promise<StockItem[]> {
   const supabase = await createClient();
   const [{ data: items }, { data: rep }] = await Promise.all([
-    supabase.from("product_services").select("id, code, name, kind, unit, price, min_stock, supplier_id, active").neq("kind", "dich_vu").order("code").limit(1000),
+    supabase.from("product_services").select("id, code, name, kind, unit, price, min_stock, supplier_id, active, track_lot, track_serial, warehouse_id").neq("kind", "dich_vu").order("code").limit(1000),
     supabase.rpc("stock_report", { p_from: from, p_to: to }),
   ]);
   const by = new Map(((rep ?? []) as Record<string, number | string | null>[]).map((r) => [r.item_id as string, r]));
@@ -49,4 +50,33 @@ export async function loadSuppliers(): Promise<Supplier[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("suppliers").select("*").order("code").limit(1000);
   return (data ?? []) as Supplier[];
+}
+
+export type Warehouse = { id: string; code: string; name: string; active: boolean };
+export type Lot = { item_id: string; warehouse_id: string; lot_no: string; serial: string; expiry_date: string | null; qty: number };
+
+export async function loadWarehouses(): Promise<Warehouse[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("warehouses").select("id, code, name, active").order("sort").order("code");
+  return (data ?? []) as Warehouse[];
+}
+
+// Lô/serial còn tồn (qty > 0), hết hạn sớm nhất trước (FEFO)
+// shortcut: tối đa 5000 lô còn tồn; vượt mức thì lọc theo kho/mặt hàng phía DB
+export async function loadLots(): Promise<Lot[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("stock_lots").select("item_id, warehouse_id, lot_no, serial, expiry_date, qty").gt("qty", 0)
+    .order("expiry_date", { nullsFirst: false }).order("lot_no").limit(5000);
+  return ((data ?? []) as Lot[]).map((l) => ({ ...l, qty: Number(l.qty) }));
+}
+
+// Cảnh báo hạn dùng của lô so với ngày `today` (YYYY-MM-DD)
+export function expiryState(exp: string | null, today: string): { label: string; className: string } | null {
+  if (!exp) return null;
+  const days = Math.round((Date.parse(exp) - Date.parse(today)) / 864e5);
+  const d = exp.split("-").reverse().join("/");
+  if (days < 0) return { label: `Hết hạn ${d}`, className: "bg-danger-soft text-danger border-danger/30" };
+  if (days < 90) return { label: `HSD ${d} (còn ${days} ngày)`, className: "bg-danger-soft text-danger border-danger/30" };
+  if (days < 180) return { label: `HSD ${d}`, className: "bg-amber-50 text-amber-700 border-amber-200" };
+  return { label: `HSD ${d}`, className: "bg-emerald-50 text-emerald-700 border-emerald-200" };
 }

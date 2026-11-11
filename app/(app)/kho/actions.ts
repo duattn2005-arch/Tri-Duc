@@ -5,9 +5,9 @@ import { requireRole } from "@/lib/auth";
 import { must, run, str } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
 
-export type StockLine = { item_id: string; quantity: number; unit_price: number };
+export type StockLine = { item_id: string; quantity: number; unit_price: number; lot_no?: string | null; expiry_date?: string | null; serial?: string | null };
 export type StockDocInput = {
-  kind: "in" | "out"; doc_date: string; supplier_id: string | null; customer_id: string | null;
+  kind: "in" | "out"; doc_date: string; warehouse_id: string; supplier_id: string | null; customer_id: string | null;
   reason: string | null; partner_name: string | null; invoice_no: string | null; note: string | null; items: StockLine[];
 };
 
@@ -20,6 +20,7 @@ export async function createStockDoc(input: StockDocInput): Promise<{ error?: st
     const items = input.items.filter((l) => l.item_id && Number(l.quantity) > 0);
     if (!items.length) throw new Error("Phiếu chưa có dòng hàng hợp lệ");
     if (items.some((l) => !(Number(l.unit_price) >= 0 && Number(l.unit_price) < 1e12 && Number(l.quantity) < 1e9))) throw new Error("Số lượng hoặc đơn giá không hợp lệ");
+    if (items.some((l) => (l.expiry_date && !/^\d{4}-\d{2}-\d{2}$/.test(l.expiry_date)) || (l.lot_no ?? "").length > 60 || (l.serial ?? "").length > 80)) throw new Error("Số lô, hạn dùng hoặc serial không hợp lệ");
     const supabase = await createClient();
     const id = must(await supabase.rpc("stock_doc_create", { p: { ...input, items } })) as string;
     revalidatePath("/kho", "layout");
@@ -53,14 +54,17 @@ export async function saveSupplier(id: string | null, fd: FormData) {
   });
 }
 
-// Định mức tồn tối thiểu + nhà cung cấp thường mua của một mặt hàng
+// Định mức tồn tối thiểu, nhà cung cấp thường mua, kho mặc định, quản lý theo lô/serial của một mặt hàng
 export async function saveStockSetting(id: string, fd: FormData) {
   return run(async () => {
     await requireRole("admin", "warehouse");
     const min_stock = Number(String(fd.get("min_stock") ?? "0").replace(",", "."));
     if (!(min_stock >= 0 && min_stock < 1e9)) throw new Error("Tồn tối thiểu không hợp lệ");
     const supabase = await createClient();
-    must(await supabase.from("product_services").update({ min_stock, supplier_id: str(fd, "supplier_id"), updated_at: new Date().toISOString() }).eq("id", id));
+    must(await supabase.from("product_services").update({
+      min_stock, supplier_id: str(fd, "supplier_id"), warehouse_id: str(fd, "warehouse_id"),
+      track_lot: fd.get("track_lot") === "on", track_serial: fd.get("track_serial") === "on", updated_at: new Date().toISOString(),
+    }).eq("id", id));
     revalidatePath("/kho", "layout");
   });
 }

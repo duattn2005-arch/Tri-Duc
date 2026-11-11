@@ -511,4 +511,33 @@ await as(KHO, `update product_services set min_stock = 4 where id = $1`, [LAMP])
 assert.ok((await as(KHO, `select * from stock_monthly(current_date - 365)`)).rows.length >= 1);
 console.log("warehouse ok");
 
+// K2.1: kho, lô + HSD (FEFO), serial
+const GLU = "50000000-0000-0000-0000-000000000009", BA88 = "50000000-0000-0000-0000-000000000011";
+const KSH = "a0000000-0000-0000-0000-000000000003", KMM = "a0000000-0000-0000-0000-000000000002";
+const lots = async (item) => (await as(KHO, `select lot_no, serial, qty::float8 q from stock_lots where item_id = $1 and qty <> 0 order by lot_no, serial`, [item])).rows;
+assert.equal((await as(KHO, `select id from warehouses`)).rows.length, 4);
+assert.equal((await as(KTV1, `select id from warehouses`)).rows.length, 0);
+assert.equal((await as(KTV1, `select * from stock_lots`)).rows.length, 0);
+assert.deepEqual((await lots(GLU)).map((r) => [r.lot_no, r.q]), [["GLU2312", 2], ["GLU2401", 4], ["GLU2409", 10]]);
+await assert.rejects(mk(KHO, { kind: "in", supplier_id: "80000000-0000-0000-0000-000000000002", items: [{ item_id: GLU, quantity: 1 }] }), /số lô/);
+// Xuất không chọn lô: lấy lô còn hạn hết hạn sớm nhất trước, bỏ qua lô đã hết hạn
+const fefo = (await mk(KHO, { kind: "out", warehouse_id: KSH, items: [{ item_id: GLU, quantity: 6, unit_price: 650000 }] })).rows[0];
+assert.deepEqual((await lots(GLU)).map((r) => [r.lot_no, r.q]), [["GLU2312", 2], ["GLU2409", 8]]);
+assert.equal(Number(fefo.total), 3900000);
+await assert.rejects(mk(KHO, { kind: "out", warehouse_id: KSH, items: [{ item_id: GLU, quantity: 9 }] }), /Không đủ tồn kho/); // 8 còn hạn, lô hết hạn không tự lấy
+await assert.rejects(mk(KHO, { kind: "out", warehouse_id: KSH, items: [{ item_id: GLU, quantity: 3, lot_no: "GLU2312" }] }), /Không đủ tồn kho/);
+await mk(KHO, { kind: "out", warehouse_id: KSH, items: [{ item_id: GLU, quantity: 2, lot_no: "GLU2312" }] }); // xuất hủy lô hết hạn: chọn đích danh
+await assert.rejects(mk(KHO, { kind: "out", warehouse_id: KMM, items: [{ item_id: GLU, quantity: 1 }] }), /Không đủ tồn kho/); // kho khác không có
+await as(KHO, `select stock_doc_delete($1)`, [fefo.id]);
+assert.deepEqual((await lots(GLU)).map((r) => [r.lot_no, r.q]), [["GLU2401", 4], ["GLU2409", 10]]);
+// Serial: mỗi dòng 1 chiếc, không nhập trùng serial còn trong kho, xuất đúng serial
+await assert.rejects(mk(KHO, { kind: "in", supplier_id: "80000000-0000-0000-0000-000000000001", items: [{ item_id: BA88, quantity: 1, serial: "BA88-0001" }] }), /đang còn trong kho/);
+await assert.rejects(mk(KHO, { kind: "out", items: [{ item_id: BA88, quantity: 1 }] }), /serial/);
+await assert.rejects(mk(KHO, { kind: "out", items: [{ item_id: BA88, quantity: 2, serial: "BA88-0001" }] }), /mỗi dòng 1 chiếc/);
+await mk(KHO, { kind: "out", items: [{ item_id: BA88, quantity: 1, serial: "BA88-0001" }] }); // kho mặc định của mặt hàng (máy móc)
+await assert.rejects(mk(KHO, { kind: "out", items: [{ item_id: BA88, quantity: 1, serial: "BA88-0001" }] }), /Không đủ tồn kho/);
+assert.deepEqual((await lots(BA88)).map((r) => r.serial), ["BA88-0002"]);
+assert.equal(Number((await db.query(`select stock_qty($1) q`, [BA88])).rows[0].q), 1);
+console.log("lots ok");
+
 console.log("ALL PASSED");
