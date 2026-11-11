@@ -26,6 +26,8 @@ await db.exec(fs.readFileSync(`${root}/supabase/schema.sql`, "utf8"));
 await db.exec(`grant usage on schema public, auth to authenticated; grant all on all tables in schema public to authenticated;
   grant usage on all sequences in schema public to authenticated; grant execute on all functions in schema public to authenticated;`);
 await db.exec(fs.readFileSync(`${root}/supabase/seed.sql`, "utf8"));
+// DEMO=1 (npm run demo): thêm nhiều số liệu 12 tháng để xem dashboard; E2E không bật nên số liệu kiểm thử không đổi
+if (process.env.DEMO) await db.exec(fs.readFileSync(`${root}/supabase/demo.sql`, "utf8"));
 
 // Kiểu trả về giống PostgREST: date giữ chuỗi, numeric thành số, thời gian ISO
 const parsers = { 1082: (v) => v, 1700: (v) => Number(v), 1184: (v) => new Date(v).toISOString(), 1114: (v) => v };
