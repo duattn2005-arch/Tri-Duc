@@ -63,6 +63,15 @@ export const navTone: Record<string, string> = {
   "/ky-thuat-vien": T.violet, "/thong-bao": T.amber, "/dong-bo": T.slate,
 };
 
+// Icon + màu cho nhóm menu dạng mở/đóng (giống mục "Mua sắm" của MedEQ)
+export const navGroupMeta: Record<NavGroup, { icon: LucideIcon; tone: string }> = {
+  "Vận hành": { icon: ClipboardList, tone: T.rose },
+  "Thiết bị & QR": { icon: QrCode, tone: T.teal },
+  "Kinh doanh": { icon: BriefcaseBusiness, tone: T.indigo },
+  "Kho": { icon: Warehouse, tone: T.orange },
+  "Hệ thống": { icon: Settings2, tone: T.slate },
+};
+
 // Mobile bottom nav: Quét QR nằm giữa; bộ phận kinh doanh có thanh riêng
 export const bottomNav = ["/", "/phieu", "/quet", "/lich", "/thong-bao"];
 const salesBottomNav = ["/kinh-doanh", "/di-vien", "/bao-gia", "/khach-hang", "/thong-bao"];

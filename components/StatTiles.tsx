@@ -29,7 +29,7 @@ export function HeroBanner({ title, badge, sub, statLabel, statValue, statNote, 
 }) {
   const R = 32, C = 2 * Math.PI * R;
   return (
-    <div className="relative mb-4 overflow-hidden rounded-3xl bg-gradient-to-br ${tone} p-5 text-white shadow-lg sm:p-6">
+    <div className={`relative mb-4 overflow-hidden rounded-3xl bg-gradient-to-br ${tone} p-5 text-white shadow-lg sm:p-6`}>
       <span aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10" />
       <span aria-hidden className="pointer-events-none absolute -bottom-24 right-40 h-56 w-56 rounded-full bg-indigo-400/20" />
       <div className="relative flex flex-wrap items-center justify-between gap-5">

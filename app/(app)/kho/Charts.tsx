@@ -43,6 +43,29 @@ export function InOutChart({ months, empty = "Chưa có phiếu kho trong 12 th�
   );
 }
 
+// Xếp hạng thanh ngang (top N): nhãn + giá trị, thanh gradient theo tỉ lệ so với mục lớn nhất
+export function BarList({ data, count, empty = "Chưa có dữ liệu" }: { data: { label: string; value: number; sub?: string }[]; count?: boolean; empty?: string }) {
+  const max = Math.max(0, ...data.map((d) => d.value));
+  if (!max) return <Empty bare>{empty}</Empty>;
+  return (
+    <ol className="space-y-3">
+      {data.map((d, i) => (
+        <li key={d.label} className="flex items-center gap-3 text-sm">
+          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${i < 3 ? "bg-gradient-to-br from-sky-500 to-indigo-500 text-white" : "bg-soft text-muted"}`}>{i + 1}</span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-medium">{d.label}</span>
+              <b className="tabular-nums whitespace-nowrap">{count ? d.value.toLocaleString("vi-VN") : fmtShortVND(d.value)}</b>
+            </div>
+            <div className="mt-1 h-2 rounded-full bg-soft overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-indigo-500" style={{ width: `${Math.max((d.value / max) * 100, 3)}%` }} /></div>
+            {d.sub && <p className="mt-0.5 text-xs text-muted">{d.sub}</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 const colors = ["#0891b2", "#10b981", "#8b5cf6", "#f59e0b", "#f43f5e", "#0ea5e9", "#64748b"];
 
 // Giá trị tồn theo nhóm hàng

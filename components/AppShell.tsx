@@ -5,8 +5,8 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ChevronLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { getVisibleNav, getVisibleSecondaryNav, getBottomNav, navItems, navGroups, navTone } from "@/config/nav";
+import { ChevronDown, ChevronLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { getVisibleNav, getVisibleSecondaryNav, getBottomNav, navItems, navGroups, navGroupMeta, navTone } from "@/config/nav";
 import { brand } from "@/config/brand";
 import { BrandLogo } from "./BrandLogo";
 import { UserAvatar } from "./ui";
@@ -54,6 +54,11 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
   const visibleNav = getVisibleNav(user.rawRole);
   const visibleSecondary = getVisibleSecondaryNav(user.rawRole);
   const badges: Record<string, number> = { "/phieu": openTickets, "/thong-bao": unread, "/dong-bo": waiting + bad };
+  // Nhóm đang mở: nhóm chứa trang hiện tại; người dùng bấm mở/đóng thì giữ lựa chọn đến khi sang trang khác
+  const activeGroup = visibleNav.find((n) => isActive(path, n.href))?.group ?? null;
+  const [manual, setManual] = useState<{ path: string; g: string | null }>();
+  const openGroup = manual?.path === path ? manual.g : undefined;
+  const setOpenGroup = (g: string | null) => setManual({ path, g });
 
   useEffect(() => {
     try { setCollapsed(localStorage.getItem("sidebar") === "thu-gon"); } catch {}
@@ -87,11 +92,42 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
           {navGroups.map((g) => {
             const items = visibleNav.filter((n) => n.group === g);
             if (!items.length) return null;
+            const { icon: GIcon, tone } = navGroupMeta[g];
+            const groupOn = items.some((n) => isActive(path, n.href));
+            const open = (openGroup === undefined ? activeGroup : openGroup) === g;
+            const groupBadge = items.reduce((s, n) => s + (badges[n.href] ?? 0), 0);
             return (
               <div key={g} className="mt-1 first:mt-0">
-                <p className={`px-3 pt-2 pb-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-subtle ${showWide}`}>{g}</p>
+                {/* Máy tính: nhóm mở/đóng, mục con có chấm + đường kẻ dọc */}
+                <div className={showWide}>
+                  <button type="button" onClick={() => setOpenGroup(open ? null : g)} aria-expanded={open}
+                    className={`group flex w-full items-center gap-3 h-11 px-2 rounded-xl text-[15px] font-semibold transition ${groupOn ? "bg-primary-soft text-primary-strong" : "text-fg hover:bg-soft"}`}>
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition group-hover:scale-105 ${tone}`}><GIcon className="w-[18px] h-[18px]" /></span>
+                    <span className="flex-1 text-left">{g}</span>
+                    {!open && groupBadge > 0 && <span className="min-w-5 h-5 px-1.5 rounded-full bg-accent text-white text-[11px] font-bold flex items-center justify-center tabular-nums">{count(groupBadge)}</span>}
+                    <ChevronDown className={`w-4 h-4 shrink-0 transition-transform duration-300 ${open ? "rotate-180 text-primary" : "text-subtle"}`} />
+                  </button>
+                  {open && (
+                    <ul className="ml-[1.65rem] mt-0.5 mb-1 space-y-0.5 border-l-2 border-line pl-3 animate-page-in">
+                      {items.map(({ href, label }) => {
+                        const on = isActive(path, href);
+                        const n = badges[href] ?? 0;
+                        return (
+                          <li key={href}>
+                            <Link href={href} aria-current={on ? "page" : undefined}
+                              className={`group/c -ml-[0.95rem] flex w-[calc(100%+0.95rem)] items-center gap-2.5 rounded-lg border-l-2 px-3 py-2 text-[14px] font-semibold transition ${on ? "border-primary bg-primary-soft text-primary-strong" : "border-transparent text-muted hover:bg-soft hover:text-fg"}`}>
+                              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${on ? "bg-primary" : "bg-line-strong group-hover/c:bg-primary"}`} />
+                              <span className="flex-1">{label}</span>
+                              {n > 0 && <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center tabular-nums ${href === "/phieu" ? "bg-primary-soft text-primary-strong" : "bg-accent text-white"}`}>{count(n)}</span>}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
                 <span className={`block mx-3 my-2 h-px bg-line first:hidden ${showRail}`} aria-hidden />
-                <ul className="space-y-0.5">
+                <ul className={`space-y-0.5 ${showRail}`}>
                   {items.map(({ href, label, icon: Icon }) => {
                     const on = isActive(path, href);
                     const n = badges[href] ?? 0;

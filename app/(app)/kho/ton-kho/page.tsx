@@ -5,7 +5,7 @@ import { brand } from "@/config/brand";
 import { PrintPreview } from "@/components/PrintPreview";
 import { HeroBanner, MiniStat, StatTile } from "@/components/StatTiles";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
-import { GroupDonut, InOutChart } from "../Charts";
+import { BarList, GroupDonut, InOutChart } from "../Charts";
 import { createClient } from "@/lib/supabase/server";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
@@ -112,6 +112,19 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
       <div className="grid lg:grid-cols-3 gap-4 mb-4">
         <Card title="Giá trị nhập – xuất 12 tháng" icon={ChartColumn} className="lg:col-span-2"><InOutChart months={chart} /></Card>
         <Card title="Tồn kho theo nhóm hàng" icon={PieChart}><GroupDonut groups={groups} /></Card>
+      </div>
+      <div className="grid lg:grid-cols-3 gap-4 mb-4">
+        <Card title="Tình trạng tồn kho" icon={PackageCheck}>
+          <GroupDonut count caption="mã hàng" groups={[
+            { label: "Còn đủ hàng", value: enough, color: "#10b981" },
+            { label: "Dưới tồn tối thiểu", value: below - base.filter((i) => i.below && i.qty <= 0).length, color: "#f59e0b" },
+            { label: "Đã hết", value: out, color: "#f43f5e" },
+          ]} />
+        </Card>
+        <Card title="Top 8 giá trị tồn lớn nhất" icon={Wallet} className="lg:col-span-2">
+          <BarList empty="Chưa có hàng còn tồn" data={[...base].filter((i) => i.value > 0).sort((a, b) => b.value - a.value).slice(0, 8)
+            .map((i) => ({ label: `${i.code} · ${i.name}`, value: i.value, sub: `${fmtQty(i.qty)} ${i.unit} · ${productKindLabel[i.kind] ?? i.kind}` }))} />
+        </Card>
       </div>
       <ViewTabs lot={false} />
       <ListToolbar
