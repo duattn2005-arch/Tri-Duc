@@ -9,7 +9,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next, loi, da_xac_nhan } = await searchParams;
   const notice = !supabaseConfigured
     ? "Chưa cấu hình Supabase: thêm NEXT_PUBLIC_SUPABASE_URL và NEXT_PUBLIC_SUPABASE_ANON_KEY."
-    : loi === "khoa" ? "Tài khoản đang chờ quản trị viên duyệt hoặc đã bị khóa." : undefined;
+    : loi === "khoa" ? "Tài khoản đang chờ quản trị viên duyệt hoặc đã bị khóa."
+    : loi === "google" ? "Đăng nhập Google không thành công, vui lòng thử lại." : undefined;
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 ">
       <div className="w-full max-w-sm animate-page-in">

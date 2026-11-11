@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { signIn } from "./actions";
+import { createClient } from "@/lib/supabase/client";
 import { saveOfflineLogin, setOfflineSession, verifyOfflineLogin } from "@/lib/offline/auth";
 
 const OFFLINE_ERR = "Không có mạng: chỉ đăng nhập được bằng tài khoản đã đăng nhập trên máy này";
@@ -33,6 +34,15 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
     });
   }
 
+  function google() {
+    setError(null);
+    start(async () => {
+      const redirectTo = `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+      const { error } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
+      if (error) setError("Không mở được đăng nhập Google, vui lòng thử lại");
+    });
+  }
+
   return (
     <form onSubmit={submit} className="card p-6 space-y-4">
       {(error || notice) && (
@@ -48,6 +58,7 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
       </div>
       <input type="hidden" name="next" value={next} />
       <button type="submit" disabled={pending} className="btn-primary w-full">{pending ? "Đang đăng nhập..." : "Đăng nhập"}</button>
+      <button type="button" onClick={google} disabled={pending} className="btn-outline w-full">Tiếp tục với Google</button>
     </form>
   );
 }
