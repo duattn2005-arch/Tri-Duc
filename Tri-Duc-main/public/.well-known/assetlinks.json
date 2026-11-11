@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "vn.triduc.ktv",
+      "sha256_cert_fingerprints": ["97:69:6C:84:82:39:21:D2:27:5B:5F:C8:BF:00:33:0E:05:B5:3E:91:1F:BF:AC:9D:7A:86:F3:8F:E9:FC:4A:72"]
+    }
+  }
+]

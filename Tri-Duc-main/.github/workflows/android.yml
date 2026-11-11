@@ -1,0 +1,96 @@
+name: Build & Release Android APK
+
+# App Android nội bộ (Capacitor): mở https://triduc-theta.vercel.app, có QR/GPS/thông báo native.
+# Dự án android/ đã commit sẵn; workflow chỉ sync plugin rồi build APK.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "capacitor.config.ts"
+      - "android/**"
+      - "package.json"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write # tạo/cập nhật GitHub Release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 21
+
+      # Máy ubuntu-latest đã có sẵn Android SDK (ANDROID_HOME); action setup-android lỗi sdkmanager nên không dùng
+      - name: Kiểm tra Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME/platforms"
+
+      - name: Cài thư viện
+        run: npm ci --no-audit --no-fund
+
+      # Thông báo đẩy cần Firebase (google-services.json). Chưa cấu hình thì bỏ plugin để app không lỗi khi mở.
+      - name: Firebase (nếu có)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "Đã thêm google-services.json"
+          else
+            echo "::warning::Chưa có secret GOOGLE_SERVICES_JSON: APK không có thông báo đẩy native (xem docs/firebase.md)"
+            npm uninstall @capacitor/push-notifications --no-save --no-audit --no-fund
+          fi
+
+      - name: Đồng bộ Capacitor
+        run: npx cap sync android
+
+      # Ký bằng keystore cố định (secrets) để cài đè được bản mới; chưa có thì build bản debug
+      - name: Build APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          mkdir -p ../build-output
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+            ./gradlew assembleRelease -PversionCode=${{ github.run_number }} \
+              -Pandroid.injected.signing.store.file=$PWD/release.keystore \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+            cp app/build/outputs/apk/release/app-release.apk ../build-output/tri-duc.apk
+          else
+            echo "::warning::Chưa có keystore: bản debug, mỗi lần cập nhật phải gỡ app cũ (xem docs/android-build.md)"
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../build-output/tri-duc.apk
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tri-duc-apk
+          path: build-output/tri-duc.apk
+          retention-days: 30
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Trí Đức – App Android (mới nhất)"
+          body: |
+            Bản APK mới nhất từ nhánh main. Tải `tri-duc.apk` về điện thoại rồi cài (cho phép cài ứng dụng không rõ nguồn).
+            App mở hệ thống Trí Đức, dữ liệu đồng bộ với web.
+          files: build-output/tri-duc.apk
+          make_latest: true

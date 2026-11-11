@@ -1,0 +1,88 @@
+import { redirect } from "next/navigation";
+import { Pencil, Plus, Ruler } from "lucide-react";
+import { ListToolbar } from "@/components/ListToolbar";
+import { PageHeader } from "@/components/PageHeader";
+import { ActionForm, Modal } from "@/components/forms";
+import { DataTable, Pill } from "@/components/ui";
+import { canSell, getProfile, isSalesLead } from "@/lib/auth";
+import { fmtVND, productKindLabel, vatOptions } from "@/lib/sales";
+import { createClient } from "@/lib/supabase/server";
+import { saveProduct } from "./actions";
+
+type P = { id: string; code: string; name: string; kind: string; unit: string; description: string | null; price: number; vat_rate: number | null; active: boolean };
+
+function Fields({ p }: { p?: P }) {
+  return (
+    <div className="grid sm:grid-cols-2 gap-3">
+      <label className="block"><span className="label">Mã hàng *</span><input name="code" defaultValue={p?.code} required className="input uppercase" /></label>
+      <label className="block"><span className="label">Loại</span>
+        <select name="kind" defaultValue={p?.kind ?? "linh_kien"} className="input">{Object.entries(productKindLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+      </label>
+      <label className="block sm:col-span-2"><span className="label">Tên thiết bị / linh kiện / dịch vụ *</span><input name="name" defaultValue={p?.name} required className="input" /></label>
+      <label className="block sm:col-span-2"><span className="label">Mô tả, quy cách (in dưới tên trên báo giá)</span><textarea name="description" defaultValue={p?.description ?? ""} rows={4} className="input" placeholder={"Model: ...\nHãng sản xuất: ...\nNước sản xuất: ..."} /></label>
+      <label className="block"><span className="label">Đơn vị tính *</span><input name="unit" defaultValue={p?.unit ?? "Cái"} required className="input" /></label>
+      <label className="block"><span className="label">Đơn giá (VNĐ)</span><input name="price" defaultValue={p ? Number(p.price).toLocaleString("vi-VN") : ""} inputMode="numeric" className="input text-right tabular-nums" /></label>
+      <label className="block"><span className="label">Thuế VAT</span>
+        <select name="vat_rate" defaultValue={p?.vat_rate == null ? "" : String(Number(p.vat_rate))} className="input">{vatOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+      </label>
+      <label className="block"><span className="label">Trạng thái</span>
+        <select name="active" defaultValue={p?.active === false ? "off" : "on"} className="input"><option value="on">Đang kinh doanh</option><option value="off">Ngừng kinh doanh</option></select>
+      </label>
+    </div>
+  );
+}
+
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: string; loai?: string }> }) {
+  const { q, loai } = await searchParams;
+  const profile = await getProfile();
+  if (!canSell(profile.role)) redirect("/");
+  const lead = isSalesLead(profile.role);
+  const supabase = await createClient();
+  let query = supabase.from("product_services").select("*").order("active", { ascending: false }).order("kind").order("name").limit(1000);
+  const term = q?.replace(/[,()%*]/g, " ").trim();
+  if (term) query = query.or(`name.ilike.%${term}%,code.ilike.%${term}%,description.ilike.%${term}%`);
+  if (loai && loai in productKindLabel) query = query.eq("kind", loai);
+  const rows = ((await query).data ?? []) as P[];
+
+  return (
+    <>
+      <PageHeader
+        title="Hàng hóa & dịch vụ"
+        subtitle={lead ? "Danh mục dùng khi lập báo giá" : "Danh mục dùng khi lập báo giá (chỉ trưởng bộ phận kinh doanh được sửa)"}
+        actions={lead && (
+          <Modal title="Thêm hàng hóa / dịch vụ" triggerClassName="fab" label="Thêm hàng hóa" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm hàng hóa</span></>}>
+            <ActionForm action={saveProduct.bind(null, null)} submit="Thêm" done="Đã thêm vào danh mục"><Fields /></ActionForm>
+          </Modal>
+        )}
+      />
+      <ListToolbar
+        search="Tìm mã, tên, quy cách…"
+        active={loai ? 1 : 0}
+        filters={
+          <label className="block"><span className="label">Loại</span>
+            <select name="loai" defaultValue={loai ?? ""} className="input"><option value="">Tất cả</option>{Object.entries(productKindLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          </label>
+        }
+      />
+      <DataTable
+        rows={rows}
+        empty={term || loai ? "Không có mục phù hợp" : lead ? "Danh mục trống. Bấm “Thêm hàng hóa” để bắt đầu." : "Danh mục trống. Nhờ trưởng bộ phận kinh doanh thêm hàng hóa."}
+        columns={[
+          { header: "Hàng hóa / dịch vụ", cell: (p) => <span className={p.active ? "" : "opacity-60"}><span className="block font-semibold leading-snug">{p.name}</span><span className="font-mono text-xs text-muted">{p.code}</span>{p.description && <span className="block text-xs text-muted whitespace-pre-line mt-0.5 font-normal">{p.description}</span>}</span> },
+          { header: "Loại", mobile: "badge", cell: (p) => <>
+            <Pill className="bg-primary-soft text-primary-strong border-primary-line">{productKindLabel[p.kind] ?? p.kind}</Pill>
+            {!p.active && <Pill className="bg-slate-100 text-slate-600 border-slate-200">Ngừng kinh doanh</Pill>}
+          </> },
+          { header: "ĐVT", icon: Ruler, cell: (p) => p.unit },
+          { header: "Đơn giá", className: "text-right whitespace-nowrap", cell: (p) => <span className="font-semibold tabular-nums">{fmtVND(p.price)}</span> },
+          { header: "VAT", mobile: "badge", cell: (p) => <span className="text-xs text-muted whitespace-nowrap">VAT {p.vat_rate == null ? "không tính thêm" : `${Number(p.vat_rate)}%`}</span> },
+          ...(lead ? [{ header: "Thao tác", cell: (p: P) => (
+            <Modal title="Sửa hàng hóa / dịch vụ" triggerClassName="btn-outline px-2.5" label="Sửa" trigger={<><Pencil className="w-4 h-4" /><span className="lg:sr-only">Sửa</span></>}>
+              <ActionForm action={saveProduct.bind(null, p.id)}><Fields p={p} /></ActionForm>
+            </Modal>
+          ) }] : []),
+        ]}
+      />
+    </>
+  );
+}
