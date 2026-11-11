@@ -504,7 +504,7 @@ await assert.rejects(mk(KTV1, { kind: "out", items: [{ item_id: LAMP, quantity: 
 assert.equal((await as(KTV1, `select id from stock_docs`)).rows.length, 0);
 assert.equal((await as(KDV, `select id from suppliers`)).rows.length, 0);
 await assert.rejects(as(KHO, `insert into stock_docs (code, kind) values ('X', 'out')`));
-const rep = (await as(KHO, `select * from stock_report(current_date - 30, current_date) where item_id = $1`, [LAMP])).rows[0];
+const rep = (await as(KHO, `select * from stock_report((now() at time zone 'Asia/Ho_Chi_Minh')::date - 30, (now() at time zone 'Asia/Ho_Chi_Minh')::date) where item_id = $1`, [LAMP])).rows[0];
 assert.equal(Number(rep.closing), 10);
 assert.equal(Number(rep.opening), 8);
 await as(KHO, `update product_services set min_stock = 4 where id = $1`, [LAMP]);
