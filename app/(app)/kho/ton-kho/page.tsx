@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowDownToLine, ArrowUpFromLine, Boxes, CalendarClock, ChartColumn, FilePlus2, PackageCheck, PackageX, PieChart, Settings2, TriangleAlert, Wallet, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Boxes, CalendarClock, CalendarX2, ChartColumn, FilePlus2, Hourglass, PackageCheck, PackageX, PieChart, Settings2, ShieldCheck, Tag, TriangleAlert, Wallet, Warehouse } from "lucide-react";
 import { brand } from "@/config/brand";
 import { PrintPreview } from "@/components/PrintPreview";
 import { HeroBanner, MiniStat, StatTile } from "@/components/StatTiles";
+import { FilterChips, hrefWith } from "@/components/FilterChips";
 import { GroupDonut, InOutChart } from "../Charts";
 import { createClient } from "@/lib/supabase/server";
 import { ListToolbar } from "@/components/ListToolbar";
@@ -19,11 +20,11 @@ import { saveStockSetting } from "../actions";
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
 
-type Params = { q?: string; nhom?: string; duoi?: string; thang?: string; xem?: string; kho?: string; tinh_trang?: string };
+type Params = { q?: string; nhom?: string; duoi?: string; thang?: string; xem?: string; kho?: string; tinh_trang?: string; han?: string };
 
 export default async function StockPage({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
-  const { q, nhom, duoi, thang, xem, kho, tinh_trang } = params;
+  const { q, nhom, duoi, thang, xem, tinh_trang } = params;
   const profile = await getProfile();
   if (!canStock(profile.role)) redirect("/");
   const keeper = isStockKeeper(profile.role);
@@ -41,7 +42,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
     supabase.rpc("stock_monthly", { p_from: `${months[0].key}-01` }),
   ]);
   const term = q ? fold(q) : "";
-  if (xem === "lo") return <LotView all={all} lots={lots} warehouses={warehouses} term={term} kho={kho} nhom={nhom} today={today} />;
+  if (xem === "lo") return <LotView all={all} lots={lots} warehouses={warehouses} params={params} today={today} />;
   const het = tinh_trang === "het";
   const rows = all.filter((i) =>
     (!term || fold(`${i.code} ${i.name}`).includes(term)) && (!nhom || i.kind === nhom) && (duoi !== "1" || i.below) && (!het || i.qty <= 0) && (i.active || i.qty || i.qty_in || i.qty_out));
@@ -63,17 +64,14 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   const mm = `${ym.slice(5)}/${ym.slice(0, 4)}`;
 
   // Link giữ các tham số đang có, đổi/bỏ một vài tham số
-  const link = (patch: Partial<Params>) => {
-    const sp = new URLSearchParams(Object.entries({ ...params, ...patch }).filter(([, v]) => v) as [string, string][]);
-    return `/kho/ton-kho${sp.size ? `?${sp}` : ""}`;
-  };
+  const link = (patch: Partial<Params>) => hrefWith("/kho/ton-kho", params, patch);
   const chips = [
     q && { label: `Tìm: ${q}`, href: link({ q: undefined }) },
     thang && { label: `Tháng ${mm}`, href: link({ thang: undefined }) },
     nhom && { label: productKindLabel[nhom] ?? nhom, href: link({ nhom: undefined }) },
     duoi === "1" && { label: "Dưới tồn tối thiểu", href: link({ duoi: undefined }) },
     het && { label: "Đã hết hàng", href: link({ tinh_trang: undefined }) },
-  ].filter(Boolean) as { label: string; href: string }[];
+  ];
 
   const header = ["Mã hàng", "Tên hàng", "ĐVT", "Nhóm", "Tồn đầu kỳ", "Tổng nhập", "Tổng xuất", "Tồn cuối kỳ", "Tồn tối thiểu", "Giá vốn", "Giá trị tồn", "Dự kiến hết"];
   const table = rows.map((i) => [i.code, i.name, i.unit, productKindLabel[i.kind] ?? i.kind, i.opening, i.qty_in, i.qty_out, i.qty, i.min_stock, i.cost, Math.round(i.value), daysLeftLabel(i)]);
@@ -129,19 +127,11 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
           </label>
         </>}
       />
-      {chips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 mb-2">
-          <span className="text-xs text-muted">Đang lọc:</span>
-          {chips.map((c) => (
-            <Link key={c.label} href={c.href} className="inline-flex items-center gap-1 min-h-11 lg:min-h-9 px-3 rounded-full bg-primary-soft text-primary-strong text-xs font-semibold hover:brightness-95" aria-label={`Bỏ lọc ${c.label}`}>
-              {c.label}<X className="w-3.5 h-3.5" strokeWidth={1.75} />
-            </Link>
-          ))}
-        </div>
-      )}
+      <FilterChips chips={chips} />
       <p className="text-xs text-muted mb-2">Hiển thị <b className="text-fg">{rows.length}</b> / {all.length} mã · Giá trị tồn <b className="text-fg">{fmtVND(rows.reduce((s, i) => s + i.value, 0))}</b></p>
       <DataTable
         rows={rows}
+        tone={(i) => (i.below || (i.qty <= 0 && i.min_stock > 0) ? "danger" : i.daysLeft != null && i.daysLeft < 30 ? "warn" : null)}
         empty={all.length ? "Không có mặt hàng phù hợp" : "Chưa có hàng hóa. Thêm ở mục Hàng hóa & dịch vụ."}
         columns={[
           { header: "Mặt hàng", cell: (i) => <span><span className="block font-semibold leading-snug">{i.name}</span><span className="font-mono text-xs text-primary-strong">{i.code}</span> <span className="text-xs text-muted">· {i.unit} · {productKindLabel[i.kind]}</span></span> },
@@ -196,33 +186,74 @@ function ViewTabs({ lot }: { lot: boolean }) {
   );
 }
 
+// Nhóm hạn dùng của lô (theo mốc 3 / 6 / 12 tháng trong hướng dẫn kho)
+const hanLabel: Record<string, string> = { het: "Đã hết hạn", "3": "Dưới 3 tháng", "6": "3 – 6 tháng", "12": "6 – 12 tháng", tot: "Trên 12 tháng", none: "Không quản lý HSD", sap: "Sắp hết hạn (< 6 tháng)", con: "Còn hạn từ 6 tháng" };
+const hanColor: Record<string, string> = { het: "#e11d48", "3": "#f97316", "6": "#f59e0b", "12": "#0ea5e9", tot: "#10b981", none: "#94a3b8" };
+
 // Tồn từng lô / serial theo kho, kèm cảnh báo hạn dùng
-function LotView({ all, lots, warehouses, term, kho, nhom, today }: { all: StockItem[]; lots: Lot[]; warehouses: Awaited<ReturnType<typeof loadWarehouses>>; term: string; kho?: string; nhom?: string; today: string }) {
+function LotView({ all, lots, warehouses, params, today }: { all: StockItem[]; lots: Lot[]; warehouses: Awaited<ReturnType<typeof loadWarehouses>>; params: Params; today: string }) {
+  const { q, kho, nhom, han } = params;
+  const term = q ? fold(q) : "";
   const items = new Map(all.map((i) => [i.id, i]));
   const whs = new Map(warehouses.map((w) => [w.id, w]));
-  const rows = lots.flatMap((l) => {
+  const day = (n: number) => new Date(Date.parse(today) + n * 864e5).toISOString().slice(0, 10);
+  const [d90, d180, d365] = [day(90), day(180), day(365)];
+  const bucket = (exp: string | null) => (!exp ? "none" : exp < today ? "het" : exp < d90 ? "3" : exp < d180 ? "6" : exp < d365 ? "12" : "tot");
+  const base = lots.flatMap((l) => {
     const it = items.get(l.item_id);
-    if (!it || (kho && l.warehouse_id !== kho) || (nhom && it.kind !== nhom) || (term && !fold(`${it.code} ${it.name} ${l.lot_no} ${l.serial}`).includes(term))) return [];
-    return [{ ...l, id: `${l.item_id}|${l.warehouse_id}|${l.lot_no}|${l.serial}`, it, wh: whs.get(l.warehouse_id), exp: expiryState(l.expiry_date, today) }];
+    return it ? [{ ...l, id: `${l.item_id}|${l.warehouse_id}|${l.lot_no}|${l.serial}`, it, wh: whs.get(l.warehouse_id), exp: expiryState(l.expiry_date, today), b: bucket(l.expiry_date), value: l.qty * it.cost }] : [];
   });
-  const expired = rows.filter((r) => r.expiry_date && r.expiry_date < today).length;
-  const lotHeader = ["Kho", "Mã hàng", "Tên hàng", "ĐVT", "Số lô", "Hạn sử dụng", "Serial", "Tồn"];
-  const lotRows = rows.map((r) => [r.wh?.name ?? "", r.it.code, r.it.name, r.it.unit, r.lot_no, r.expiry_date ? r.expiry_date.split("-").reverse().join("/") : "", r.serial, r.qty]);
+  const inHan = (b: string) => !han || (han === "sap" ? b === "3" || b === "6" : han === "con" ? b === "12" || b === "tot" || b === "none" : b === han);
+  const rows = base.filter((r) => (!kho || r.warehouse_id === kho) && (!nhom || r.it.kind === nhom) && inHan(r.b) && (!term || fold(`${r.it.code} ${r.it.name} ${r.lot_no} ${r.serial}`).includes(term)));
+  const n = (...bs: string[]) => base.filter((r) => bs.includes(r.b)).length;
+  const good = n("12", "tot", "none");
+  const link = (patch: Partial<Params>) => hrefWith("/kho/ton-kho", params, patch);
+  const byWh = warehouses.map((w) => ({ label: w.name, value: base.filter((r) => r.warehouse_id === w.id).reduce((s, r) => s + r.value, 0) }));
+  const byHan = ["het", "3", "6", "12", "tot", "none"].map((k) => ({ label: hanLabel[k], value: n(k), color: hanColor[k] }));
+  const fmtDay = (d: string) => d.split("-").reverse().join("/");
+  const lotHeader = ["Kho", "Mã hàng", "Tên hàng", "ĐVT", "Số lô", "Hạn sử dụng", "Serial", "Tồn", "Giá trị tồn", "Tình trạng HSD"];
+  const lotRows = rows.map((r) => [r.wh?.name ?? "", r.it.code, r.it.name, r.it.unit, r.lot_no, r.expiry_date ? fmtDay(r.expiry_date) : "", r.serial, r.qty, Math.round(r.value), hanLabel[r.b]]);
   return (
     <>
       <PageHeader
         title="Tồn kho"
         subtitle="Tồn từng lô / serial theo kho; lô hết hạn sớm nhất ở trên (FEFO)"
         actions={<>
-          <PrintPreview title="Tồn kho theo lô" subtitle={`Đến ngày ${today.split("-").reverse().join("/")}`} header={lotHeader} rows={lotRows} fileName={`Ton-kho-theo-lo-${today}`} />
+          <PrintPreview title="Tồn kho theo lô" subtitle={`Đến ngày ${fmtDay(today)}`} header={lotHeader} rows={lotRows} fileName={`Ton-kho-theo-lo-${today}`} />
           <ExportExcel fileName={`Ton-kho-theo-lo-${today}.xlsx`} header={lotHeader} rows={lotRows} />
           <Link href="/kho/lap-phieu" className="btn-primary"><FilePlus2 className="w-4 h-4" />Lập phiếu</Link>
         </>}
       />
+      <HeroBanner
+        title={brand.companyName}
+        badge="KHO · LÔ"
+        sub={<>Tồn theo kho / lô đến ngày <b className="text-white">{fmtDay(today)}</b> · {base.length} lô/serial · {byWh.filter((w) => w.value).length} kho có hàng</>}
+        statLabel="Giá trị tồn theo lô"
+        statValue={fmtVND(base.reduce((s, r) => s + r.value, 0))}
+        statNote={`${n("het")} lô đã hết hạn`}
+        percent={base.length ? Math.round((good / base.length) * 100) : 0}
+        percentLabel="còn hạn"
+      />
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4">
+        <StatTile label="Tổng lô / serial" value={base.length} note={`${warehouses.length} kho`} icon={Boxes} tone="from-cyan-600 to-sky-500" href={link({ han: undefined })} />
+        <StatTile label="Còn hạn từ 6 tháng" value={good} note={base.length ? `${Math.round((good / base.length) * 100)}% số lô (kể cả hàng không có HSD)` : "Chưa có lô"} icon={ShieldCheck} tone="from-emerald-600 to-teal-500" href={link({ han: "con" })} />
+        <StatTile label="Sắp hết hạn" value={n("3", "6")} note={n("3", "6") ? "Còn dưới 6 tháng: ưu tiên xuất" : "Không có lô sắp hết hạn"} icon={Hourglass} tone="from-amber-500 to-orange-500" href={link({ han: "sap" })} />
+        <StatTile label="Đã hết hạn" value={n("het")} note={n("het") ? "Xuất hủy hoặc trả hàng" : "Không có lô hết hạn"} icon={CalendarX2} tone="from-rose-600 to-pink-500" href={link({ han: "het" })} />
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <MiniStat label="Dưới 3 tháng" value={n("3")} note="Hết hạn trong 90 ngày" icon={CalendarClock} tone="rose" href={link({ han: "3" })} alert={n("3") > 0} />
+        <MiniStat label="3 – 6 tháng" value={n("6")} note="Theo dõi, xuất trước" icon={CalendarClock} tone="amber" href={link({ han: "6" })} />
+        <MiniStat label="6 – 12 tháng" value={n("12")} note="Còn hạn" icon={CalendarClock} tone="sky" href={link({ han: "12" })} />
+        <MiniStat label="Không quản lý HSD" value={n("none")} note="Linh kiện, máy theo serial" icon={Tag} tone="slate" href={link({ han: "none" })} />
+      </div>
+      <div className="grid lg:grid-cols-2 gap-4 mb-4">
+        <Card title="Giá trị tồn theo kho" icon={Warehouse}><GroupDonut groups={byWh} /></Card>
+        <Card title="Số lô theo hạn sử dụng" icon={PieChart}><GroupDonut groups={byHan} count caption="lô / serial" empty="Chưa có lô nào còn tồn" /></Card>
+      </div>
       <ViewTabs lot />
       <ListToolbar
         search="Gõ mã hàng, tên, số lô hoặc serial…"
-        active={(kho ? 1 : 0) + (nhom ? 1 : 0)}
+        active={(kho ? 1 : 0) + (nhom ? 1 : 0) + (han ? 1 : 0)}
         filters={<>
           <label className="block"><span className="label">Kho</span>
             <select name="kho" defaultValue={kho ?? ""} className="input"><option value="">Tất cả kho</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select>
@@ -230,18 +261,29 @@ function LotView({ all, lots, warehouses, term, kho, nhom, today }: { all: Stock
           <label className="block"><span className="label">Nhóm hàng</span>
             <select name="nhom" defaultValue={nhom ?? ""} className="input"><option value="">Tất cả nhóm</option>{["thiet_bi", "linh_kien", "vat_tu"].map((k) => <option key={k} value={k}>{productKindLabel[k]}</option>)}</select>
           </label>
+          <label className="block"><span className="label">Hạn sử dụng</span>
+            <select name="han" defaultValue={han ?? ""} className="input"><option value="">Tất cả</option>{["het", "3", "6", "12", "tot", "none"].map((k) => <option key={k} value={k}>{hanLabel[k]}</option>)}</select>
+          </label>
         </>}
       />
-      <p className="text-xs text-muted mb-2">Hiển thị <b className="text-fg">{rows.length}</b> lô/serial còn tồn{expired > 0 && <> · <b className="text-danger">{expired} lô đã hết hạn</b></>}</p>
+      <FilterChips chips={[
+        q && { label: `Tìm: ${q}`, href: link({ q: undefined }) },
+        kho && { label: whs.get(kho)?.name ?? "Kho", href: link({ kho: undefined }) },
+        nhom && { label: productKindLabel[nhom] ?? nhom, href: link({ nhom: undefined }) },
+        han && { label: hanLabel[han] ?? han, href: link({ han: undefined }) },
+      ]} />
+      <p className="text-xs text-muted mb-2">Hiển thị <b className="text-fg">{rows.length}</b> / {base.length} lô/serial · Giá trị <b className="text-fg">{fmtVND(rows.reduce((s, r) => s + r.value, 0))}</b></p>
       <DataTable
         rows={rows}
-        empty="Không có lô nào còn tồn"
+        tone={(r) => (r.b === "het" ? "danger" : r.b === "3" ? "warn" : null)}
+        empty={base.length ? "Không có lô phù hợp" : "Không có lô nào còn tồn"}
         columns={[
           { header: "Mặt hàng", cell: (r) => <span><span className="block font-semibold leading-snug">{r.it.name}</span><span className="font-mono text-xs text-primary-strong">{r.it.code}</span> <span className="text-xs text-muted">· {r.it.unit}</span></span> },
           { header: "Kho", label: true, cell: (r) => r.wh?.name ?? "—" },
           { header: "Lô / Serial", label: true, cell: (r) => <span className="font-mono text-sm">{[r.lot_no && `Lô ${r.lot_no}`, r.serial && `SN ${r.serial}`].filter(Boolean).join(" · ") || <span className="text-subtle">—</span>}</span> },
           { header: "Hạn sử dụng", mobile: "badge", cell: (r) => (r.exp ? <Pill className={r.exp.className}>{r.exp.label}</Pill> : <span className="text-subtle">—</span>) },
           { header: "Tồn", label: true, className: "text-right tabular-nums font-semibold", cell: (r) => fmtQty(r.qty) },
+          { header: "Giá trị tồn", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (r) => fmtVND(r.value) },
         ]}
       />
     </>

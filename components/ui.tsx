@@ -93,8 +93,12 @@ export function StatCard({ label, value, icon: Icon, tone = "text-primary", hint
 export type Column<T> = { header: string; cell: (row: T) => React.ReactNode; className?: string; mobile?: "badge" | "hide"; icon?: LucideIcon; label?: boolean };
 
 // Máy tính (lg): bảng. Điện thoại: thẻ gọn; tablet: thẻ 2 cột. Cột đầu là tiêu đề thẻ.
-export function DataTable<T extends { id: string }>({ rows, columns, href, empty, emptyAction }: { rows: T[]; columns: Column<T>[]; href?: (row: T) => string; empty?: string; emptyAction?: React.ReactNode }) {
+// tone: tô cả dòng ("danger" đỏ nhạt, "warn" vàng nhạt) để dòng cần chú ý nổi lên
+const rowTone = { danger: "bg-danger-soft/60 hover:bg-danger-soft", warn: "bg-amber-50/70 hover:bg-amber-50 dark:bg-amber-500/10 dark:hover:bg-amber-500/15" } as const;
+const cardTone = { danger: "border-l-4 border-l-danger", warn: "border-l-4 border-l-amber-500" } as const;
+export function DataTable<T extends { id: string }>({ rows, columns, href, empty, emptyAction, tone }: { rows: T[]; columns: Column<T>[]; href?: (row: T) => string; empty?: string; emptyAction?: React.ReactNode; tone?: (row: T) => keyof typeof rowTone | undefined | null | false }) {
   if (!rows.length) return <Empty action={emptyAction}>{empty}</Empty>;
+  const toneOf = (r: T) => tone?.(r) || undefined;
   const [first, ...rest] = columns;
   const badges = rest.filter((c) => c.mobile === "badge");
   const lines = rest.filter((c) => !c.mobile && c.header !== "Thao tác");
@@ -112,7 +116,7 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((r) => (
-              <tr key={r.id} className="hover:bg-soft/70 transition-colors align-top">
+              <tr key={r.id} className={`transition-colors align-top ${toneOf(r) ? rowTone[toneOf(r)!] : "hover:bg-soft/70"}`}>
                 {columns.map((c, i) => (
                   <td key={c.header} className={`px-4 py-3 ${c.mobile === "badge" ? "md:whitespace-nowrap" : ""} ${c.className ?? ""}`}>
                     {i === 0 && href ? <Link href={href(r)} className="hover:text-primary">{c.cell(r)}</Link>
@@ -152,7 +156,7 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
             </>
           );
           return (
-            <StaggerItem key={r.id} className={`card p-3 relative ${href ? "card-hover" : ""}`}>
+            <StaggerItem key={r.id} className={`card p-3 relative ${href ? "card-hover" : ""} ${toneOf(r) ? cardTone[toneOf(r)!] : ""}`}>
               {href ? <Link href={href(r)} className="block">{body}{!actions && <ChevronRight className="absolute right-3 top-3.5 w-4 h-4 text-subtle" />}</Link> : body}
               {actions && <div className="absolute right-2 top-2"><MoreMenu>{actions.cell(r)}</MoreMenu></div>}
             </StaggerItem>

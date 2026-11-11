@@ -19,8 +19,8 @@ function Tip({ active, payload, label }: { active?: boolean; payload?: { payload
 }
 
 // Giá trị nhập - xuất theo tháng
-export function InOutChart({ months }: { months: M[] }) {
-  if (months.every((m) => !m.in && !m.out)) return <Empty bare>Chưa có phiếu kho trong 12 tháng gần đây</Empty>;
+export function InOutChart({ months, empty = "Chưa có phiếu kho trong 12 tháng gần đây" }: { months: M[]; empty?: string }) {
+  if (months.every((m) => !m.in && !m.out)) return <Empty bare>{empty}</Empty>;
   return (
     <>
       <div className="flex gap-4 text-xs text-muted mb-2">
@@ -43,33 +43,35 @@ export function InOutChart({ months }: { months: M[] }) {
   );
 }
 
-const colors = ["#0891b2", "#10b981", "#8b5cf6", "#f59e0b"];
+const colors = ["#0891b2", "#10b981", "#8b5cf6", "#f59e0b", "#f43f5e", "#0ea5e9", "#64748b"];
 
 // Giá trị tồn theo nhóm hàng
-export function GroupDonut({ groups }: { groups: { label: string; value: number }[] }) {
+// count = số lượng (không phải tiền); caption = chữ dưới số ở giữa vòng
+export function GroupDonut({ groups, caption = "giá trị tồn", count, empty = "Kho chưa có hàng" }: { groups: { label: string; value: number; color?: string }[]; caption?: string; count?: boolean; empty?: string }) {
   const total = groups.reduce((s, g) => s + g.value, 0);
-  if (!total) return <Empty bare>Kho chưa có hàng</Empty>;
+  const show = (n: number) => (count ? n.toLocaleString("vi-VN") : fmtShortVND(n));
+  if (!total) return <Empty bare>{empty}</Empty>;
   return (
     <div className="flex flex-col sm:flex-row items-center gap-4">
       <div className="relative w-[140px] h-[140px] shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie data={groups.filter((g) => g.value)} dataKey="value" nameKey="label" innerRadius={48} outerRadius={68} paddingAngle={2} stroke="none" startAngle={90} endAngle={-270}>
-              {groups.filter((g) => g.value).map((g) => <Cell key={g.label} fill={colors[groups.indexOf(g) % colors.length]} />)}
+              {groups.filter((g) => g.value).map((g) => <Cell key={g.label} fill={g.color ?? colors[groups.indexOf(g) % colors.length]} />)}
             </Pie>
           </PieChart>
         </ResponsiveContainer>
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <span className="text-lg font-bold leading-none tabular-nums">{fmtShortVND(total)}</span>
-          <span className="text-xs text-muted mt-1">giá trị tồn</span>
+          <span className="text-lg font-bold leading-none tabular-nums">{show(total)}</span>
+          <span className="text-xs text-muted mt-1">{caption}</span>
         </div>
       </div>
       <ul className="flex-1 w-full space-y-2.5">
         {groups.map((g, i) => (
           <li key={g.label} className="flex items-center gap-2 text-sm">
-            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: colors[i % colors.length] }} />
+            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: g.color ?? colors[i % colors.length] }} />
             <span className="flex-1 text-muted">{g.label}</span>
-            <b className="tabular-nums">{fmtShortVND(g.value)}</b>
+            <b className="tabular-nums">{show(g.value)}</b>
             <span className="w-10 text-right text-xs text-subtle tabular-nums">{Math.round((g.value / total) * 100)}%</span>
           </li>
         ))}

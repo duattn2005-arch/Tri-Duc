@@ -24,12 +24,12 @@ export function StatTile({ label, value, note, icon: Icon, tone, href }: { label
 }
 
 // Băng chào gradient đầu trang: chữ cái đầu, tiêu đề, dòng phụ, số nổi bật bên phải và vòng % (giống Tổng quan MedEQ)
-export function HeroBanner({ title, badge, sub, statLabel, statValue, statNote, percent, percentLabel }: {
-  title: string; badge?: string; sub: React.ReactNode; statLabel?: string; statValue?: string; statNote?: string; percent?: number; percentLabel?: string;
+export function HeroBanner({ title, badge, sub, statLabel, statValue, statNote, percent, percentLabel, tone = "from-sky-600 via-sky-500 to-indigo-600 shadow-sky-600/20" }: {
+  title: string; badge?: string; sub: React.ReactNode; statLabel?: string; statValue?: string; statNote?: string; percent?: number; percentLabel?: string; tone?: string;
 }) {
   const R = 32, C = 2 * Math.PI * R;
   return (
-    <div className="relative mb-4 overflow-hidden rounded-3xl bg-gradient-to-br from-sky-600 via-sky-500 to-indigo-600 p-5 text-white shadow-lg shadow-sky-600/20 sm:p-6">
+    <div className="relative mb-4 overflow-hidden rounded-3xl bg-gradient-to-br ${tone} p-5 text-white shadow-lg sm:p-6">
       <span aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10" />
       <span aria-hidden className="pointer-events-none absolute -bottom-24 right-40 h-56 w-56 rounded-full bg-indigo-400/20" />
       <div className="relative flex flex-wrap items-center justify-between gap-5">
