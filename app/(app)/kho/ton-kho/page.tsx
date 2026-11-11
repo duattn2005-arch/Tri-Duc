@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FilePlus2, Settings2 } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Boxes, CalendarClock, FilePlus2, PackageCheck, PackageX, Settings2, TriangleAlert, Wallet, X } from "lucide-react";
+import { PrintPreview } from "@/components/PrintPreview";
+import { MiniStat, StatTile } from "@/components/StatTiles";
+import { createClient } from "@/lib/supabase/server";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionForm, Modal } from "@/components/forms";
@@ -8,44 +11,89 @@ import { DataTable, Pill } from "@/components/ui";
 import { canStock, getProfile, isStockKeeper } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
 import { fmtVND, productKindLabel } from "@/lib/sales";
-import { daysLeftLabel, daysLeftStyle, expiryState, fmtQty, loadLots, loadStock, loadSuppliers, loadWarehouses, monthEnd, monthStart, type StockItem } from "@/lib/stock";
+import { daysLeftLabel, daysLeftStyle, expiryState, fmtQty, loadLots, loadStock, loadSuppliers, loadWarehouses, monthEnd, monthStart, type Lot, type StockItem } from "@/lib/stock";
 import { ExportExcel } from "../../bao-cao-kinh-doanh/ExportExcel";
 import { saveStockSetting } from "../actions";
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
 
-export default async function StockPage({ searchParams }: { searchParams: Promise<{ q?: string; nhom?: string; duoi?: string; thang?: string; xem?: string; kho?: string }> }) {
-  const { q, nhom, duoi, thang, xem, kho } = await searchParams;
+type Params = { q?: string; nhom?: string; duoi?: string; thang?: string; xem?: string; kho?: string; tinh_trang?: string };
+
+export default async function StockPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const params = await searchParams;
+  const { q, nhom, duoi, thang, xem, kho, tinh_trang } = params;
   const profile = await getProfile();
   if (!canStock(profile.role)) redirect("/");
   const keeper = isStockKeeper(profile.role);
   const today = dayKey(new Date());
   const ym = thang && /^\d{4}-\d{2}$/.test(thang) && thang <= today.slice(0, 7) ? thang : today.slice(0, 7);
   const end = ym === today.slice(0, 7) ? today : monthEnd(ym);
-  const [all, suppliers, warehouses] = await Promise.all([loadStock(monthStart(ym), end), loadSuppliers(), loadWarehouses()]);
+  const supabase = await createClient();
+  const [all, suppliers, warehouses, lots, { data: monthly }] = await Promise.all([
+    loadStock(monthStart(ym), end), loadSuppliers(), loadWarehouses(), loadLots(),
+    supabase.rpc("stock_monthly", { p_from: monthStart(ym) }),
+  ]);
   const term = q ? fold(q) : "";
-  if (xem === "lo") return <LotView all={all} warehouses={warehouses} term={term} kho={kho} nhom={nhom} today={today} />;
+  if (xem === "lo") return <LotView all={all} lots={lots} warehouses={warehouses} term={term} kho={kho} nhom={nhom} today={today} />;
+  const het = tinh_trang === "het";
   const rows = all.filter((i) =>
-    (!term || fold(`${i.code} ${i.name}`).includes(term)) && (!nhom || i.kind === nhom) && (duoi !== "1" || i.below) && (i.active || i.qty || i.qty_in || i.qty_out));
+    (!term || fold(`${i.code} ${i.name}`).includes(term)) && (!nhom || i.kind === nhom) && (duoi !== "1" || i.below) && (!het || i.qty <= 0) && (i.active || i.qty || i.qty_in || i.qty_out));
+
+  // Số trên thẻ: toàn bộ mã của tháng, không theo bộ lọc
+  const base = all.filter((i) => i.active || i.qty || i.qty_in || i.qty_out);
+  const enough = base.filter((i) => i.qty > 0 && !i.below).length;
+  const below = base.filter((i) => i.below).length;
+  const out = base.filter((i) => i.qty <= 0).length;
+  const mon = ((monthly ?? []) as { month: string; in_value: number; out_value: number }[]).find((m) => m.month === ym);
+  const soon = new Date(Date.parse(today) + 90 * 864e5).toISOString().slice(0, 10);
+  const dated = lots.filter((l) => l.expiry_date);
+  const expiring = dated.filter((l) => l.expiry_date! >= today && l.expiry_date! < soon).length;
+  const expired = dated.filter((l) => l.expiry_date! < today).length;
+  const mm = `${ym.slice(5)}/${ym.slice(0, 4)}`;
+
+  // Link giữ các tham số đang có, đổi/bỏ một vài tham số
+  const link = (patch: Partial<Params>) => {
+    const sp = new URLSearchParams(Object.entries({ ...params, ...patch }).filter(([, v]) => v) as [string, string][]);
+    return `/kho/ton-kho${sp.size ? `?${sp}` : ""}`;
+  };
+  const chips = [
+    q && { label: `Tìm: ${q}`, href: link({ q: undefined }) },
+    thang && { label: `Tháng ${mm}`, href: link({ thang: undefined }) },
+    nhom && { label: productKindLabel[nhom] ?? nhom, href: link({ nhom: undefined }) },
+    duoi === "1" && { label: "Dưới tồn tối thiểu", href: link({ duoi: undefined }) },
+    het && { label: "Đã hết hàng", href: link({ tinh_trang: undefined }) },
+  ].filter(Boolean) as { label: string; href: string }[];
+
+  const header = ["Mã hàng", "Tên hàng", "ĐVT", "Nhóm", "Tồn đầu kỳ", "Tổng nhập", "Tổng xuất", "Tồn cuối kỳ", "Tồn tối thiểu", "Giá vốn", "Giá trị tồn", "Dự kiến hết"];
+  const table = rows.map((i) => [i.code, i.name, i.unit, productKindLabel[i.kind] ?? i.kind, i.opening, i.qty_in, i.qty_out, i.qty, i.min_stock, i.cost, Math.round(i.value), daysLeftLabel(i)]);
 
   return (
     <>
       <PageHeader
         title="Tồn kho"
-        subtitle={`Tồn đầu kỳ + nhập − xuất tháng ${ym.slice(5)}/${ym.slice(0, 4)}, kèm dự báo ngày hết hàng theo tốc độ xuất 90 ngày`}
+        subtitle={`Tồn đầu kỳ + nhập − xuất tháng ${mm}, kèm dự báo ngày hết hàng theo tốc độ xuất 90 ngày`}
         actions={<>
-          <ExportExcel
-            fileName={`Ton-kho-${ym}.xlsx`}
-            header={["Mã hàng", "Tên hàng", "ĐVT", "Nhóm", "Tồn đầu kỳ", "Tổng nhập", "Tổng xuất", "Tồn cuối kỳ", "Tồn tối thiểu", "Giá vốn", "Giá trị tồn", "Dự kiến hết"]}
-            rows={rows.map((i) => [i.code, i.name, i.unit, productKindLabel[i.kind] ?? i.kind, i.opening, i.qty_in, i.qty_out, i.qty, i.min_stock, i.cost, Math.round(i.value), daysLeftLabel(i)])}
-          />
+          <PrintPreview title="Báo cáo tồn kho" subtitle={`Tháng ${mm}`} header={header} rows={table} fileName={`Ton-kho-${ym}`} />
+          <ExportExcel fileName={`Ton-kho-${ym}.xlsx`} header={header} rows={table} />
           <Link href="/kho/lap-phieu" className="btn-primary"><FilePlus2 className="w-4 h-4" />Lập phiếu</Link>
         </>}
       />
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4">
+        <StatTile label="Tổng mã hàng" value={base.length} note={`Tháng ${mm}`} icon={Boxes} tone="from-cyan-600 to-sky-500" href={link({ duoi: undefined, tinh_trang: undefined })} />
+        <StatTile label="Còn đủ hàng" value={enough} note={base.length ? `${Math.round((enough / base.length) * 100)}% số mã` : "Chưa có mã hàng"} icon={PackageCheck} tone="from-emerald-600 to-teal-500" />
+        <StatTile label="Dưới tồn tối thiểu" value={below} note={below ? "Cần đặt thêm hàng" : "Không có mã nào dưới mức"} icon={TriangleAlert} tone="from-amber-500 to-orange-500" href={link({ duoi: "1", tinh_trang: undefined })} />
+        <StatTile label="Đã hết" value={out} note={out ? "Tồn = 0" : "Không có mã nào hết hàng"} icon={PackageX} tone="from-rose-600 to-pink-500" href={link({ tinh_trang: "het", duoi: undefined })} />
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <MiniStat label="Giá trị tồn" value={fmtVND(base.reduce((s, i) => s + i.value, 0))} note="Theo giá vốn bình quân" icon={Wallet} tone="primary" />
+        {mon && <MiniStat label="Tổng nhập tháng" value={fmtVND(Number(mon.in_value))} note={`${base.filter((i) => i.qty_in > 0).length} mã có nhập`} icon={ArrowDownToLine} tone="emerald" href="/kho/phieu" />}
+        {mon && <MiniStat label="Tổng xuất tháng" value={fmtVND(Number(mon.out_value))} note={`${base.filter((i) => i.qty_out > 0).length} mã có xuất`} icon={ArrowUpFromLine} tone="sky" href="/kho/phieu" />}
+        {dated.length > 0 && <MiniStat label="Lô sắp hết hạn" value={expiring} note={expired ? `Dưới 90 ngày · ${expired} lô đã hết hạn` : "Còn dưới 90 ngày"} icon={CalendarClock} tone="rose" href="/kho/ton-kho?xem=lo" alert={expiring + expired > 0} />}
+      </div>
       <ViewTabs lot={false} />
       <ListToolbar
         search="Gõ mã hoặc tên hàng…"
-        active={(nhom ? 1 : 0) + (duoi === "1" ? 1 : 0) + (thang ? 1 : 0)}
+        active={(nhom ? 1 : 0) + (duoi === "1" ? 1 : 0) + (thang ? 1 : 0) + (het ? 1 : 0)}
         filters={<>
           <label className="block"><span className="label">Tháng</span><input type="month" name="thang" defaultValue={ym} max={today.slice(0, 7)} className="input" /></label>
           <label className="block"><span className="label">Nhóm hàng</span>
@@ -56,6 +104,16 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
           </label>
         </>}
       />
+      {chips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          <span className="text-xs text-muted">Đang lọc:</span>
+          {chips.map((c) => (
+            <Link key={c.label} href={c.href} className="inline-flex items-center gap-1 min-h-11 lg:min-h-9 px-3 rounded-full bg-primary-soft text-primary-strong text-xs font-semibold hover:brightness-95" aria-label={`Bỏ lọc ${c.label}`}>
+              {c.label}<X className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </Link>
+          ))}
+        </div>
+      )}
       <p className="text-xs text-muted mb-2">Hiển thị <b className="text-fg">{rows.length}</b> / {all.length} mã · Giá trị tồn <b className="text-fg">{fmtVND(rows.reduce((s, i) => s + i.value, 0))}</b></p>
       <DataTable
         rows={rows}
@@ -114,8 +172,7 @@ function ViewTabs({ lot }: { lot: boolean }) {
 }
 
 // Tồn từng lô / serial theo kho, kèm cảnh báo hạn dùng
-async function LotView({ all, warehouses, term, kho, nhom, today }: { all: StockItem[]; warehouses: Awaited<ReturnType<typeof loadWarehouses>>; term: string; kho?: string; nhom?: string; today: string }) {
-  const lots = await loadLots();
+function LotView({ all, lots, warehouses, term, kho, nhom, today }: { all: StockItem[]; lots: Lot[]; warehouses: Awaited<ReturnType<typeof loadWarehouses>>; term: string; kho?: string; nhom?: string; today: string }) {
   const items = new Map(all.map((i) => [i.id, i]));
   const whs = new Map(warehouses.map((w) => [w.id, w]));
   const rows = lots.flatMap((l) => {
@@ -124,17 +181,16 @@ async function LotView({ all, warehouses, term, kho, nhom, today }: { all: Stock
     return [{ ...l, id: `${l.item_id}|${l.warehouse_id}|${l.lot_no}|${l.serial}`, it, wh: whs.get(l.warehouse_id), exp: expiryState(l.expiry_date, today) }];
   });
   const expired = rows.filter((r) => r.expiry_date && r.expiry_date < today).length;
+  const lotHeader = ["Kho", "Mã hàng", "Tên hàng", "ĐVT", "Số lô", "Hạn sử dụng", "Serial", "Tồn"];
+  const lotRows = rows.map((r) => [r.wh?.name ?? "", r.it.code, r.it.name, r.it.unit, r.lot_no, r.expiry_date ? r.expiry_date.split("-").reverse().join("/") : "", r.serial, r.qty]);
   return (
     <>
       <PageHeader
         title="Tồn kho"
         subtitle="Tồn từng lô / serial theo kho; lô hết hạn sớm nhất ở trên (FEFO)"
         actions={<>
-          <ExportExcel
-            fileName={`Ton-kho-theo-lo-${today}.xlsx`}
-            header={["Kho", "Mã hàng", "Tên hàng", "ĐVT", "Số lô", "Hạn sử dụng", "Serial", "Tồn"]}
-            rows={rows.map((r) => [r.wh?.name ?? "", r.it.code, r.it.name, r.it.unit, r.lot_no, r.expiry_date ?? "", r.serial, r.qty])}
-          />
+          <PrintPreview title="Tồn kho theo lô" subtitle={`Đến ngày ${today.split("-").reverse().join("/")}`} header={lotHeader} rows={lotRows} fileName={`Ton-kho-theo-lo-${today}`} />
+          <ExportExcel fileName={`Ton-kho-theo-lo-${today}.xlsx`} header={lotHeader} rows={lotRows} />
           <Link href="/kho/lap-phieu" className="btn-primary"><FilePlus2 className="w-4 h-4" />Lập phiếu</Link>
         </>}
       />
