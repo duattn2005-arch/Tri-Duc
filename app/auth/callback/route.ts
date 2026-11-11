@@ -6,7 +6,10 @@ export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/";
-  const to = (path: string) => NextResponse.redirect(new URL(path, request.url));
+  // Sau proxy của hosting request.url là 0.0.0.0:3000 → lấy tên miền thật từ header
+  const h = request.headers;
+  const origin = `${h.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "")}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+  const to = (path: string) => NextResponse.redirect(new URL(path, origin));
   if (!code) return to("/dang-nhap?loi=google");
 
   const supabase = await createClient();
