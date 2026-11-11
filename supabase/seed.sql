@@ -11,7 +11,8 @@ begin
     ('00000000-0000-0000-0000-0000000000c3'::uuid, 'ktv3@triduc.vn',   'Đỗ Quốc Bảo',     'technician'),
     ('00000000-0000-0000-0000-0000000000e1'::uuid, 'truongkd@triduc.vn', 'Hoàng Thị Lan',  'sales_manager'),
     ('00000000-0000-0000-0000-0000000000e2'::uuid, 'kinhdoanh1@triduc.vn', 'Vũ Minh Khoa', 'sales'),
-    ('00000000-0000-0000-0000-0000000000e3'::uuid, 'kinhdoanh2@triduc.vn', 'Ngô Bảo Ngọc', 'sales')
+    ('00000000-0000-0000-0000-0000000000e3'::uuid, 'kinhdoanh2@triduc.vn', 'Ngô Bảo Ngọc', 'sales'),
+    ('00000000-0000-0000-0000-0000000000f1'::uuid, 'thukho@triduc.vn', 'Trịnh Văn Kho', 'warehouse')
   ) as t(id, email, full_name, role)
   loop
     if not exists (select 1 from auth.users where id = u.id) then
@@ -98,3 +99,37 @@ insert into sales_visit_needs (id, visit_id, kind, product_service_id, descripti
   ('70000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000001', 'thay_the', '50000000-0000-0000-0000-000000000003', 'Đèn Halogen 12V 20W dự phòng cho máy sinh hóa', 2, 'trung_binh'),
   ('70000000-0000-0000-0000-000000000003', '60000000-0000-0000-0000-000000000002', 'bao_tri', '50000000-0000-0000-0000-000000000002', 'Gói bảo trì định kỳ năm cho toàn bộ máy siêu âm', 1, 'trung_binh')
 on conflict (id) do nothing;
+
+-- Kho mẫu: nhà cung cấp, định mức tồn, vài phiếu nhập/xuất
+insert into suppliers (id, code, name, contact_name, phone, address) values
+  ('80000000-0000-0000-0000-000000000001', 'NCC-001', 'Công ty TNHH Thiết bị Y tế Phương Nam', 'Nguyễn Thanh Bình', '028 3999 1111', '45 Lý Thường Kiệt, Q.10, TP.HCM'),
+  ('80000000-0000-0000-0000-000000000002', 'NCC-002', 'Công ty CP Vật tư Xét nghiệm Sài Gòn', 'Lê Minh Khang', '028 3888 2222', '120 Cộng Hòa, Q. Tân Bình, TP.HCM')
+on conflict (id) do nothing;
+select setval('supplier_seq', 2);
+insert into product_services (id, code, name, kind, unit, description, price, vat_rate, min_stock, supplier_id) values
+  ('50000000-0000-0000-0000-000000000006', 'LK-PUMP', 'Bơm nhu động máy sinh hóa', 'linh_kien', 'Cái', null, 3200000, 10, 2, '80000000-0000-0000-0000-000000000001'),
+  ('50000000-0000-0000-0000-000000000007', 'VT-HC', 'Dung dịch rửa Hypoclean', 'vat_tu', 'Chai', 'Chai 500 ml', 450000, 5, 10, '80000000-0000-0000-0000-000000000002'),
+  ('50000000-0000-0000-0000-000000000008', 'VT-GIAY', 'Giấy in nhiệt 57 mm', 'vat_tu', 'Cuộn', null, 25000, 8, 50, '80000000-0000-0000-0000-000000000002')
+on conflict (id) do nothing;
+update product_services set min_stock = 5, supplier_id = '80000000-0000-0000-0000-000000000001' where id = '50000000-0000-0000-0000-000000000003';
+update product_services set min_stock = 10, supplier_id = '80000000-0000-0000-0000-000000000002' where id = '50000000-0000-0000-0000-000000000004';
+update product_services set min_stock = 1, supplier_id = '80000000-0000-0000-0000-000000000001' where id = '50000000-0000-0000-0000-000000000005';
+insert into stock_docs (id, code, kind, doc_date, supplier_id, customer_id, reason, partner_name, created_by) values
+  ('90000000-0000-0000-0000-000000000001', 'PN-0000-0001', 'in', current_date - 40, '80000000-0000-0000-0000-000000000001', null, 'Nhập mua hàng', 'Nguyễn Thanh Bình', '00000000-0000-0000-0000-0000000000f1'),
+  ('90000000-0000-0000-0000-000000000002', 'PN-0000-0002', 'in', current_date - 20, '80000000-0000-0000-0000-000000000002', null, 'Nhập mua hàng', 'Lê Minh Khang', '00000000-0000-0000-0000-0000000000f1'),
+  ('90000000-0000-0000-0000-000000000003', 'PX-0000-0001', 'out', current_date - 5, null, '10000000-0000-0000-0000-000000000001', 'Xuất sửa chữa / bảo hành', 'BS. Hoàng Lan', '00000000-0000-0000-0000-0000000000f1')
+on conflict (id) do nothing;
+insert into stock_doc_items (doc_id, item_id, quantity, unit_price)
+select v.doc::uuid, v.item::uuid, v.q, v.price from (values
+  ('90000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000003', 8, 700000),
+  ('90000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000006', 3, 2800000),
+  ('90000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000005', 2, 38000000),
+  ('90000000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000004', 12, 1000000),
+  ('90000000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000007', 20, 380000),
+  ('90000000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000008', 60, 20000),
+  ('90000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000003', 4, 700000),
+  ('90000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000007', 14, 380000),
+  ('90000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000008', 15, 20000)
+) v(doc, item, q, price)
+where not exists (select 1 from stock_doc_items where doc_id = v.doc::uuid);
+update stock_docs d set total = (select coalesce(sum(amount), 0) from stock_doc_items where doc_id = d.id) where id::text like '90000000-%';

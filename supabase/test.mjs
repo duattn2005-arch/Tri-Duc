@@ -38,7 +38,7 @@ const KTV1 = "00000000-0000-0000-0000-0000000000c1", KTV3 = "00000000-0000-0000-
 const tok = async (id) => (await db.query(`select qr_token from devices where id = $1`, [id])).rows[0].qr_token;
 
 const p = (await db.query(`select role, full_name from profiles order by role`)).rows;
-assert.equal(p.length, 8);
+assert.equal(p.length, 9);
 console.log("profiles ok", p.map((r) => r.role).join(","));
 
 // RLS: KTV1 chỉ thấy phiếu của mình
@@ -480,5 +480,35 @@ await assert.rejects(as(KD1, `update sales_visits set summary = 'Sửa lại' wh
 await as(TKD, `update sales_visits set summary = 'Trưởng bộ phận duyệt' where id = $1`, [v1]);
 console.log("visits ok");
 
+
+// Kho: thủ kho lập phiếu, xuất quá tồn bị chặn, KTV/NVKD không thấy kho
+const KHO = "00000000-0000-0000-0000-0000000000f1", KDV = "00000000-0000-0000-0000-0000000000e2";
+const LAMP = "50000000-0000-0000-0000-000000000003";
+const qty = async () => Number((await db.query(`select stock_qty($1) q`, [LAMP])).rows[0].q);
+const mk = async (uid, doc) => { const id = (await as(uid, `select stock_doc_create($1) id`, [JSON.stringify(doc)])).rows[0].id; return { rows: (await db.query(`select * from stock_docs where id = $1`, [id])).rows }; };
+assert.equal(await qty(), 4);
+const pn = (await mk(KHO, { kind: "in", supplier_id: "80000000-0000-0000-0000-000000000001", items: [{ item_id: LAMP, quantity: 6, unit_price: 720000 }] })).rows[0];
+assert.match(pn.code, /^PN-\d{4}-\d{4}$/);
+assert.equal(Number(pn.total), 4320000);
+assert.equal(await qty(), 10);
+await assert.rejects(mk(KHO, { kind: "out", items: [{ item_id: LAMP, quantity: 11 }] }), /Không đủ tồn kho/);
+await assert.rejects(mk(KHO, { kind: "in", items: [{ item_id: LAMP, quantity: 1 }] }), /nhà cung cấp/);
+await assert.rejects(mk(KHO, { kind: "out", items: [{ item_id: "50000000-0000-0000-0000-000000000001", quantity: 1 }] }), /dịch vụ/);
+const px = (await mk(QL, { kind: "out", customer_id: "10000000-0000-0000-0000-000000000001", items: [{ item_id: LAMP, quantity: 7, unit_price: 700000 }] })).rows[0];
+assert.equal(await qty(), 3);
+await assert.rejects(as(KHO, `select stock_doc_delete($1)`, [pn.id]), /âm/); // xóa phiếu nhập làm tồn âm
+await assert.rejects(as(QL, `select stock_doc_delete($1)`, [px.id]), /thủ kho/);
+await as(KHO, `select stock_doc_delete($1)`, [px.id]);
+assert.equal(await qty(), 10);
+await assert.rejects(mk(KTV1, { kind: "out", items: [{ item_id: LAMP, quantity: 1 }] }), /quyền/);
+assert.equal((await as(KTV1, `select id from stock_docs`)).rows.length, 0);
+assert.equal((await as(KDV, `select id from suppliers`)).rows.length, 0);
+await assert.rejects(as(KHO, `insert into stock_docs (code, kind) values ('X', 'out')`));
+const rep = (await as(KHO, `select * from stock_report(current_date - 30, current_date) where item_id = $1`, [LAMP])).rows[0];
+assert.equal(Number(rep.closing), 10);
+assert.equal(Number(rep.opening), 8);
+await as(KHO, `update product_services set min_stock = 4 where id = $1`, [LAMP]);
+assert.ok((await as(KHO, `select * from stock_monthly(current_date - 365)`)).rows.length >= 1);
+console.log("warehouse ok");
 
 console.log("ALL PASSED");

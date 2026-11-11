@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 
-// Xuất danh sách báo giá trong khoảng đang lọc ra file .xlsx (cùng cách với Lịch sử quét)
+// Xuất bảng đang lọc ra file .xlsx (cùng cách với Lịch sử quét); dùng ở Báo cáo kinh doanh và Tồn kho
 export function ExportExcel({ header, rows, fileName }: { header: string[]; rows: (string | number)[][]; fileName: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <button
       type="button"
       disabled={busy || !rows.length}
-      title={rows.length ? "Xuất các báo giá trong khoảng thời gian đang chọn ra file Excel" : "Không có dữ liệu để xuất"}
+      title={rows.length ? "Xuất dữ liệu đang lọc ra file Excel" : "Không có dữ liệu để xuất"}
       className="btn-outline"
       onClick={async () => {
         setBusy(true);

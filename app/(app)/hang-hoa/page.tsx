@@ -4,7 +4,7 @@ import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionForm, Modal } from "@/components/forms";
 import { DataTable, Pill } from "@/components/ui";
-import { canSell, getProfile, isSalesLead } from "@/lib/auth";
+import { canSell, getProfile, isSalesLead, isStockKeeper } from "@/lib/auth";
 import { fmtVND, productKindLabel, vatOptions } from "@/lib/sales";
 import { createClient } from "@/lib/supabase/server";
 import { saveProduct } from "./actions";
@@ -35,8 +35,8 @@ function Fields({ p }: { p?: P }) {
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: string; loai?: string }> }) {
   const { q, loai } = await searchParams;
   const profile = await getProfile();
-  if (!canSell(profile.role)) redirect("/");
-  const lead = isSalesLead(profile.role);
+  if (!canSell(profile.role) && !isStockKeeper(profile.role)) redirect("/");
+  const lead = isSalesLead(profile.role) || isStockKeeper(profile.role);
   const supabase = await createClient();
   let query = supabase.from("product_services").select("*").order("active", { ascending: false }).order("kind").order("name").limit(1000);
   const term = q?.replace(/[,()%*]/g, " ").trim();
@@ -48,7 +48,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         title="Hàng hóa & dịch vụ"
-        subtitle={lead ? "Danh mục dùng khi lập báo giá" : "Danh mục dùng khi lập báo giá (chỉ trưởng bộ phận kinh doanh được sửa)"}
+        subtitle={lead ? "Danh mục dùng khi lập báo giá và quản lý kho" : "Danh mục dùng khi lập báo giá (chỉ trưởng bộ phận kinh doanh, thủ kho được sửa)"}
         actions={lead && (
           <Modal title="Thêm hàng hóa / dịch vụ" triggerClassName="fab" label="Thêm hàng hóa" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm hàng hóa</span></>}>
             <ActionForm action={saveProduct.bind(null, null)} submit="Thêm" done="Đã thêm vào danh mục"><Fields /></ActionForm>

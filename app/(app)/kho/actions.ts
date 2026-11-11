@@ -1,0 +1,66 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireRole } from "@/lib/auth";
+import { must, run, str } from "@/lib/action";
+import { createClient } from "@/lib/supabase/server";
+
+export type StockLine = { item_id: string; quantity: number; unit_price: number };
+export type StockDocInput = {
+  kind: "in" | "out"; doc_date: string; supplier_id: string | null; customer_id: string | null;
+  reason: string | null; partner_name: string | null; invoice_no: string | null; note: string | null; items: StockLine[];
+};
+
+// Lập phiếu nhập/xuất; hàm stock_doc_create kiểm quyền + tồn không âm
+export async function createStockDoc(input: StockDocInput): Promise<{ error?: string; id?: string }> {
+  try {
+    await requireRole("admin", "manager", "warehouse");
+    if (input.kind !== "in" && input.kind !== "out") throw new Error("Loại phiếu không hợp lệ");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.doc_date)) throw new Error("Ngày phiếu không hợp lệ");
+    const items = input.items.filter((l) => l.item_id && Number(l.quantity) > 0);
+    if (!items.length) throw new Error("Phiếu chưa có dòng hàng hợp lệ");
+    if (items.some((l) => !(Number(l.unit_price) >= 0 && Number(l.unit_price) < 1e12 && Number(l.quantity) < 1e9))) throw new Error("Số lượng hoặc đơn giá không hợp lệ");
+    const supabase = await createClient();
+    const id = must(await supabase.rpc("stock_doc_create", { p: { ...input, items } })) as string;
+    revalidatePath("/kho", "layout");
+    return { id };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Có lỗi xảy ra" };
+  }
+}
+
+export async function deleteStockDoc(id: string) {
+  return run(async () => {
+    await requireRole("admin", "warehouse");
+    const supabase = await createClient();
+    must(await supabase.rpc("stock_doc_delete", { p_id: id }));
+    revalidatePath("/kho", "layout");
+  });
+}
+
+export async function saveSupplier(id: string | null, fd: FormData) {
+  return run(async () => {
+    await requireRole("admin", "warehouse");
+    const name = str(fd, "name");
+    if (!name) throw new Error("Nhập tên nhà cung cấp");
+    const row = {
+      name, tax_code: str(fd, "tax_code"), contact_name: str(fd, "contact_name"), phone: str(fd, "phone"),
+      email: str(fd, "email"), address: str(fd, "address"), note: str(fd, "note"), active: fd.get("active") !== "off",
+    };
+    const supabase = await createClient();
+    must(id ? await supabase.from("suppliers").update(row).eq("id", id) : await supabase.from("suppliers").insert(row));
+    revalidatePath("/kho", "layout");
+  });
+}
+
+// Định mức tồn tối thiểu + nhà cung cấp thường mua của một mặt hàng
+export async function saveStockSetting(id: string, fd: FormData) {
+  return run(async () => {
+    await requireRole("admin", "warehouse");
+    const min_stock = Number(String(fd.get("min_stock") ?? "0").replace(",", "."));
+    if (!(min_stock >= 0 && min_stock < 1e9)) throw new Error("Tồn tối thiểu không hợp lệ");
+    const supabase = await createClient();
+    must(await supabase.from("product_services").update({ min_stock, supplier_id: str(fd, "supplier_id"), updated_at: new Date().toISOString() }).eq("id", id));
+    revalidatePath("/kho", "layout");
+  });
+}

@@ -39,6 +39,13 @@ export async function proxy(request: NextRequest) {
     if (sales && (p === "/" || under(["/phieu", "/lich", "/bao-tri", "/thiet-bi", "/quet", "/lich-su-quet", "/phan-quyen", "/ky-thuat-vien", "/dong-bo", "/in/phieu"]))) {
       return NextResponse.redirect(new URL("/kinh-doanh", request.url));
     }
+    // Thủ kho chỉ dùng trang kho + danh mục hàng hóa + thông báo
+    if (role === "warehouse" && !under(["/kho", "/in/kho", "/hang-hoa", "/thong-bao", "/cai-dat-app", "/api", "/dang-nhap", "/dang-ky", "/quen-mat-khau", "/cai-app"])) {
+      return NextResponse.redirect(new URL("/kho", request.url));
+    }
+    if ((role === "technician" || sales) && under(["/kho", "/in/kho"])) {
+      return NextResponse.redirect(new URL(sales ? "/kinh-doanh" : "/", request.url));
+    }
     if ((role === "technician" || role === "manager") && under(["/kinh-doanh", "/khach-hang", "/co-hoi", "/bao-gia", "/hang-hoa", "/bao-cao-kinh-doanh", "/cai-dat-bao-gia", "/in/bao-gia", "/di-vien", "/in/di-vien"])) {
       return NextResponse.redirect(new URL("/", request.url));
     }

@@ -6,10 +6,10 @@ import { must, run, str } from "@/lib/action";
 import { productKindLabel } from "@/lib/sales";
 import { createClient } from "@/lib/supabase/server";
 
-// Danh mục chỉ trưởng bộ phận KD/admin sửa (RLS ps_write cũng chặn)
+// Danh mục chỉ trưởng bộ phận KD/thủ kho/admin sửa (RLS ps_write cũng chặn)
 export async function saveProduct(id: string | null, fd: FormData) {
   return run(async () => {
-    await requireRole("admin", "sales_manager");
+    await requireRole("admin", "sales_manager", "warehouse");
     const code = str(fd, "code")?.toUpperCase(), name = str(fd, "name"), unit = str(fd, "unit");
     if (!code) throw new Error("Nhập mã hàng");
     if (!name) throw new Error("Nhập tên hàng hóa/dịch vụ");
@@ -25,5 +25,6 @@ export async function saveProduct(id: string | null, fd: FormData) {
     const supabase = await createClient();
     must(id ? await supabase.from("product_services").update(row).eq("id", id) : await supabase.from("product_services").insert(row));
     revalidatePath("/hang-hoa");
+    revalidatePath("/kho", "layout");
   });
 }

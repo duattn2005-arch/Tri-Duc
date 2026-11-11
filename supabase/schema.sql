@@ -1613,3 +1613,184 @@ begin
   return v_ticket_id;
 end $$;
 grant execute on function visit_request_repair(uuid) to authenticated;
+
+-- ===== Kho: nhà cung cấp, phiếu nhập kho (01-VT) / xuất kho (02-VT), tồn kho, đề nghị đặt hàng =====
+-- Hàng trong kho = danh mục product_services (trừ dịch vụ). Tồn = tổng nhập - tổng xuất, chỉ đổi qua stock_doc_create/stock_doc_delete.
+alter type user_role add value if not exists 'warehouse';
+
+-- Dùng phân hệ kho: admin, quản lý kỹ thuật (lấy linh kiện), thủ kho
+create or replace function can_stock() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(my_role()::text in ('admin', 'manager', 'warehouse'), false)
+$$;
+-- Sửa danh mục hàng, nhà cung cấp, định mức tồn, xóa phiếu: admin + thủ kho
+create or replace function is_stock_keeper() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(my_role()::text in ('admin', 'warehouse'), false)
+$$;
+
+create sequence if not exists supplier_seq;
+create table if not exists suppliers (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('NCC-' || lpad(nextval('supplier_seq')::text, 3, '0')),
+  name text not null check (length(trim(name)) > 0),
+  tax_code text,
+  contact_name text,
+  phone text,
+  email text,
+  address text,
+  note text,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table suppliers enable row level security;
+drop policy if exists suppliers_select on suppliers;
+create policy suppliers_select on suppliers for select to authenticated using (can_stock());
+drop policy if exists suppliers_write on suppliers;
+create policy suppliers_write on suppliers for all to authenticated using (is_stock_keeper()) with check (is_stock_keeper());
+
+-- Định mức tồn tối thiểu + nhà cung cấp thường mua của từng mặt hàng
+alter table product_services add column if not exists min_stock numeric(14, 2) not null default 0 check (min_stock >= 0);
+alter table product_services add column if not exists supplier_id uuid references suppliers on delete set null;
+drop policy if exists ps_select on product_services;
+create policy ps_select on product_services for select to authenticated using (can_sell() or is_staff() or can_stock());
+drop policy if exists ps_write on product_services;
+create policy ps_write on product_services for all to authenticated using (is_sales_lead() or is_stock_keeper()) with check (is_sales_lead() or is_stock_keeper());
+
+create sequence if not exists stock_in_seq;
+create sequence if not exists stock_out_seq;
+create table if not exists stock_docs (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  kind text not null check (kind in ('in', 'out')),
+  doc_date date not null default (now() at time zone 'Asia/Ho_Chi_Minh')::date,
+  supplier_id uuid references suppliers on delete restrict,
+  customer_id uuid references customers on delete restrict,
+  reason text,
+  partner_name text, -- nhập: người giao hàng; xuất: người nhận hàng
+  invoice_no text,   -- số/ký hiệu hóa đơn của nhà cung cấp
+  note text,
+  total numeric(18, 0) not null default 0,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  check (kind = 'out' or supplier_id is not null)
+);
+create index if not exists stock_docs_date on stock_docs (doc_date);
+create table if not exists stock_doc_items (
+  id uuid primary key default gen_random_uuid(),
+  doc_id uuid not null references stock_docs on delete cascade,
+  item_id uuid not null references product_services on delete restrict,
+  quantity numeric(14, 2) not null check (quantity > 0),
+  unit_price numeric(18, 0) not null default 0 check (unit_price >= 0),
+  amount numeric(18, 0) generated always as (round(quantity * unit_price)) stored
+);
+create index if not exists stock_doc_items_doc on stock_doc_items (doc_id);
+create index if not exists stock_doc_items_item on stock_doc_items (item_id);
+alter table stock_docs enable row level security;
+alter table stock_doc_items enable row level security;
+-- Chỉ đọc trực tiếp; ghi qua hàm (kiểm tồn không âm)
+drop policy if exists stock_docs_select on stock_docs;
+create policy stock_docs_select on stock_docs for select to authenticated using (can_stock());
+drop policy if exists stock_doc_items_select on stock_doc_items;
+create policy stock_doc_items_select on stock_doc_items for select to authenticated using (can_stock());
+
+create or replace function stock_qty(p_item uuid) returns numeric
+language sql stable set search_path = public as $$
+  select coalesce(sum(case d.kind when 'in' then i.quantity else -i.quantity end), 0)
+  from stock_doc_items i join stock_docs d on d.id = i.doc_id where i.item_id = p_item
+$$;
+
+-- Lập phiếu: p = {kind, doc_date, supplier_id, customer_id, reason, partner_name, invoice_no, note, items: [{item_id, quantity, unit_price}]}
+create or replace function stock_doc_create(p jsonb) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  d stock_docs;
+  l jsonb;
+  v_item product_services;
+  v_kind text := p ->> 'kind';
+  v_date date := coalesce(nullif(p ->> 'doc_date', '')::date, (now() at time zone 'Asia/Ho_Chi_Minh')::date);
+  v_bad text;
+begin
+  if not can_stock() then raise exception 'Bạn không có quyền lập phiếu kho'; end if;
+  if v_kind is null or v_kind not in ('in', 'out') then raise exception 'Loại phiếu không hợp lệ'; end if;
+  if jsonb_typeof(p -> 'items') is distinct from 'array' or jsonb_array_length(p -> 'items') = 0 then
+    raise exception 'Phiếu chưa có dòng hàng hợp lệ';
+  end if;
+  if v_kind = 'in' and nullif(p ->> 'supplier_id', '') is null then raise exception 'Chọn nhà cung cấp'; end if;
+
+  insert into stock_docs (code, kind, doc_date, supplier_id, customer_id, reason, partner_name, invoice_no, note)
+  values (
+    (case v_kind when 'in' then 'PN-' else 'PX-' end) || to_char(v_date, 'YYMM') || '-'
+      || lpad(nextval((case v_kind when 'in' then 'stock_in_seq' else 'stock_out_seq' end)::regclass)::text, 4, '0'),
+    v_kind, v_date,
+    nullif(p ->> 'supplier_id', '')::uuid, nullif(p ->> 'customer_id', '')::uuid,
+    nullif(trim(p ->> 'reason'), ''), nullif(trim(p ->> 'partner_name'), ''), nullif(trim(p ->> 'invoice_no'), ''), nullif(trim(p ->> 'note'), '')
+  ) returning * into d;
+
+  for l in select * from jsonb_array_elements(p -> 'items') loop
+    -- Khóa dòng hàng để 2 phiếu xuất cùng lúc không làm tồn âm
+    select * into v_item from product_services where id = nullif(l ->> 'item_id', '')::uuid for update;
+    if not found then raise exception 'Mặt hàng không tồn tại'; end if;
+    if v_item.kind = 'dich_vu' then raise exception '% là dịch vụ, không quản lý tồn kho', v_item.name; end if;
+    insert into stock_doc_items (doc_id, item_id, quantity, unit_price)
+    values (d.id, v_item.id, (l ->> 'quantity')::numeric, coalesce(nullif(l ->> 'unit_price', '')::numeric, 0));
+  end loop;
+
+  if v_kind = 'out' then
+    select ps.name || ' (chỉ còn ' || (stock_qty(ps.id) + x.q)::text || ' ' || ps.unit || ')' into v_bad
+    from (select item_id, sum(quantity) q from stock_doc_items where doc_id = d.id group by item_id) x
+    join product_services ps on ps.id = x.item_id
+    where stock_qty(ps.id) < 0 limit 1;
+    if v_bad is not null then raise exception 'Không đủ tồn kho: %', v_bad; end if;
+  end if;
+
+  update stock_docs set total = (select coalesce(sum(amount), 0) from stock_doc_items where doc_id = d.id) where id = d.id;
+  return d.id;
+end $$;
+grant execute on function stock_doc_create(jsonb) to authenticated;
+
+-- Xóa phiếu lập sai (thủ kho/admin); chặn nếu xóa phiếu nhập làm tồn âm
+create or replace function stock_doc_delete(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_items uuid[];
+  v_bad text;
+begin
+  if not is_stock_keeper() then raise exception 'Chỉ thủ kho hoặc quản trị viên được xóa phiếu kho'; end if;
+  select array_agg(item_id) into v_items from stock_doc_items where doc_id = p_id;
+  perform 1 from product_services where id = any(v_items) for update;
+  delete from stock_docs where id = p_id;
+  if not found then raise exception 'Không tìm thấy phiếu'; end if;
+  select name into v_bad from product_services where id = any(v_items) and stock_qty(id) < 0 limit 1;
+  if v_bad is not null then raise exception 'Không xóa được: tồn kho % sẽ bị âm (đã có phiếu xuất dùng hàng của phiếu này)', v_bad; end if;
+end $$;
+grant execute on function stock_doc_delete(uuid) to authenticated;
+
+-- Nhập-xuất-tồn theo khoảng ngày: tồn đầu kỳ, nhập, xuất, tồn cuối, giá vốn bình quân, lượng xuất 90 ngày (dự báo hết hàng)
+create or replace function stock_report(p_from date, p_to date)
+returns table (item_id uuid, opening numeric, qty_in numeric, qty_out numeric, closing numeric, avg_cost numeric, out_90d numeric)
+language sql stable set search_path = public as $$
+  select i.item_id,
+    sum(case when d.doc_date < p_from then case d.kind when 'in' then i.quantity else -i.quantity end else 0 end),
+    sum(case when d.kind = 'in' and d.doc_date between p_from and p_to then i.quantity else 0 end),
+    sum(case when d.kind = 'out' and d.doc_date between p_from and p_to then i.quantity else 0 end),
+    sum(case when d.doc_date <= p_to then case d.kind when 'in' then i.quantity else -i.quantity end else 0 end),
+    round(sum(case when d.kind = 'in' then i.amount end) / nullif(sum(case when d.kind = 'in' then i.quantity end), 0)),
+    sum(case when d.kind = 'out' and d.doc_date > p_to - 90 and d.doc_date <= p_to then i.quantity else 0 end)
+  from stock_doc_items i join stock_docs d on d.id = i.doc_id
+  group by i.item_id
+$$;
+grant execute on function stock_report(date, date) to authenticated;
+
+-- Giá trị nhập/xuất theo tháng (biểu đồ bảng điều khiển kho)
+create or replace function stock_monthly(p_from date)
+returns table (month text, in_value numeric, out_value numeric)
+language sql stable set search_path = public as $$
+  select to_char(d.doc_date, 'YYYY-MM'),
+    sum(case when d.kind = 'in' then i.amount else 0 end),
+    sum(case when d.kind = 'out' then i.amount else 0 end)
+  from stock_doc_items i join stock_docs d on d.id = i.doc_id
+  where d.doc_date >= p_from
+  group by 1 order by 1
+$$;
+grant execute on function stock_monthly(date) to authenticated;

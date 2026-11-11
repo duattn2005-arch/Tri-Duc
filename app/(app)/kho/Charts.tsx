@@ -1,0 +1,79 @@
+"use client";
+
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Empty } from "@/components/ui";
+import { fmtShortVND, fmtVND } from "@/lib/sales";
+
+type M = { label: string; in: number; out: number };
+
+function Tip({ active, payload, label }: { active?: boolean; payload?: { payload: M }[]; label?: string }) {
+  if (!active || !payload?.length) return null;
+  const m = payload[0].payload;
+  return (
+    <div className="rounded-xl bg-surface border border-line shadow-lg px-3 py-2 text-xs space-y-0.5">
+      <p className="font-semibold">{label}</p>
+      <p>Nhập kho: <b className="tabular-nums">{fmtVND(m.in)}</b></p>
+      <p>Xuất kho: <b className="tabular-nums">{fmtVND(m.out)}</b></p>
+    </div>
+  );
+}
+
+// Giá trị nhập - xuất theo tháng
+export function InOutChart({ months }: { months: M[] }) {
+  if (months.every((m) => !m.in && !m.out)) return <Empty bare>Chưa có phiếu kho trong 12 tháng gần đây</Empty>;
+  return (
+    <>
+      <div className="flex gap-4 text-xs text-muted mb-2">
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#0891b2]" />Nhập kho</span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#f97316]" />Xuất kho</span>
+      </div>
+      <div className="h-[230px] -ml-2">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={months} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+            <CartesianGrid vertical={false} stroke="var(--c-line)" />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "var(--c-subtle)" }} />
+            <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={fmtShortVND} tick={{ fontSize: 12, fill: "var(--c-subtle)" }} />
+            <Tooltip content={<Tip />} cursor={{ fill: "var(--c-soft)" }} />
+            <Bar dataKey="in" name="Nhập kho" fill="#0891b2" radius={[5, 5, 0, 0]} maxBarSize={22} />
+            <Bar dataKey="out" name="Xuất kho" fill="#f97316" radius={[5, 5, 0, 0]} maxBarSize={22} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </>
+  );
+}
+
+const colors = ["#0891b2", "#10b981", "#8b5cf6", "#f59e0b"];
+
+// Giá trị tồn theo nhóm hàng
+export function GroupDonut({ groups }: { groups: { label: string; value: number }[] }) {
+  const total = groups.reduce((s, g) => s + g.value, 0);
+  if (!total) return <Empty bare>Kho chưa có hàng</Empty>;
+  return (
+    <div className="flex flex-col sm:flex-row items-center gap-4">
+      <div className="relative w-[140px] h-[140px] shrink-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie data={groups.filter((g) => g.value)} dataKey="value" nameKey="label" innerRadius={48} outerRadius={68} paddingAngle={2} stroke="none" startAngle={90} endAngle={-270}>
+              {groups.filter((g) => g.value).map((g) => <Cell key={g.label} fill={colors[groups.indexOf(g) % colors.length]} />)}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <span className="text-lg font-bold leading-none tabular-nums">{fmtShortVND(total)}</span>
+          <span className="text-xs text-muted mt-1">giá trị tồn</span>
+        </div>
+      </div>
+      <ul className="flex-1 w-full space-y-2.5">
+        {groups.map((g, i) => (
+          <li key={g.label} className="flex items-center gap-2 text-sm">
+            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: colors[i % colors.length] }} />
+            <span className="flex-1 text-muted">{g.label}</span>
+            <b className="tabular-nums">{fmtShortVND(g.value)}</b>
+            <span className="w-10 text-right text-xs text-subtle tabular-nums">{Math.round((g.value / total) * 100)}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

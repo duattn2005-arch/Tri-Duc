@@ -89,7 +89,8 @@ export function StatCard({ label, value, icon: Icon, tone = "text-primary", hint
 
 // Cột: icon = hiện thành dòng "biểu tượng + giá trị" trên thẻ điện thoại; mobile "badge" = hàng nhãn dưới tiêu đề, "hide" = ẩn trên thẻ.
 // Cột tên "Thao tác": máy tính hiện nút trong bảng, điện thoại/tablet gom vào menu "⋯".
-export type Column<T> = { header: string; cell: (row: T) => React.ReactNode; className?: string; mobile?: "badge" | "hide"; icon?: LucideIcon };
+// label: trên thẻ điện thoại hiện "Tên cột ....... giá trị" (dùng cho cột số liệu, tránh số đứng trơ không nhãn).
+export type Column<T> = { header: string; cell: (row: T) => React.ReactNode; className?: string; mobile?: "badge" | "hide"; icon?: LucideIcon; label?: boolean };
 
 // Máy tính (lg): bảng. Điện thoại: thẻ gọn; tablet: thẻ 2 cột. Cột đầu là tiêu đề thẻ.
 export function DataTable<T extends { id: string }>({ rows, columns, href, empty, emptyAction }: { rows: T[]; columns: Column<T>[]; href?: (row: T) => string; empty?: string; emptyAction?: React.ReactNode }) {
@@ -134,6 +135,11 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
                 <div className="mt-2 space-y-1 text-[13px] text-muted">
                   {lines.map((c) => {
                     const Icon = c.icon;
+                    if (c.label) return (
+                      <div key={c.header} className="flex items-center justify-between gap-3">
+                        <span>{c.header}</span><span className="text-fg text-right tabular-nums">{c.cell(r)}</span>
+                      </div>
+                    );
                     return (
                       <div key={c.header} className="flex items-start gap-2 min-w-0">
                         {Icon && <Icon className="w-4 h-4 mt-0.5 shrink-0 text-subtle" aria-label={c.header} />}

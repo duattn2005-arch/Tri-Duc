@@ -22,11 +22,15 @@ export const canSell = (role: Role) => role === "admin" || role === "sales_manag
 export const isSalesLead = (role: Role) => role === "admin" || role === "sales_manager";
 // Bộ phận kinh doanh không dùng các trang kỹ thuật
 export const isSalesOnly = (role: Role) => role === "sales_manager" || role === "sales";
+// Phân hệ kho (khớp can_stock()/is_stock_keeper() trong schema.sql)
+export const canStock = (role: Role) => role === "admin" || role === "manager" || role === "warehouse";
+export const isStockKeeper = (role: Role) => role === "admin" || role === "warehouse";
 
 // Trang kỹ thuật: nhân viên kinh doanh về Tổng quan kinh doanh (dữ liệu vẫn được RLS chặn)
 export async function requireTech() {
   const profile = await getProfile();
   if (isSalesOnly(profile.role)) redirect("/kinh-doanh");
+  if (profile.role === "warehouse") redirect("/kho");
   return profile;
 }
 
