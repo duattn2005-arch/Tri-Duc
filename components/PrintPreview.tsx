@@ -44,7 +44,7 @@ ${preview ? `@media screen { html { background: #e2e8f0; } body { padding: 12px;
 <h1>${esc(title)}</h1>
 <div class="sub">${subtitle ? `${esc(subtitle)} · ` : ""}Ngày lập: ${now.toLocaleDateString("vi-VN")}</div>
 <table><thead><tr><th style="width:9mm">STT</th>${header.map((x) => `<th>${esc(x)}</th>`).join("")}</tr></thead>
-<tbody>${rows.map((r, i) => `<tr><td class="c">${i + 1}</td>${header.map((_, j) => `<td${numCol[j] ? ' class="n"' : ""}>${esc(fmt(r[j] ?? ""))}</td>`).join("")}</tr>`).join("")}</tbody></table>
+<tbody>${rows.length ? "" : `<tr><td class="c" colspan="${header.length + 1}"><i>Không có dữ liệu</i></td></tr>`}${rows.map((r, i) => `<tr><td class="c">${i + 1}</td>${header.map((_, j) => `<td${numCol[j] ? ' class="n"' : ""}>${esc(fmt(r[j] ?? ""))}</td>`).join("")}</tr>`).join("")}</tbody></table>
 <div class="date">Ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}</div>
 <div class="sign"><div><b>Người lập</b><br><i>(Ký, ghi rõ họ tên)</i><div class="gap"></div></div><div><b>Thủ kho</b><br><i>(Ký, ghi rõ họ tên)</i><div class="gap"></div></div></div>
 </div>${preview ? `<script>(function(){var p=document.querySelector('.page');function fit(){p.style.zoom=1;p.style.zoom=Math.min(1,(innerWidth-24)/p.offsetWidth);}addEventListener('resize',fit);fit();})();</script>` : ""}</body></html>`;
@@ -87,7 +87,7 @@ export function PrintPreview({ title, subtitle, header, rows, fileName, landscap
 
   return (
     <>
-      <button type="button" className="btn-outline" disabled={!rows.length} onClick={() => setOpen(true)} title={rows.length ? "Xem trước tờ A4 rồi in" : "Không có dữ liệu để in"}>
+      <button type="button" className="btn-outline" onClick={() => setOpen(true)} title="Xem trước tờ A4 rồi in">
         <Printer className="w-4 h-4" strokeWidth={1.75} />Xem trước / In
       </button>
       {open && createPortal(

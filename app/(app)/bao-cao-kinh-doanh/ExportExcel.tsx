@@ -9,8 +9,8 @@ export function ExportExcel({ header, rows, fileName }: { header: string[]; rows
   return (
     <button
       type="button"
-      disabled={busy || !rows.length}
-      title={rows.length ? "Xuất dữ liệu đang lọc ra file Excel" : "Không có dữ liệu để xuất"}
+      disabled={busy}
+      title="Xuất dữ liệu đang lọc ra file Excel"
       className="btn-outline"
       onClick={async () => {
         setBusy(true);
