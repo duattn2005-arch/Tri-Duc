@@ -11,4 +11,5 @@ jobs:
   run:
     runs-on: ubuntu-latest
     steps:
-      - run: curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" https://medicallad.vn/api/cron/bao-tri
+      - run: |
+          curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" https://medicallad.vn/api/cron/bao-tri
