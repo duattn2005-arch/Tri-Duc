@@ -4,7 +4,8 @@ name: Deploy medicallad.vn
 # rồi đưa lên hosting AZDIGI qua SSH và khởi động lại app Node.js trên cPanel.
 # Secrets cần đặt (GitHub → Settings → Secrets and variables → Actions):
 #   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, POSTGRES_URL
-#   SSH_HOST, SSH_PORT, SSH_USER, SSH_KEY (khóa riêng, dạng OpenSSH), APP_DIR (thư mục app trên hosting, vd /home/user/medicallad)
+#   SSH_HOST, SSH_PORT, SSH_USER, SSH_KEY (khóa riêng, dạng OpenSSH), SSH_PASSPHRASE (nếu khóa có mật khẩu),
+#   APP_DIR (thư mục app trên hosting, vd /home/user/medicallad)
 on:
   push:
     branches: [main]
@@ -45,11 +46,18 @@ jobs:
           mkdir -p .next/standalone/.next
           cp -r .next/static .next/standalone/.next/static
       - name: Chuẩn bị SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
         run: |
           test -n "$SSH_HOST" -a -n "$SSH_USER" -a -n "$APP_DIR" || { echo "Thiếu secrets SSH_HOST / SSH_USER / APP_DIR"; exit 1; }
           mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.SSH_KEY }}" > ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
+          # Khóa tạo trên cPanel có mật khẩu -> gỡ mật khẩu khỏi bản sao tạm trên máy chạy CI
+          if [ -n "$SSH_PASSPHRASE" ]; then
+            ssh-keygen -p -P "$SSH_PASSPHRASE" -N "" -f ~/.ssh/id_deploy >/dev/null || { echo "SSH_PASSPHRASE sai hoặc SSH_KEY không hợp lệ"; exit 1; }
+          fi
           ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
       - name: Đưa lên hosting
         # Code nằm trong $APP_DIR/current (có node_modules riêng); file .env trên hosting không bị đụng tới
