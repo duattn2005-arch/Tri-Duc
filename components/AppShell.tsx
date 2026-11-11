@@ -24,7 +24,9 @@ import { registerNativePush } from "@/lib/native/push";
 import type { Role } from "@/lib/types";
 
 // So theo đoạn đường dẫn: "/lich" không được khớp "/lich-su-quet"
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+const matches = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+// Chỉ mục khớp dài nhất được sáng: ở /kho/phieu thì "Phiếu kho" sáng, "Bảng điều khiển kho" (/kho) không
+const isActive = (path: string, href: string) => matches(path, href) && !navItems.some((n) => n.href.length > href.length && matches(path, n.href));
 
 const count = (n: number) => (n > 99 ? "99+" : n);
 
