@@ -15,3 +15,4 @@ playwright-report/
 # Bản sao lồng của dự án (không dùng)
 /Tri-Duc-main/
 docs/mau/
+supabase/.temp/
