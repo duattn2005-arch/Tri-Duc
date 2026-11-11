@@ -38,8 +38,10 @@ Props: `{ title, subtitle?, header: string[], rows: (string|number)[][], fileNam
 
 ```
 <PageHeader title subtitle actions={<><PrintPreview …/><ExportExcel …/><nút chính/></>} />
+băng chào: <HeroBanner …/> (components/StatTiles.tsx — tên công ty, nhãn trang, dòng phụ, số tiền nổi bật, vòng %)
 thẻ 1: <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">   4 × StatTile
 thẻ 2: <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">           MiniStat (4 hoặc 8 ô)
+biểu đồ: <div className="grid lg:grid-cols-3 gap-4">  Card cột (lg:col-span-2) + Card tròn — dùng lại biểu đồ recharts sẵn có (vd app/(app)/kho/Charts.tsx), không vẽ mới nếu đã có
 tab xem (nếu có) + ListToolbar (ô tìm + Lọc)
 chip "Đang lọc: … ×" khi có bộ lọc, dòng tổng "Hiển thị x / y"
 DataTable
