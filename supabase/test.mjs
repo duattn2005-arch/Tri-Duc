@@ -23,7 +23,7 @@ create table storage.objects(bucket_id text, name text, owner uuid);
 create function storage.foldername(name text) returns text[] language sql as $$ select string_to_array(name, '/') $$;
 `);
 await db.exec(fs.readFileSync(`${root}/supabase/schema.sql`, "utf8"));
-// DB đã chạy schema cũ còn hàm quét 5/6 tham số: chạy lại schema vẫn phải được (lỗi "not unique" từng làm build Vercel hỏng)
+// DB đã chạy schema cũ còn hàm quét 5/6 tham số: chạy lại schema vẫn phải được (lỗi "not unique" từng làm build hỏng)
 await db.exec(`create function perform_scan(text, scan_action, double precision, double precision, double precision) returns json language sql as 'select null::json';
 create function perform_scan_offline(text, scan_action, double precision, double precision, double precision, timestamptz) returns json language sql as 'select null::json';`);
 await db.exec(fs.readFileSync(`${root}/supabase/schema.sql`, "utf8")); // chạy lại được

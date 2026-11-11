@@ -15,7 +15,7 @@ Hệ thống Trí Đức sử dụng giao thức chuẩn **FCM HTTP v1** kết h
 
 ---
 
-## 2. Cấu hình Biến Môi trường trên Vercel / Production
+## 2. Cấu hình Biến Môi trường trên hosting (cPanel Node.js App) / Production
 
 Hệ thống hỗ trợ 2 cách khai báo:
 

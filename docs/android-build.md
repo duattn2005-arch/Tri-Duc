@@ -6,7 +6,7 @@ Tài liệu này hướng dẫn cách build và phát hành file APK nội bộ 
 
 ## 1. Kiến trúc Ứng dụng Android
 
-- **Nền tảng:** Capacitor bọc Web App Next.js (`https://triduc-theta.vercel.app`).
+- **Nền tảng:** Capacitor bọc Web App Next.js (`https://medicallad.vn`).
 - **Mã định danh App (Package Name):** `vn.triduc.ktv`
 - **Tên hiển thị:** `Trí Đức`
 - **Tính năng Native:**

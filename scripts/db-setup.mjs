@@ -1,5 +1,5 @@
 // Tự chạy supabase/schema.sql (an toàn khi chạy lại) và seed.sql (chỉ khi DB còn trống)
-// trước mỗi lần build trên Vercel. Dùng biến POSTGRES_URL do tích hợp Supabase của Vercel tạo.
+// trước mỗi lần build (GitHub Actions deploy.yml). Dùng biến POSTGRES_URL (chuỗi kết nối Postgres của Supabase).
 import crypto from "node:crypto";
 import fs from "node:fs";
 import pg from "pg";
@@ -16,8 +16,8 @@ try {
   await client.query(fs.readFileSync("supabase/schema.sql", "utf8"));
   console.log("[db-setup] Đã chạy schema.sql");
   // Thông báo đẩy: cho database biết địa chỉ + khóa gọi /api/push/send (chỉ bản production, khớp lib/push.ts)
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY, site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  if (key && site && process.env.VERCEL_ENV === "production") {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY, site = process.env.SITE_URL?.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  if (key && site) {
     const secret = crypto.createHash("sha256").update(`${key}:push-webhook`).digest("hex");
     await client.query(`insert into public.app_settings (key, value) values ('push_url', $1), ('push_secret', $2)
       on conflict (key) do update set value = excluded.value`, [`https://${site}/api/push/send`, secret]);

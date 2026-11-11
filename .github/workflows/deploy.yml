@@ -1,0 +1,64 @@
+name: Deploy medicallad.vn
+
+# Mỗi lần push main: kiểm thử DB, áp supabase/schema.sql lên DB thật, build Next.js (standalone)
+# rồi đưa lên hosting AZDIGI qua SSH và khởi động lại app Node.js trên cPanel.
+# Secrets cần đặt (GitHub → Settings → Secrets and variables → Actions):
+#   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, POSTGRES_URL
+#   SSH_HOST, SSH_PORT, SSH_USER, SSH_KEY (khóa riêng, dạng OpenSSH), APP_DIR (thư mục app trên hosting, vd /home/user/medicallad)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-medicallad
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+      SITE_URL: https://medicallad.vn
+      NEXT_OUTPUT: standalone
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      APP_DIR: ${{ secrets.APP_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Kiểm thử database (schema + RLS)
+        run: npm run test:db
+      - name: Áp schema.sql + build
+        run: npm run build
+      - name: Đóng gói bản standalone
+        run: |
+          cp -r public .next/standalone/public
+          mkdir -p .next/standalone/.next
+          cp -r .next/static .next/standalone/.next/static
+      - name: Chuẩn bị SSH
+        run: |
+          test -n "$SSH_HOST" -a -n "$SSH_USER" -a -n "$APP_DIR" || { echo "Thiếu secrets SSH_HOST / SSH_USER / APP_DIR"; exit 1; }
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+      - name: Đưa lên hosting
+        # Code nằm trong $APP_DIR/current (có node_modules riêng); file .env trên hosting không bị đụng tới
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/id_deploy -p $SSH_PORT" .next/standalone/ "$SSH_USER@$SSH_HOST:$APP_DIR/current/"
+      - name: Khởi động lại app
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "mkdir -p '$APP_DIR/tmp' && touch '$APP_DIR/tmp/restart.txt'"
+      - name: Kiểm tra trang
+        run: |
+          sleep 20
+          curl -fsS -o /dev/null -w "medicallad.vn/dang-nhap -> %{http_code}\n" https://medicallad.vn/dang-nhap

@@ -81,14 +81,17 @@ Các tài khoản này chỉ có khi `seed.sql` chạy trên database **còn tr�
 
 Đổi mật khẩu các tài khoản mẫu trước khi dùng thật (Supabase → Authentication → Users).
 
-### 4. Triển khai Vercel
+### 4. Triển khai lên medicallad.vn (hosting AZDIGI)
 
-Repo đã có `vercel.json`. Trong Vercel → Project → **Settings → Environment Variables** thêm:
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, rồi **Redeploy**. Mỗi lần push lên `main` Vercel tự triển khai.
+Mỗi lần push lên `main`, GitHub Actions (`.github/workflows/deploy.yml`) kiểm thử DB, build bản standalone rồi đưa lên hosting qua SSH vào `<APP_DIR>/current` và khởi động lại app.
 
-Trong Supabase → **Authentication → URL Configuration**, đặt *Site URL* là địa chỉ Vercel.
+1. cPanel → **Setup Node.js App**: Application root = `<APP_DIR>`, Startup file = `current/server.js`, thêm biến môi trường `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (và `CRON_SECRET` nếu dùng).
+2. GitHub → repo → **Settings → Secrets and variables → Actions** thêm: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `POSTGRES_URL`, `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_KEY`, `APP_DIR` (và `CRON_SECRET`).
+3. Bảo trì định kỳ: `.github/workflows/cron-bao-tri.yml` gọi `/api/cron/bao-tri` lúc 06:00 giờ VN.
 
-**Lưu ý:** mỗi lần build, Vercel chạy `scripts/db-setup.mjs` để áp `supabase/schema.sql` lên database thật (và `seed.sql` nếu database trống). Vì vậy `schema.sql` phải chạy lại được trên database đã có dữ liệu: đổi tham số một hàm thì phải `drop function if exists <chữ ký cũ>` trước. Nếu không, lệnh `grant` báo "not unique", build hỏng và trang web đứng ở bản cũ.
+Trong Supabase → **Authentication → URL Configuration**, đặt *Site URL* là `https://medicallad.vn`.
+
+**Lưu ý:** mỗi lần build, GitHub Actions chạy `scripts/db-setup.mjs` để áp `supabase/schema.sql` lên database thật (và `seed.sql` nếu database trống). Vì vậy `schema.sql` phải chạy lại được trên database đã có dữ liệu: đổi tham số một hàm thì phải `drop function if exists <chữ ký cũ>` trước. Nếu không, lệnh `grant` báo "not unique", build hỏng và trang web đứng ở bản cũ.
 
 ## Sử dụng nhanh
 
@@ -111,7 +114,7 @@ config/brand.ts   tên công ty, logo, màu chủ đạo
 config/nav.ts     menu
 lib/              Supabase client, kiểm quyền, định dạng ngày giờ, kiểu dữ liệu
 supabase/         schema.sql, seed.sql, test.mjs
-scripts/          db-setup.mjs (áp schema khi build Vercel), mock-supabase.mjs (Supabase giả lập)
+scripts/          db-setup.mjs (áp schema khi build/deploy), mock-supabase.mjs (Supabase giả lập)
 proxy.ts          làm mới phiên đăng nhập, chuyển hướng khi chưa đăng nhập
 design-ref/       mã giao diện gốc (AI Studio) để tham khảo, không build
 ```

@@ -1,0 +1,14 @@
+name: Bảo trì định kỳ (06:00 giờ VN)
+
+# Thay Vercel Cron: mỗi sáng gọi /api/cron/bao-tri để tạo phiếu cho kế hoạch bảo trì tới hạn.
+# Secret CRON_SECRET (không bắt buộc) phải giống biến CRON_SECRET của app trên hosting.
+on:
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" https://medicallad.vn/api/cron/bao-tri

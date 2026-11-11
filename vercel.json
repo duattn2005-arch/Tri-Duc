@@ -1,5 +1,0 @@
-{
-  "framework": "nextjs",
-  "regions": ["sin1"],
-  "crons": [{ "path": "/api/cron/bao-tri", "schedule": "0 23 * * *" }]
-}

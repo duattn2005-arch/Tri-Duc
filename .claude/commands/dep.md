@@ -42,4 +42,4 @@ Thành phần lặp lại ở nhiều trang thì sửa một lần trong `compon
 
 ## 5. Đẩy lên và báo cáo
 
-Commit + push nhánh `main` (Vercel tự deploy). Cập nhật 1 dòng vào mục Tiến độ của `CLAUDE.md` nếu đổi quy ước giao diện. Báo cáo ≤ 5 dòng bằng tiếng Việt: đã làm đẹp trang nào, thay đổi chính, phần nào chưa soát được bằng ảnh.
+Commit + push nhánh `main` (GitHub Actions tự deploy lên medicallad.vn). Cập nhật 1 dòng vào mục Tiến độ của `CLAUDE.md` nếu đổi quy ước giao diện. Báo cáo ≤ 5 dòng bằng tiếng Việt: đã làm đẹp trang nào, thay đổi chính, phần nào chưa soát được bằng ảnh.

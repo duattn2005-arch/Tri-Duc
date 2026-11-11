@@ -20,7 +20,7 @@ const config: CapacitorConfig = {
   appName: "Trí Đức",
   webDir: "public",
   server: {
-    url: "https://triduc-theta.vercel.app",
+    url: "https://medicallad.vn",
     cleartext: false,
     androidScheme: "https",
   },
