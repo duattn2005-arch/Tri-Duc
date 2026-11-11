@@ -45,6 +45,13 @@ jobs:
           cp -r public .next/standalone/public
           mkdir -p .next/standalone/.next
           cp -r .next/static .next/standalone/.next/static
+          # Biến môi trường cho app trên hosting (server.js tự đọc .env), khỏi phải thêm tay trong cPanel
+          umask 077
+          : > .next/standalone/.env
+          for k in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY; do
+            if [ -n "${!k}" ]; then printf '%s=%s\n' "$k" "${!k}" >> .next/standalone/.env; fi
+          done
+          echo "Đã ghi $(wc -l < .next/standalone/.env) biến vào .env"
       - name: Chuẩn bị SSH
         env:
           SSH_KEY: ${{ secrets.SSH_KEY }}
