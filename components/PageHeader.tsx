@@ -5,8 +5,8 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   const Icon = navItems.find((n) => n.label === title)?.icon;
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-3 lg:mb-5 min-h-10 animate-page-in">
-      {/* basis 12rem: thiếu chỗ thì cụm nút xuống dòng, tiêu đề không bị ép thành cột chữ */}
-      <div className="min-w-0 flex-[1_1_12rem] flex items-center gap-3">
+      {/* basis auto: tiêu đề giữ đủ chiều rộng, thiếu chỗ thì cụm nút xuống dòng thay vì ép tiêu đề gãy dòng */}
+      <div className="min-w-0 flex-[1_1_auto] flex items-center gap-3">
         {Icon && <span className="hidden sm:inline-flex icon-tile w-11 h-11 rounded-2xl text-primary"><Icon className="w-[22px] h-[22px]" /></span>}
         <div className="min-w-0">
           <h1 className="text-xl lg:text-2xl font-bold tracking-tight text-fg text-balance">{title}</h1>
