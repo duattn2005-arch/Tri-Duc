@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
+import { PrintLogo } from "@/components/PrintLogo";
 import { PrintButton } from "@/components/PrintButton";
 import { brand } from "@/config/brand";
 import { getProfile } from "@/lib/auth";
@@ -74,7 +74,7 @@ export default async function PrintVisitPage({
 
       <article className="sheet relative w-[210mm] min-h-[297mm] mx-auto bg-white shadow-lg print:shadow-none px-[15mm] py-[14mm] print:w-auto print:min-h-0 text-[13.5px] leading-[1.45] text-black">
         <header className="flex items-center gap-5 border-b border-black/20 pb-4">
-          <div className="shrink-0"><BrandLogo height={52} /></div>
+          <div className="shrink-0"><PrintLogo height={52} /></div>
           <div className="min-w-0 flex-1">
             <h1 className="text-[17px] font-bold uppercase tracking-tight text-[#0891B2]">{brand.companyName}</h1>
             <p className="text-[12px] text-[#475569]">{brand.address}</p>

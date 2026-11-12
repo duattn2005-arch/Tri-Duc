@@ -1,12 +1,13 @@
 import {
   LayoutDashboard, ClipboardList, QrCode, ScanLine, KeyRound,
-  History, Users, CalendarDays, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, MapPinned, Warehouse, Boxes, FilePlus2, Files, ShoppingCart, Truck, type LucideIcon,
+  History, Users, CalendarDays, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, MapPinned, Warehouse, Boxes, FilePlus2, Files, ShoppingCart, Truck, Landmark, Wallet, Receipt, HandCoins, BookOpen, Ship, CalendarRange, PackagePlus, Send, Bus, ChartColumn, Wrench, Route, FolderKanban, Tag, Gift, ShieldCheck, ScrollText, DatabaseBackup, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/types";
+import type { Levels, ModKey } from "@/lib/records";
 
-export type NavItem = { href: string; label: string; short: string; icon: LucideIcon; group: NavGroup; roles?: Role[] };
-export type NavGroup = "Vận hành" | "Thiết bị & QR" | "Kinh doanh" | "Kho" | "Hệ thống";
-export const navGroups: NavGroup[] = ["Vận hành", "Thiết bị & QR", "Kinh doanh", "Kho", "Hệ thống"];
+export type NavItem = { href: string; label: string; short: string; icon: LucideIcon; group: NavGroup; roles?: Role[]; mod?: ModKey };
+export type NavGroup = "Vận hành" | "Thiết bị & QR" | "Kinh doanh" | "Kho" | "Tài chính" | "XNK & Giao hàng" | "Hệ thống";
+export const navGroups: NavGroup[] = ["Vận hành", "Thiết bị & QR", "Kinh doanh", "Kho", "Tài chính", "XNK & Giao hàng", "Hệ thống"];
 
 const TECH: Role[] = ["admin", "manager", "technician"];
 const SALES: Role[] = ["admin", "sales_manager", "sales"];
@@ -17,6 +18,8 @@ export const navItems: NavItem[] = [
   { href: "/phieu", label: "Phiếu sửa chữa", short: "Phiếu", icon: ClipboardList, group: "Vận hành", roles: TECH },
   { href: "/lich", label: "Lịch làm việc", short: "Lịch", icon: CalendarDays, group: "Vận hành", roles: TECH },
   { href: "/bao-tri", label: "Bảo trì định kỳ", short: "Bảo trì", icon: CalendarClock, group: "Vận hành", roles: ["admin", "manager"] },
+  { href: "/de-nghi-ky-thuat", label: "Đề nghị kỹ thuật", short: "Đề nghị", icon: Wrench, group: "Vận hành", mod: "ky_thuat" },
+  { href: "/bao-cao-ky-thuat", label: "Báo cáo kỹ thuật", short: "Báo cáo KT", icon: ChartColumn, group: "Vận hành", roles: ["admin", "manager"] },
   { href: "/thiet-bi", label: "Thiết bị & Mã QR", short: "Thiết bị", icon: QrCode, group: "Thiết bị & QR", roles: TECH },
   { href: "/quet", label: "Quét QR", short: "Quét QR", icon: ScanLine, group: "Thiết bị & QR", roles: TECH },
   { href: "/lich-su-quet", label: "Lịch sử quét", short: "Lịch sử", icon: History, group: "Thiết bị & QR", roles: ["admin", "manager"] },
@@ -25,8 +28,12 @@ export const navItems: NavItem[] = [
   { href: "/di-vien", label: "Đi viện (Báo cáo)", short: "Đi viện", icon: MapPinned, group: "Kinh doanh", roles: SALES },
   { href: "/co-hoi", label: "Cơ hội kinh doanh", short: "Cơ hội", icon: Target, group: "Kinh doanh", roles: SALES },
   { href: "/bao-gia", label: "Báo giá", short: "Báo giá", icon: FileText, group: "Kinh doanh", roles: SALES },
+  { href: "/ke-hoach-cong-tac", label: "Kế hoạch công tác", short: "Kế hoạch", icon: Route, group: "Kinh doanh", mod: "kinh_doanh" },
+  { href: "/du-an", label: "Dự án", short: "Dự án", icon: FolderKanban, group: "Kinh doanh", mod: "kinh_doanh" },
   { href: "/khach-hang", label: "Khách hàng", short: "Khách hàng", icon: Building2, group: "Kinh doanh", roles: SALES },
   { href: "/hang-hoa", label: "Hàng hóa & dịch vụ", short: "Hàng hóa", icon: Package, group: "Kinh doanh", roles: [...SALES, "warehouse"] },
+  { href: "/bang-gia", label: "Bảng giá & thưởng", short: "Bảng giá", icon: Tag, group: "Kinh doanh", mod: "kinh_doanh" },
+  { href: "/bang-thuong", label: "Bảng thưởng tháng", short: "Thưởng", icon: Gift, group: "Kinh doanh", mod: "kinh_doanh" },
   { href: "/bao-cao-kinh-doanh", label: "Báo cáo kinh doanh", short: "Báo cáo", icon: BarChart3, group: "Kinh doanh", roles: SALES },
   { href: "/cai-dat-bao-gia", label: "Cài đặt báo giá", short: "Cài đặt", icon: Settings2, group: "Kinh doanh", roles: ["admin"] },
   { href: "/kho", label: "Bảng điều khiển kho", short: "Kho", icon: Warehouse, group: "Kho", roles: STOCK },
@@ -35,8 +42,26 @@ export const navItems: NavItem[] = [
   { href: "/kho/phieu", label: "Phiếu kho", short: "Phiếu kho", icon: Files, group: "Kho", roles: STOCK },
   { href: "/kho/dat-hang", label: "Cảnh báo & đặt hàng", short: "Đặt hàng", icon: ShoppingCart, group: "Kho", roles: STOCK },
   { href: "/kho/nha-cung-cap", label: "Nhà cung cấp", short: "NCC", icon: Truck, group: "Kho", roles: STOCK },
+  { href: "/cong-no", label: "Công nợ & đối chiếu", short: "Công nợ", icon: HandCoins, group: "Tài chính", mod: "cong_no" },
+  { href: "/ke-toan", label: "Tổng quan kế toán", short: "Kế toán", icon: Landmark, group: "Tài chính", mod: "ke_toan" },
+  { href: "/ke-toan/phai-thu", label: "Hóa đơn phải thu", short: "Phải thu", icon: Receipt, group: "Tài chính", mod: "ke_toan" },
+  { href: "/ke-toan/phai-tra", label: "Hóa đơn phải trả", short: "Phải trả", icon: Receipt, group: "Tài chính", mod: "ke_toan" },
+  { href: "/ke-toan/thu-chi", label: "Phiếu thu / chi", short: "Thu chi", icon: Wallet, group: "Tài chính", mod: "ke_toan" },
+  { href: "/ke-toan/so-quy", label: "Sổ quỹ", short: "Sổ quỹ", icon: BookOpen, group: "Tài chính", mod: "ke_toan" },
+  { href: "/ke-toan/de-nghi", label: "Đề nghị chuyển khoản / giải ngân", short: "Đề nghị CK", icon: Send, group: "Tài chính", mod: "ke_toan" },
+  { href: "/ke-toan/khoan-vay", label: "Khoản vay", short: "Khoản vay", icon: Landmark, group: "Tài chính", mod: "ke_toan" },
+  { href: "/ke-toan/han-muc", label: "Hạn mức ngân hàng", short: "Hạn mức", icon: Landmark, group: "Tài chính", mod: "ke_toan" },
+  { href: "/xnk", label: "Đơn hàng nhập (PO)", short: "PO", icon: Ship, group: "XNK & Giao hàng", mod: "xnk" },
+  { href: "/xnk/ke-hoach", label: "Kế hoạch nhập hàng", short: "KH nhập", icon: CalendarRange, group: "XNK & Giao hàng", mod: "xnk" },
+  { href: "/xnk/san-pham-moi", label: "Sản phẩm mới", short: "SP mới", icon: PackagePlus, group: "XNK & Giao hàng", mod: "xnk" },
+  { href: "/giao-hang", label: "Danh sách gửi hàng", short: "Gửi hàng", icon: Truck, group: "XNK & Giao hàng", mod: "giao_hang" },
+  { href: "/giao-hang/nha-xe", label: "Nhà xe", short: "Nhà xe", icon: Bus, group: "XNK & Giao hàng", mod: "giao_hang" },
+  { href: "/giao-hang/bao-cao", label: "Báo cáo gửi hàng", short: "BC gửi", icon: ChartColumn, group: "XNK & Giao hàng", mod: "giao_hang" },
   { href: "/ky-thuat-vien", label: "Nhân viên", short: "Nhân viên", icon: Users, group: "Hệ thống", roles: ["admin", "manager"] },
   { href: "/thong-bao", label: "Thông báo", short: "Thông báo", icon: Bell, group: "Hệ thống" },
+  { href: "/phan-quyen-phan-he", label: "Phân quyền phân hệ", short: "Quyền", icon: ShieldCheck, group: "Hệ thống", roles: ["admin"] },
+  { href: "/nhat-ky", label: "Nhật ký thao tác", short: "Nhật ký", icon: ScrollText, group: "Hệ thống", roles: ["admin", "sales_manager"] },
+  { href: "/sao-luu", label: "Nhập / xuất dữ liệu", short: "Sao lưu", icon: DatabaseBackup, group: "Hệ thống", roles: ["admin"] },
   { href: "/dong-bo", label: "Chờ đồng bộ", short: "Đồng bộ", icon: CloudUpload, group: "Hệ thống", roles: TECH },
 ];
 
@@ -60,6 +85,11 @@ export const navTone: Record<string, string> = {
   "/kinh-doanh": T.indigo, "/di-vien": T.emerald, "/co-hoi": T.pink, "/bao-gia": T.cyan, "/khach-hang": T.violet,
   "/hang-hoa": T.orange, "/bao-cao-kinh-doanh": T.indigo, "/cai-dat-bao-gia": T.slate,
   "/kho": T.orange, "/kho/ton-kho": T.teal, "/kho/lap-phieu": T.sky, "/kho/phieu": T.cyan, "/kho/dat-hang": T.rose, "/kho/nha-cung-cap": T.emerald,
+  "/de-nghi-ky-thuat": T.orange, "/bao-cao-ky-thuat": T.indigo, "/ke-hoach-cong-tac": T.teal, "/du-an": T.violet, "/bang-gia": T.amber, "/bang-thuong": T.pink,
+  "/cong-no": T.rose, "/ke-toan": T.emerald, "/ke-toan/phai-thu": T.sky, "/ke-toan/phai-tra": T.orange, "/ke-toan/thu-chi": T.teal, "/ke-toan/so-quy": T.indigo,
+  "/ke-toan/de-nghi": T.amber, "/ke-toan/khoan-vay": T.violet, "/ke-toan/han-muc": T.slate,
+  "/xnk": T.cyan, "/xnk/ke-hoach": T.indigo, "/xnk/san-pham-moi": T.pink, "/giao-hang": T.orange, "/giao-hang/nha-xe": T.teal, "/giao-hang/bao-cao": T.indigo,
+  "/phan-quyen-phan-he": T.amber, "/nhat-ky": T.slate, "/sao-luu": T.slate,
   "/ky-thuat-vien": T.violet, "/thong-bao": T.amber, "/dong-bo": T.slate,
 };
 
@@ -69,6 +99,8 @@ export const navGroupMeta: Record<NavGroup, { icon: LucideIcon; tone: string }> 
   "Thiết bị & QR": { icon: QrCode, tone: T.teal },
   "Kinh doanh": { icon: BriefcaseBusiness, tone: T.indigo },
   "Kho": { icon: Warehouse, tone: T.orange },
+  "Tài chính": { icon: Landmark, tone: T.emerald },
+  "XNK & Giao hàng": { icon: Ship, tone: T.cyan },
   "Hệ thống": { icon: Settings2, tone: T.slate },
 };
 
@@ -79,9 +111,10 @@ const stockBottomNav = ["/kho", "/kho/ton-kho", "/kho/lap-phieu", "/kho/dat-hang
 export const getBottomNav = (role?: Role) => (role === "sales" || role === "sales_manager" ? salesBottomNav : role === "warehouse" ? stockBottomNav : bottomNav);
 
 // Lọc mục nav theo vai trò
-export const getVisibleNav = (role?: Role) =>
-  navItems.filter((n) => !n.roles || (role && n.roles.includes(role)));
+// Mục thuộc phân hệ (mod): hiện khi có quyền xem phân hệ đó (Phân quyền phân hệ)
+export const getVisibleNav = (role?: Role, levels: Levels = {}) =>
+  navItems.filter((n) => (n.mod ? (levels[n.mod] ?? 0) >= 1 : true) && (!n.roles || (role && n.roles.includes(role))));
 
 // Mục phụ (không có ở thanh dưới) nằm trong menu avatar trên điện thoại
-export const getVisibleSecondaryNav = (role?: Role) =>
-  getVisibleNav(role).filter((n) => !getBottomNav(role).includes(n.href));
+export const getVisibleSecondaryNav = (role?: Role, levels?: Levels) =>
+  getVisibleNav(role, levels).filter((n) => !getBottomNav(role).includes(n.href));

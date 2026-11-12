@@ -10,6 +10,7 @@ export const quoteFields = [
   { key: "company.email", label: "Email", def: brand.email },
   { key: "company.website", label: "Website", def: brand.website },
   { key: "company.tax_code", label: "Mã số thuế", def: brand.taxCode },
+  { key: "company.logo", label: "Logo trên trang in", def: "" },
   { key: "company.bank", label: "Thông tin chuyển khoản", multiline: true, def: "Người thụ hưởng: Công ty TNHH Thương mại Dịch Vụ Trí Đức\nTài khoản 1: 110002783189 tại Ngân hàng TMCP Công Thương Việt Nam – CN Hoàng Mai\nTài khoản 2: 39688888 tại Ngân hàng Á Châu ACB – CN Thăng Long" },
   { key: "quote.prefix", label: "Tiền tố mã báo giá (vd. BG → BG-2610-0001)", def: "BG" },
   { key: "quote.max_discount_sales", label: "Chiết khấu tối đa của nhân viên kinh doanh (%)", def: "0" },

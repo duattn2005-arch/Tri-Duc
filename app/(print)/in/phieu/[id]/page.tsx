@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
+import { PrintLogo } from "@/components/PrintLogo";
 import { PrintButton } from "@/components/PrintButton";
 import { brand } from "@/config/brand";
 import { getProfile } from "@/lib/auth";
@@ -106,7 +106,7 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
         <header className="border-b-2 border-[#0e7c86] pb-3">
           <div className="grid grid-cols-2 gap-6 items-start">
             <div className="text-center">
-              <div className="flex justify-center"><BrandLogo height={38} /></div>
+              <div className="flex justify-center"><PrintLogo height={38} /></div>
               <p className="mt-1 text-[12.5px] font-bold uppercase text-[#283891] leading-tight">{brand.companyName}</p>
               {contact.map((c) => <p key={c} className="text-[10.5px] text-[#505f76] leading-tight">{c}</p>)}
             </div>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
+import { PrintLogo } from "@/components/PrintLogo";
 import { PrintButton } from "@/components/PrintButton";
 import { canSell, getProfile } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
@@ -72,7 +72,7 @@ export default async function PrintQuote({ params }: { params: Promise<{ id: str
         {/* Khi in: fixed để chữ BẢN NHÁP lặp lại trên mọi trang */}
         {draft && <span className="pointer-events-none absolute print:fixed inset-x-0 top-[38%] print:top-[42%] text-center text-[64px] font-bold tracking-[0.2em] text-black/[0.06] -rotate-12 select-none" aria-hidden>BẢN NHÁP</span>}
         <header className="flex items-center gap-5">
-          <div className="shrink-0"><BrandLogo height={58} /></div>
+          <div className="shrink-0"><PrintLogo height={58} /></div>
           <div className="min-w-0">
             <p className="text-[17px] font-bold uppercase leading-tight">{s["company.name"]}</p>
             {s["company.address"] && <p>Trụ sở: {s["company.address"]}</p>}

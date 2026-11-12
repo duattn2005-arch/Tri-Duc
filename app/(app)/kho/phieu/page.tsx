@@ -57,6 +57,17 @@ export default async function StockDocsPage({ searchParams }: { searchParams: Pr
   const mm = `${ym.slice(5)}/${ym.slice(0, 4)}`;
   const link = (patch: Partial<Params>) => hrefWith("/kho/phieu", params, patch);
 
+  // File cho MISA (nhập chứng từ kho): mỗi dòng hàng 1 dòng, khớp các cột của mẫu nhập khẩu nhập/xuất kho MISA SME
+  const { data: lines } = await supabase.from("stock_doc_items").select("quantity, unit_price, amount, lot_no, expiry_date, warehouses(code), product_services(code, name, unit), stock_docs!inner(code, kind, doc_date, reason, suppliers(code, name), customers(code, name))")
+    .gte("stock_docs.doc_date", monthStart(ym)).lte("stock_docs.doc_date", monthEnd(ym)).limit(10000);
+  type ML = { quantity: number; unit_price: number; amount: number; lot_no: string; expiry_date: string | null; warehouses: { code: string } | null; product_services: { code: string; name: string; unit: string } | null;
+    stock_docs: { code: string; kind: "in" | "out"; doc_date: string; reason: string | null; suppliers: { code: string; name: string } | null; customers: { code: string; name: string } | null } };
+  const misaHeader = ["Loại chứng từ", "Ngày hạch toán", "Ngày chứng từ", "Số chứng từ", "Mã đối tượng", "Tên đối tượng", "Diễn giải", "Mã hàng", "Tên hàng", "Mã kho", "ĐVT", "Số lượng", "Đơn giá", "Thành tiền", "Số lô", "Hạn sử dụng"];
+  const misaRows = ((lines ?? []) as unknown as ML[]).map((l) => {
+    const d = l.stock_docs, p = d.suppliers ?? d.customers;
+    return [d.kind === "in" ? "Nhập kho" : "Xuất kho", fmtDate(d.doc_date), fmtDate(d.doc_date), d.code, p?.code ?? "", p?.name ?? "", d.reason ?? "", l.product_services?.code ?? "", l.product_services?.name ?? "", l.warehouses?.code ?? "", l.product_services?.unit ?? "", Number(l.quantity), Number(l.unit_price), Number(l.amount), l.lot_no ?? "", l.expiry_date ? fmtDate(l.expiry_date) : ""];
+  });
+
   const header = ["Số phiếu", "Loại", "Ngày", "Lý do", "Nhà cung cấp / khách hàng", "Người giao / nhận", "Số hóa đơn", "Tổng tiền", "Người lập"];
   const table = rows.map((r) => [r.code, stockKindLabel[r.kind], fmtDate(r.doc_date), r.reason ?? "", r.suppliers?.name ?? r.customers?.name ?? "", r.partner_name ?? "", r.invoice_no ?? "", Number(r.total), r.creator?.full_name ?? ""]);
 
@@ -68,6 +79,7 @@ export default async function StockDocsPage({ searchParams }: { searchParams: Pr
         actions={<>
           <PrintPreview title="Bảng kê phiếu kho" subtitle={`Tháng ${mm}`} header={header} rows={table} fileName={`Phieu-kho-${ym}`} />
           <ExportExcel fileName={`Phieu-kho-${ym}.xlsx`} header={header} rows={table} />
+          <ExportExcel fileName={`MISA-kho-${ym}.xlsx`} header={misaHeader} rows={misaRows} label="Xuất file cho MISA" />
           <Link href="/kho/lap-phieu" className="btn-primary"><FilePlus2 className="w-4 h-4" />Lập phiếu</Link>
         </>}
       />

@@ -540,4 +540,57 @@ assert.deepEqual((await lots(BA88)).map((r) => r.serial), ["BA88-0002"]);
 assert.equal(Number((await db.query(`select stock_qty($1) q`, [BA88])).rows[0].q), 1);
 console.log("lots ok");
 
+// TRÍ ĐỨC ONE: phân quyền phân hệ, công nợ, đề nghị cần duyệt, giao hàng
+{
+  const KHO1 = "00000000-0000-0000-0000-0000000000f1";
+  const lv = async (uid) => (await as(uid, `select my_module_levels() m`)).rows[0].m;
+  assert.equal((await lv(ADMIN)).ke_toan, 3);
+  assert.equal((await lv(KTV1)).ke_toan, 0);
+  assert.equal((await lv(KD1)).cong_no, 1);
+  await assert.rejects(as(KTV1, `insert into invoices (kind, customer_id, amount) select 'thu', id, 1 from customers limit 1`));
+  assert.equal((await as(KTV1, `select id from invoices`)).rows.length, 0);
+  // admin cấp kế toán cho KTV1 -> nhập được, không xóa được (mức 2)
+  await as(ADMIN, `insert into user_perms (user_id, module, level) values ($1, 'ke_toan', 2)`, [KTV1]);
+  await assert.rejects(as(KTV1, `insert into user_perms (user_id, module, level) values ($1, 'kho', 3)`, [KTV1]));
+  const cus = (await db.query(`select id from customers order by code limit 1`)).rows[0].id;
+  await as(ADMIN, `select set_opening_debt($1, 1000000)`, [cus]);
+  const inv = (await as(KTV1, `insert into invoices (kind, customer_id, amount, issue_date) values ('thu', $1, 500000, current_date) returning id, code`, [cus])).rows[0];
+  assert.match(inv.code, /^HD-\d{4}-\d{4}$/);
+  const v = (await as(KTV1, `insert into cash_vouchers (kind, invoice_id, amount) values ('thu', $1, 200000) returning code, customer_id`, [inv.id])).rows[0];
+  assert.match(v.code, /^PT-/);
+  assert.equal(v.customer_id, cus);
+  assert.equal(Number((await as(KTV1, `select remaining from invoice_balances where id = $1`, [inv.id])).rows[0].remaining), 300000);
+  const ds = (await as(KD1, `select * from debt_summary(current_date - 1, current_date) where customer_id = $1`, [cus])).rows[0];
+  assert.deepEqual([ds.opening, ds.increase, ds.paid, ds.closing].map(Number), [1000000, 500000, 200000, 1300000]);
+  assert.equal((await as(KD1, `select * from debt_lines($1, current_date - 1, current_date)`, [cus])).rows.length, 2);
+  await assert.rejects(as(KHO1, `select * from debt_summary(current_date, current_date)`), /quyền/);
+  assert.equal((await as(KTV1, `delete from invoices where id = $1 returning id`, [inv.id])).rows.length, 0);
+  assert.equal(await as(ADMIN, `select debt_import($1::jsonb, true, current_date)`, [JSON.stringify([{ code: "KH-9001", name: "BV Excel", opening: "250000", increase: "100000", paid: "" }])]).then((r) => r.rows[0].debt_import), 1);
+  assert.equal(Number((await as(ADMIN, `select closing from debt_summary(current_date, current_date) where code = 'KH-9001'`)).rows[0].closing), 350000);
+  await assert.rejects(as(ADMIN, `select debt_import($1::jsonb, false, current_date)`, [JSON.stringify([{ code: "KH-9001", name: "x" }])]), /đã có/);
+  // Đề nghị chuyển khoản: mức 2 tạo chờ duyệt, không tự duyệt; admin lập thì tự duyệt
+  const pr = (await as(KTV1, `insert into payment_requests (amount, beneficiary, status) values (1000, 'NCC A', 'approved') returning id, status`)).rows[0];
+  assert.equal(pr.status, "pending");
+  await assert.rejects(as(KTV1, `update payment_requests set status = 'approved' where id = $1`, [pr.id]), /quyền duyệt/);
+  await as(ADMIN, `update payment_requests set status = 'approved' where id = $1`, [pr.id]);
+  await assert.rejects(as(KTV1, `update payment_requests set amount = 5 where id = $1`, [pr.id]), /đã duyệt/);
+  assert.equal((await as(ADMIN, `insert into payment_requests (amount, beneficiary) values (1, 'x') returning status`)).rows[0].status, "approved");
+  // Đề nghị kỹ thuật: KTV tạo, quản lý duyệt
+  const tr = (await as(KTV2, `insert into tech_requests (kind, content) values ('xuat_lk', 'Cần bóng đèn') returning id, status`)).rows[0];
+  assert.equal(tr.status, "pending");
+  await as(QL, `update tech_requests set status = 'approved' where id = $1`, [tr.id]);
+  assert.equal((await as(KD1, `select id from tech_requests`)).rows.length, 0);
+  // Giao hàng: thủ kho tạo từ phiếu xuất; KD chỉ xem
+  const n = (await as(KHO1, `select shipments_from_stock() n`)).rows[0].n;
+  assert.ok(n >= 1);
+  assert.equal((await as(KHO1, `select shipments_from_stock() n`)).rows[0].n, 0);
+  assert.equal((await as(KD1, `select id from shipments`)).rows.length, n);
+  await assert.rejects(as(KD1, `insert into carriers (name) values ('x')`));
+  // Hồ sơ: thư mục theo phân hệ
+  await as(KHO1, `insert into storage.objects (bucket_id, name, owner) values ('ho-so', 'shipments/x/a.pdf', $1)`, [KHO1]);
+  await assert.rejects(as(KD1, `insert into storage.objects (bucket_id, name, owner) values ('ho-so', 'shipments/x/b.pdf', $1)`, [KD1]));
+  await as(ADMIN, `delete from user_perms where user_id = $1`, [KTV1]);
+  console.log("one ok");
+}
+
 console.log("ALL PASSED");

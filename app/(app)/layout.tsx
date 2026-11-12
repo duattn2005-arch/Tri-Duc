@@ -3,7 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { ActionForm, Field, Modal } from "@/components/forms";
 import { MyRecoveryCode } from "@/components/MyRecoveryCode";
 import { AvatarUpload } from "@/components/AvatarUpload";
-import { getProfile } from "@/lib/auth";
+import { getLevels, getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { roleLabel } from "@/lib/types";
 import { changePassword, signOut } from "../dang-nhap/actions";
@@ -11,6 +11,7 @@ import { changePassword, signOut } from "../dang-nhap/actions";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const profile = await getProfile();
   const supabase = await createClient();
+  const levels = await getLevels();
   // Badge menu: thông báo chưa đọc + phiếu đang mở (theo quyền xem)
   const [{ count }, { count: openTickets }] = await Promise.all([
     supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", profile.id).is("read_at", null),
@@ -39,7 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
 
   return (
-    <AppShell user={{ id: profile.id, name: profile.full_name, role: roleLabel[profile.role], rawRole: profile.role, avatar: profile.avatar_path }} account={account} unread={count ?? 0} openTickets={openTickets ?? 0}>
+    <AppShell user={{ id: profile.id, name: profile.full_name, role: roleLabel[profile.role], rawRole: profile.role, avatar: profile.avatar_path, levels }} account={account} unread={count ?? 0} openTickets={openTickets ?? 0}>
       {children}
     </AppShell>
   );

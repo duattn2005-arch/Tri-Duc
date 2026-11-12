@@ -6,26 +6,26 @@ import { fmtShortVND, fmtVND } from "@/lib/sales";
 
 type M = { label: string; in: number; out: number };
 
-function Tip({ active, payload, label }: { active?: boolean; payload?: { payload: M }[]; label?: string }) {
+function Tip({ active, payload, label, names }: { active?: boolean; payload?: { payload: M }[]; label?: string; names: [string, string] }) {
   if (!active || !payload?.length) return null;
   const m = payload[0].payload;
   return (
     <div className="rounded-xl bg-surface border border-line shadow-lg px-3 py-2 text-xs space-y-0.5">
       <p className="font-semibold">{label}</p>
-      <p>Nhập kho: <b className="tabular-nums">{fmtVND(m.in)}</b></p>
-      <p>Xuất kho: <b className="tabular-nums">{fmtVND(m.out)}</b></p>
+      <p>{names[0]}: <b className="tabular-nums">{fmtVND(m.in)}</b></p>
+      <p>{names[1]}: <b className="tabular-nums">{fmtVND(m.out)}</b></p>
     </div>
   );
 }
 
-// Giá trị nhập - xuất theo tháng
-export function InOutChart({ months, empty = "Chưa có phiếu kho trong 12 tháng gần đây" }: { months: M[]; empty?: string }) {
+// Giá trị nhập - xuất theo tháng (names: đổi tên 2 cột, vd. Thu/Chi)
+export function InOutChart({ months, empty = "Chưa có phiếu kho trong 12 tháng gần đây", names = ["Nhập kho", "Xuất kho"] }: { months: M[]; empty?: string; names?: [string, string] }) {
   if (months.every((m) => !m.in && !m.out)) return <Empty bare>{empty}</Empty>;
   return (
     <>
       <div className="flex gap-4 text-xs text-muted mb-2">
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#0891b2]" />Nhập kho</span>
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#f97316]" />Xuất kho</span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#0891b2]" />{names[0]}</span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#f97316]" />{names[1]}</span>
       </div>
       <div className="h-[230px] -ml-2">
         <ResponsiveContainer width="100%" height="100%">
@@ -33,9 +33,9 @@ export function InOutChart({ months, empty = "Chưa có phiếu kho trong 12 th�
             <CartesianGrid vertical={false} stroke="var(--c-line)" />
             <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "var(--c-subtle)" }} />
             <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={fmtShortVND} tick={{ fontSize: 12, fill: "var(--c-subtle)" }} />
-            <Tooltip content={<Tip />} cursor={{ fill: "var(--c-soft)" }} />
-            <Bar dataKey="in" name="Nhập kho" fill="#0891b2" radius={[5, 5, 0, 0]} maxBarSize={22} />
-            <Bar dataKey="out" name="Xuất kho" fill="#f97316" radius={[5, 5, 0, 0]} maxBarSize={22} />
+            <Tooltip content={<Tip names={names} />} cursor={{ fill: "var(--c-soft)" }} />
+            <Bar dataKey="in" name={names[0]} fill="#0891b2" radius={[5, 5, 0, 0]} maxBarSize={22} />
+            <Bar dataKey="out" name={names[1]} fill="#f97316" radius={[5, 5, 0, 0]} maxBarSize={22} />
           </BarChart>
         </ResponsiveContainer>
       </div>

@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/forms";
 import { Card } from "@/components/ui";
 import { getProfile } from "@/lib/auth";
 import { getQuoteSettings, quoteFields } from "@/lib/quote-settings";
+import { LogoInput } from "./LogoInput";
 import { saveQuoteSettings } from "./actions";
 
 export default async function QuoteSettingsPage() {
@@ -11,7 +12,7 @@ export default async function QuoteSettingsPage() {
   if (profile.role !== "admin") redirect("/");
   const s = await getQuoteSettings();
   const group = (p: string) => quoteFields.filter((f) => f.key.startsWith(p));
-  const field = (f: (typeof quoteFields)[number]) => (
+  const field = (f: (typeof quoteFields)[number]) => f.key === "company.logo" ? <LogoInput key={f.key} name={f.key} value={s[f.key]} /> : (
     <label key={f.key} className={`block ${"multiline" in f ? "sm:col-span-2" : ""}`}>
       <span className="label">{f.label}</span>
       {"multiline" in f ? <textarea name={f.key} defaultValue={s[f.key]} rows={f.key === "company.bank" || f.key === "quote.payment_terms" ? 4 : 2} className="input" />

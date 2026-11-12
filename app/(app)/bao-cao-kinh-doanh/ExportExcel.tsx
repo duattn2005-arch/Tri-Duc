@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 
 // Xuất bảng đang lọc ra file .xlsx (cùng cách với Lịch sử quét); dùng ở Báo cáo kinh doanh và Tồn kho
-export function ExportExcel({ header, rows, fileName }: { header: string[]; rows: (string | number)[][]; fileName: string }) {
+export function ExportExcel({ header, rows, fileName, label = "Xuất Excel" }: { header: string[]; rows: (string | number)[][]; fileName: string; label?: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <button
@@ -27,7 +27,7 @@ export function ExportExcel({ header, rows, fileName }: { header: string[]; rows
         }
       }}
     >
-      <Download className="w-4 h-4" />{busy ? "Đang xuất..." : "Xuất Excel"}
+      <Download className="w-4 h-4" />{busy ? "Đang xuất..." : label}
     </button>
   );
 }

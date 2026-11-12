@@ -235,4 +235,4 @@ http.createServer(async (req, res) => {
   } catch (e) {
     return send(e.code === "42501" ? 403 : 400, pgError(e));
   }
-}).listen(54321, "127.0.0.1", () => console.log("mock supabase (PGlite + RLS) on 54321"));
+}).listen(Number(process.env.MOCK_PORT || 54321), "127.0.0.1", () => console.log(`mock supabase (PGlite + RLS) on ${process.env.MOCK_PORT || 54321}`));

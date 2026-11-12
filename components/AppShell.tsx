@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ChevronDown, ChevronLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import type { Levels } from "@/lib/records";
 import { getVisibleNav, getVisibleSecondaryNav, getBottomNav, navItems, navGroups, navGroupMeta, navTone } from "@/config/nav";
 import { brand } from "@/config/brand";
 import { BrandLogo } from "./BrandLogo";
@@ -30,7 +31,7 @@ const isActive = (path: string, href: string) => matches(path, href) && !navItem
 
 const count = (n: number) => (n > 99 ? "99+" : n);
 
-type User = { id: string; name: string; role: string; rawRole?: Role; avatar?: string | null };
+type User = { id: string; name: string; role: string; rawRole?: Role; avatar?: string | null; levels?: Levels };
 
 // Ảnh đại diện viền gradient + chấm trạng thái đồng bộ (xoay khi đang đồng bộ)
 function UserBadge({ user, size = 36 }: { user: User; size?: number }) {
@@ -53,8 +54,8 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
   const [menu, setMenu] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const { waiting, bad } = useSyncState();
-  const visibleNav = getVisibleNav(user.rawRole);
-  const visibleSecondary = getVisibleSecondaryNav(user.rawRole);
+  const visibleNav = getVisibleNav(user.rawRole, user.levels);
+  const visibleSecondary = getVisibleSecondaryNav(user.rawRole, user.levels);
   const badges: Record<string, number> = { "/phieu": openTickets, "/thong-bao": unread, "/dong-bo": waiting + bad };
   // Nhóm đang mở: nhóm chứa trang hiện tại; người dùng bấm mở/đóng thì giữ lựa chọn đến khi sang trang khác
   const activeGroup = visibleNav.find((n) => isActive(path, n.href))?.group ?? null;

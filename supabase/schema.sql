@@ -1899,3 +1899,504 @@ begin
   if v_bad is not null then raise exception 'Không xóa được: tồn % sẽ bị âm (đã có phiếu xuất dùng hàng của phiếu này)', v_bad; end if;
 end $$;
 grant execute on function stock_doc_delete(uuid) to authenticated;
+
+-- ===== TRÍ ĐỨC ONE: công nợ, kế toán, XNK, giao hàng, đề nghị kỹ thuật, kế hoạch/dự án KD, phân quyền theo phân hệ =====
+-- Mức quyền mỗi phân hệ: 0 không, 1 xem, 2 nhập, 3 duyệt. Admin luôn 3; người khác lấy từ user_perms (admin cấp), không có thì theo vai trò.
+-- Chỉ áp cho các bảng mới bên dưới; bảng cũ (phiếu, kho, báo giá) giữ RLS riêng.
+create table if not exists user_perms (
+  user_id uuid not null references profiles on delete cascade,
+  module text not null check (module in ('cong_no', 'ke_toan', 'xnk', 'giao_hang', 'ky_thuat', 'kinh_doanh', 'kho')),
+  level smallint not null check (level between 0 and 3),
+  primary key (user_id, module)
+);
+alter table user_perms enable row level security;
+drop policy if exists user_perms_select on user_perms;
+create policy user_perms_select on user_perms for select to authenticated using (user_id = auth.uid() or my_role()::text = 'admin');
+drop policy if exists user_perms_write on user_perms;
+create policy user_perms_write on user_perms for all to authenticated using (my_role()::text = 'admin') with check (my_role()::text = 'admin');
+
+create or replace function module_default(p_role text, p_mod text) returns smallint
+language sql immutable as $$
+  select (case p_role
+    when 'admin' then 3
+    when 'manager' then case p_mod when 'ky_thuat' then 3 when 'kho' then 2 when 'giao_hang' then 2 when 'xnk' then 1 when 'cong_no' then 1 else 0 end
+    when 'technician' then case p_mod when 'ky_thuat' then 2 else 0 end
+    when 'sales_manager' then case p_mod when 'kinh_doanh' then 3 when 'cong_no' then 1 when 'giao_hang' then 1 else 0 end
+    when 'sales' then case p_mod when 'kinh_doanh' then 2 when 'cong_no' then 1 when 'giao_hang' then 1 else 0 end
+    when 'warehouse' then case p_mod when 'kho' then 3 when 'giao_hang' then 3 when 'xnk' then 2 else 0 end
+    else 0 end)::smallint
+$$;
+create or replace function module_level(p_mod text) returns smallint
+language sql stable security definer set search_path = public as $$
+  select case when my_role() is null then 0::smallint when my_role()::text = 'admin' then 3::smallint
+    else coalesce((select level from user_perms where user_id = auth.uid() and module = p_mod), module_default(my_role()::text, p_mod)) end
+$$;
+create or replace function my_module_levels() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_object_agg(m, module_level(m)) from unnest(array['cong_no', 'ke_toan', 'xnk', 'giao_hang', 'ky_thuat', 'kinh_doanh', 'kho']) m
+$$;
+grant execute on function module_level(text) to authenticated;
+grant execute on function my_module_levels() to authenticated;
+
+-- RLS chuẩn cho bảng thuộc phân hệ: xem >= 1, thêm/sửa >= 2, xóa >= 3 + ghi nhật ký
+create or replace function apply_module_rls(p_table text, p_mod text) returns void
+language plpgsql as $$
+begin
+  execute format('alter table %I enable row level security', p_table);
+  execute format('drop policy if exists %I on %I', p_table || '_sel', p_table);
+  execute format('create policy %I on %I for select to authenticated using (module_level(%L) >= 1)', p_table || '_sel', p_table, p_mod);
+  execute format('drop policy if exists %I on %I', p_table || '_ins', p_table);
+  execute format('create policy %I on %I for insert to authenticated with check (module_level(%L) >= 2)', p_table || '_ins', p_table, p_mod);
+  execute format('drop policy if exists %I on %I', p_table || '_upd', p_table);
+  execute format('create policy %I on %I for update to authenticated using (module_level(%L) >= 2) with check (module_level(%L) >= 2)', p_table || '_upd', p_table, p_mod, p_mod);
+  execute format('drop policy if exists %I on %I', p_table || '_del', p_table);
+  execute format('create policy %I on %I for delete to authenticated using (module_level(%L) >= 3)', p_table || '_del', p_table, p_mod);
+  execute format('drop trigger if exists %I on %I', 'audit_' || p_table, p_table);
+  execute format('create trigger %I after insert or update or delete on %I for each row execute function audit_row()', 'audit_' || p_table, p_table);
+end $$;
+revoke execute on function apply_module_rls(text, text) from public;
+
+-- Phiếu cần duyệt (đề nghị chuyển khoản, đề nghị kỹ thuật): người duyệt (mức 3) lập thì tự duyệt;
+-- người nhập (mức 2) chỉ tạo "chờ duyệt", không tự duyệt, không sửa phiếu đã duyệt/từ chối
+create or replace function approval_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_lvl smallint := module_level(tg_argv[0]);
+begin
+  if auth.uid() is null then return new; end if;
+  if tg_op = 'INSERT' then
+    new.created_by := auth.uid();
+    if v_lvl >= 3 then new.status := 'approved'; new.approved_by := auth.uid(); new.approved_at := now();
+    else new.status := 'pending'; new.approved_by := null; new.approved_at := null; end if;
+    return new;
+  end if;
+  if v_lvl < 3 then
+    if old.status <> 'pending' then raise exception 'Phiếu đã duyệt/từ chối, không sửa được'; end if;
+    if new.status <> 'pending' then raise exception 'Bạn không có quyền duyệt phiếu này'; end if;
+  end if;
+  new.created_by := old.created_by;
+  if new.status is distinct from old.status and new.status in ('approved', 'rejected') then
+    new.approved_by := auth.uid(); new.approved_at := now();
+  elsif new.status = 'pending' then new.approved_by := null; new.approved_at := null;
+  else new.approved_by := old.approved_by; new.approved_at := old.approved_at; end if;
+  return new;
+end $$;
+
+-- ===== Công nợ khách hàng =====
+alter table customers add column if not exists opening_debt numeric(18, 0) not null default 0;
+alter table customers add column if not exists representative text;
+-- Bảng giá 4 loại khách: 1 = giá danh mục (price), 2..4 = price_2..price_4
+alter table customers add column if not exists price_tier smallint not null default 1 check (price_tier between 1 and 4);
+
+-- ===== Kế toán: hóa đơn phải thu/phải trả, phiếu thu/chi, đề nghị chuyển khoản/giải ngân, hạn mức + khoản vay =====
+create sequence if not exists invoice_seq;
+create table if not exists invoices (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('HD-' || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-' || lpad(nextval('invoice_seq')::text, 4, '0')),
+  kind text not null check (kind in ('thu', 'tra')),
+  customer_id uuid references customers on delete restrict,
+  supplier_id uuid references suppliers on delete restrict,
+  invoice_no text,
+  issue_date date not null default (now() at time zone 'Asia/Ho_Chi_Minh')::date,
+  due_date date,
+  amount numeric(18, 0) not null check (amount >= 0),
+  content text,
+  stock_doc_id uuid unique references stock_docs on delete set null,
+  quotation_id uuid references quotations on delete set null,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  check ((kind = 'thu' and customer_id is not null) or (kind = 'tra' and supplier_id is not null))
+);
+create index if not exists invoices_customer_idx on invoices (customer_id, issue_date);
+select apply_module_rls('invoices', 'ke_toan');
+
+create sequence if not exists voucher_in_seq;
+create sequence if not exists voucher_out_seq;
+create table if not exists cash_vouchers (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  kind text not null check (kind in ('thu', 'chi')),
+  fund text not null default 'ngan_hang' check (fund in ('tien_mat', 'ngan_hang')),
+  voucher_date date not null default (now() at time zone 'Asia/Ho_Chi_Minh')::date,
+  amount numeric(18, 0) not null check (amount > 0),
+  customer_id uuid references customers on delete restrict,
+  supplier_id uuid references suppliers on delete restrict,
+  invoice_id uuid references invoices on delete set null,
+  partner_name text,
+  reason text,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+create index if not exists vouchers_customer_idx on cash_vouchers (customer_id, voucher_date);
+create or replace function cash_vouchers_code() returns trigger
+language plpgsql as $$
+begin
+  if new.code is null or new.code = '' then
+    new.code := (case new.kind when 'thu' then 'PT-' else 'PC-' end) || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-'
+      || lpad((case new.kind when 'thu' then nextval('voucher_in_seq') else nextval('voucher_out_seq') end)::text, 4, '0');
+  end if;
+  -- Thu/chi gắn hóa đơn: lấy khách/NCC của hóa đơn để công nợ khớp
+  if new.invoice_id is not null then
+    select coalesce(new.customer_id, i.customer_id), coalesce(new.supplier_id, i.supplier_id) into new.customer_id, new.supplier_id from invoices i where i.id = new.invoice_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists cash_vouchers_code on cash_vouchers;
+create trigger cash_vouchers_code before insert or update on cash_vouchers for each row execute function cash_vouchers_code();
+select apply_module_rls('cash_vouchers', 'ke_toan');
+
+-- Hóa đơn + số đã thanh toán (theo RLS người xem)
+create or replace view invoice_balances with (security_invoker = true) as
+  select i.*, coalesce(p.paid, 0)::numeric(18, 0) as paid, (i.amount - coalesce(p.paid, 0))::numeric(18, 0) as remaining, p.last_paid
+  from invoices i
+  left join (select invoice_id, sum(amount) as paid, max(voucher_date) as last_paid from cash_vouchers where invoice_id is not null group by invoice_id) p on p.invoice_id = i.id;
+grant select on invoice_balances to authenticated;
+
+create table if not exists bank_lines (
+  id uuid primary key default gen_random_uuid(),
+  bank text not null check (length(trim(bank)) > 0),
+  limit_amount numeric(18, 0) not null default 0 check (limit_amount >= 0),
+  rate numeric(6, 3),
+  expiry_date date,
+  note text,
+  created_at timestamptz not null default now()
+);
+select apply_module_rls('bank_lines', 'ke_toan');
+
+create sequence if not exists loan_seq;
+create table if not exists loans (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('KV-' || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-' || lpad(nextval('loan_seq')::text, 3, '0')),
+  bank_line_id uuid references bank_lines on delete restrict,
+  disburse_date date not null default (now() at time zone 'Asia/Ho_Chi_Minh')::date,
+  due_date date not null,
+  amount numeric(18, 0) not null check (amount > 0),
+  rate numeric(6, 3) not null default 0 check (rate >= 0),
+  purpose text,
+  status text not null default 'dang_vay' check (status in ('dang_vay', 'da_tra')),
+  note text,
+  created_at timestamptz not null default now(),
+  check (due_date >= disburse_date)
+);
+select apply_module_rls('loans', 'ke_toan');
+
+create sequence if not exists payment_request_seq;
+create table if not exists payment_requests (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('DN-' || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-' || lpad(nextval('payment_request_seq')::text, 4, '0')),
+  kind text not null default 'chuyen_khoan' check (kind in ('chuyen_khoan', 'giai_ngan')),
+  request_date date not null default (now() at time zone 'Asia/Ho_Chi_Minh')::date,
+  pay_date date,
+  amount numeric(18, 0) not null check (amount > 0),
+  beneficiary text not null check (length(trim(beneficiary)) > 0),
+  bank_account text,
+  bank_name text,
+  content text,
+  invoice_id uuid references invoices on delete set null,
+  loan_id uuid references loans on delete set null,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'paid')),
+  approved_by uuid references profiles on delete set null,
+  approved_at timestamptz,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+select apply_module_rls('payment_requests', 'ke_toan');
+drop trigger if exists payment_requests_guard on payment_requests;
+create trigger payment_requests_guard before insert or update on payment_requests for each row execute function approval_guard('ke_toan');
+
+-- Lấy hóa đơn phải trả từ phiếu nhập kho chưa có hóa đơn (hạn trả mặc định 30 ngày)
+create or replace function payables_from_stock() returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if module_level('ke_toan') < 2 then raise exception 'Bạn không có quyền thêm hóa đơn'; end if;
+  insert into invoices (kind, supplier_id, invoice_no, issue_date, due_date, amount, content, stock_doc_id, created_by)
+  select 'tra', d.supplier_id, d.invoice_no, d.doc_date, d.doc_date + 30, d.total, 'Nhập kho ' || d.code, d.id, auth.uid()
+  from stock_docs d where d.kind = 'in' and d.supplier_id is not null and d.total > 0
+    and not exists (select 1 from invoices i where i.stock_doc_id = d.id);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+grant execute on function payables_from_stock() to authenticated;
+
+-- Sổ công nợ phải thu theo khách trong kỳ: đầu kỳ (dư đầu + HĐ trước kỳ - thu trước kỳ), phát sinh, thanh toán, cuối kỳ
+drop function if exists debt_summary(date, date);
+create or replace function debt_summary(p_from date, p_to date)
+returns table (customer_id uuid, code text, name text, tax_code text, address text, representative text, owner_id uuid, opening_debt numeric, opening numeric, increase numeric, paid numeric, closing numeric)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if module_level('cong_no') < 1 and module_level('ke_toan') < 1 then raise exception 'Bạn không có quyền xem công nợ'; end if;
+  return query
+  with inv as (select i.customer_id cid, sum(case when i.issue_date < p_from then i.amount else 0 end) b, sum(case when i.issue_date between p_from and p_to then i.amount else 0 end) r
+      from invoices i where i.kind = 'thu' group by 1),
+    pay as (select v.customer_id cid, sum(case when v.voucher_date < p_from then v.amount else 0 end) b, sum(case when v.voucher_date between p_from and p_to then v.amount else 0 end) r
+      from cash_vouchers v where v.kind = 'thu' and v.customer_id is not null group by 1)
+  select c.id, c.code, c.name, c.tax_code, coalesce(c.billing_address, c.address), c.representative, c.owner_id, c.opening_debt::numeric,
+    (c.opening_debt + coalesce(inv.b, 0) - coalesce(pay.b, 0))::numeric,
+    coalesce(inv.r, 0)::numeric, coalesce(pay.r, 0)::numeric,
+    (c.opening_debt + coalesce(inv.b, 0) + coalesce(inv.r, 0) - coalesce(pay.b, 0) - coalesce(pay.r, 0))::numeric
+  from customers c left join inv on inv.cid = c.id left join pay on pay.cid = c.id
+  order by c.code;
+end $$;
+grant execute on function debt_summary(date, date) to authenticated;
+
+-- Dòng chi tiết biên bản đối chiếu của 1 khách trong kỳ
+drop function if exists debt_lines(uuid, date, date);
+create or replace function debt_lines(p_customer uuid, p_from date, p_to date)
+returns table (at date, code text, ref text, content text, increase numeric, decrease numeric)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if module_level('cong_no') < 1 and module_level('ke_toan') < 1 then raise exception 'Bạn không có quyền xem công nợ'; end if;
+  return query
+  select * from (
+    select i.issue_date, i.code, i.invoice_no, coalesce(i.content, 'Hóa đơn bán hàng'), i.amount::numeric, 0::numeric
+      from invoices i where i.kind = 'thu' and i.customer_id = p_customer and i.issue_date between p_from and p_to
+    union all
+    select v.voucher_date, v.code, null::text, coalesce(v.reason, 'Thanh toán'), 0::numeric, v.amount::numeric
+      from cash_vouchers v where v.kind = 'thu' and v.customer_id = p_customer and v.voucher_date between p_from and p_to
+  ) t order by 1, 2;
+end $$;
+grant execute on function debt_lines(uuid, date, date) to authenticated;
+
+-- Nhập sổ công nợ từ Excel: Mã KH, Tên, Địa chỉ, MST, Đại diện, Dư đầu kỳ, Phát sinh, Thanh toán.
+-- Trùng Mã KH thì cập nhật khi p_merge; phát sinh -> hóa đơn phải thu, thanh toán -> phiếu thu, ngày p_date
+drop function if exists debt_import(jsonb, boolean, date);
+create or replace function debt_import(p_rows jsonb, p_merge boolean, p_date date) returns int
+language plpgsql security definer set search_path = public as $$
+declare r jsonb; v_id uuid; n int := 0; v_code text; v_inc numeric; v_paid numeric;
+begin
+  if module_level('cong_no') < 2 and module_level('ke_toan') < 2 then raise exception 'Bạn không có quyền nhập công nợ'; end if;
+  for r in select * from jsonb_array_elements(p_rows) loop
+    v_code := nullif(trim(r ->> 'code'), '');
+    if coalesce(trim(r ->> 'name'), '') = '' and v_code is null then continue; end if;
+    v_id := null;
+    if v_code is not null then select id into v_id from customers where code = v_code; end if;
+    if v_id is not null and not p_merge then raise exception 'Mã KH % đã có (bật "Gộp vào dữ liệu hiện có" để cập nhật)', v_code; end if;
+    if v_id is null then
+      if coalesce(trim(r ->> 'name'), '') = '' then raise exception 'Dòng mã % thiếu tên khách hàng', v_code; end if;
+      insert into customers (code, name, address, tax_code, representative, opening_debt)
+      values (coalesce(v_code, 'KH-' || lpad(nextval('customer_seq')::text, 4, '0')), trim(r ->> 'name'), nullif(r ->> 'address', ''), nullif(r ->> 'tax_code', ''), nullif(r ->> 'representative', ''), round(coalesce(nullif(r ->> 'opening', '')::numeric, 0)))
+      returning id into v_id;
+    else
+      update customers set name = coalesce(nullif(trim(r ->> 'name'), ''), name), address = coalesce(nullif(r ->> 'address', ''), address),
+        tax_code = coalesce(nullif(r ->> 'tax_code', ''), tax_code), representative = coalesce(nullif(r ->> 'representative', ''), representative),
+        opening_debt = coalesce(round(nullif(r ->> 'opening', '')::numeric), opening_debt), updated_at = now()
+      where id = v_id;
+    end if;
+    v_inc := coalesce(nullif(r ->> 'increase', '')::numeric, 0);
+    v_paid := coalesce(nullif(r ->> 'paid', '')::numeric, 0);
+    if v_inc > 0 then insert into invoices (kind, customer_id, issue_date, amount, content) values ('thu', v_id, p_date, round(v_inc), 'Phát sinh nhập từ Excel'); end if;
+    if v_paid > 0 then insert into cash_vouchers (kind, customer_id, voucher_date, amount, reason) values ('thu', v_id, p_date, round(v_paid), 'Thanh toán nhập từ Excel'); end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+grant execute on function debt_import(jsonb, boolean, date) to authenticated;
+
+-- Sửa dư đầu kỳ của khách (người nhập công nợ/kế toán, không cần quyền sửa khách hàng)
+create or replace function set_opening_debt(p_customer uuid, p_amount numeric) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if module_level('cong_no') < 2 and module_level('ke_toan') < 2 then raise exception 'Bạn không có quyền sửa công nợ'; end if;
+  update customers set opening_debt = round(coalesce(p_amount, 0)), updated_at = now() where id = p_customer;
+end $$;
+grant execute on function set_opening_debt(uuid, numeric) to authenticated;
+
+-- ===== Xuất nhập khẩu: đơn hàng nhập (PO), kế hoạch nhập hàng (= dòng PO khi đã gắn PO), sản phẩm mới =====
+create sequence if not exists po_seq;
+create table if not exists purchase_orders (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('PO-' || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-' || lpad(nextval('po_seq')::text, 3, '0')),
+  supplier_id uuid references suppliers on delete restrict,
+  order_date date not null default (now() at time zone 'Asia/Ho_Chi_Minh')::date,
+  eta date,
+  status text not null default 'nhap' check (status in ('nhap', 'da_dat', 'dang_ve', 'thong_quan', 'da_nhan', 'huy')),
+  currency text not null default 'USD',
+  total numeric(18, 2) not null default 0 check (total >= 0),
+  incoterm text,
+  bl_no text,
+  declaration_no text,
+  note text,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+select apply_module_rls('purchase_orders', 'xnk');
+
+create table if not exists import_plans (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references product_services on delete restrict,
+  quantity numeric(14, 2) not null check (quantity > 0),
+  unit_price numeric(18, 2),
+  plan_month text check (plan_month is null or plan_month ~ '^\d{4}-\d{2}$'),
+  po_id uuid references purchase_orders on delete set null,
+  note text,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+create index if not exists import_plans_po_idx on import_plans (po_id);
+select apply_module_rls('import_plans', 'xnk');
+
+create table if not exists new_products (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (length(trim(name)) > 0),
+  maker text,
+  origin text,
+  supplier_id uuid references suppliers on delete set null,
+  registration_no text,
+  status text not null default 'tim_hieu' check (status in ('tim_hieu', 'dang_ky', 'da_co_so', 'ngung')),
+  note text,
+  created_at timestamptz not null default now()
+);
+select apply_module_rls('new_products', 'xnk');
+
+-- ===== Giao hàng: nhà xe, phiếu gửi hàng =====
+create sequence if not exists carrier_seq;
+create table if not exists carriers (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('NX-' || lpad(nextval('carrier_seq')::text, 3, '0')),
+  name text not null check (length(trim(name)) > 0),
+  phone text,
+  route text,
+  address text,
+  note text,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+select apply_module_rls('carriers', 'giao_hang');
+
+create sequence if not exists shipment_seq;
+create table if not exists shipments (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('GH-' || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-' || lpad(nextval('shipment_seq')::text, 4, '0')),
+  ship_date date not null default (now() at time zone 'Asia/Ho_Chi_Minh')::date,
+  stock_doc_id uuid unique references stock_docs on delete set null,
+  customer_id uuid references customers on delete set null,
+  receiver text,
+  phone text,
+  address text,
+  carrier_id uuid references carriers on delete set null,
+  packages int check (packages is null or packages >= 0),
+  cod_amount numeric(18, 0) not null default 0 check (cod_amount >= 0),
+  fee numeric(18, 0) not null default 0 check (fee >= 0),
+  tracking_no text,
+  status text not null default 'cho_gui' check (status in ('cho_gui', 'da_gui', 'da_giao', 'hoan')),
+  note text,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+create index if not exists shipments_date_idx on shipments (ship_date desc);
+select apply_module_rls('shipments', 'giao_hang');
+
+-- Tạo phiếu gửi từ phiếu xuất kho 60 ngày gần đây chưa có phiếu gửi
+create or replace function shipments_from_stock() returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if module_level('giao_hang') < 2 then raise exception 'Bạn không có quyền lập phiếu gửi hàng'; end if;
+  insert into shipments (ship_date, stock_doc_id, customer_id, receiver, phone, address, created_by)
+  select d.doc_date, d.id, d.customer_id, coalesce(d.partner_name, c.contact_name), c.phone, coalesce(c.shipping_address, c.address), auth.uid()
+  from stock_docs d left join customers c on c.id = d.customer_id
+  where d.kind = 'out' and d.customer_id is not null and d.doc_date > (now() at time zone 'Asia/Ho_Chi_Minh')::date - 60
+    and not exists (select 1 from shipments s where s.stock_doc_id = d.id);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+grant execute on function shipments_from_stock() to authenticated;
+
+-- ===== Kỹ thuật: gửi sửa ngoài, đề nghị xuất linh kiện, ứng linh kiện, đề nghị thay thế/sửa chữa =====
+create sequence if not exists tech_request_seq;
+create table if not exists tech_requests (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('DNKT-' || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-' || lpad(nextval('tech_request_seq')::text, 4, '0')),
+  kind text not null check (kind in ('sua_ngoai', 'xuat_lk', 'ung_lk', 'thay_the')),
+  request_date date not null default (now() at time zone 'Asia/Ho_Chi_Minh')::date,
+  ticket_id uuid references tickets on delete set null,
+  device_id uuid references devices on delete set null,
+  customer_id uuid references customers on delete set null,
+  product_id uuid references product_services on delete set null,
+  quantity numeric(14, 2) check (quantity is null or quantity > 0),
+  vendor text,
+  cost numeric(18, 0) check (cost is null or cost >= 0),
+  content text not null check (length(trim(content)) > 0),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'done')),
+  approved_by uuid references profiles on delete set null,
+  approved_at timestamptz,
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+select apply_module_rls('tech_requests', 'ky_thuat');
+drop trigger if exists tech_requests_guard on tech_requests;
+create trigger tech_requests_guard before insert or update on tech_requests for each row execute function approval_guard('ky_thuat');
+
+-- ===== Kinh doanh: kế hoạch công tác, dự án, bảng giá 4 loại khách + thưởng =====
+create table if not exists sales_plans (
+  id uuid primary key default gen_random_uuid(),
+  plan_date date not null default (now() at time zone 'Asia/Ho_Chi_Minh')::date,
+  customer_id uuid not null references customers on delete cascade,
+  purpose text not null check (length(trim(purpose)) > 0),
+  status text not null default 'ke_hoach' check (status in ('ke_hoach', 'da_di', 'huy')),
+  note text,
+  owner_id uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+create index if not exists sales_plans_date_idx on sales_plans (plan_date);
+select apply_module_rls('sales_plans', 'kinh_doanh');
+
+create sequence if not exists sales_project_seq;
+create table if not exists sales_projects (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('DA-' || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-' || lpad(nextval('sales_project_seq')::text, 3, '0')),
+  name text not null check (length(trim(name)) > 0),
+  customer_id uuid references customers on delete set null,
+  value numeric(18, 0) not null default 0 check (value >= 0),
+  stage text not null default 'tiep_can' check (stage in ('tiep_can', 'khao_sat', 'bao_gia', 'dau_thau', 'thang', 'thua')),
+  start_date date,
+  end_date date,
+  owner_id uuid references profiles on delete set null default auth.uid(),
+  note text,
+  created_at timestamptz not null default now()
+);
+select apply_module_rls('sales_projects', 'kinh_doanh');
+
+alter table product_services add column if not exists price_2 numeric(18, 0) check (price_2 is null or price_2 >= 0);
+alter table product_services add column if not exists price_3 numeric(18, 0) check (price_3 is null or price_3 >= 0);
+alter table product_services add column if not exists price_4 numeric(18, 0) check (price_4 is null or price_4 >= 0);
+alter table product_services add column if not exists bonus_sales numeric(18, 0) not null default 0 check (bonus_sales >= 0);
+alter table product_services add column if not exists bonus_tech numeric(18, 0) not null default 0 check (bonus_tech >= 0);
+alter table product_services add column if not exists bonus_per_unit boolean not null default true;
+
+-- Quy tắc thưởng thanh toán sớm (key bonus.*): mọi người nội bộ đọc, admin sửa
+drop policy if exists settings_select on app_settings;
+create policy settings_select on app_settings for select to authenticated
+  using (my_role() is not null and (key like 'company.%' or key like 'quote.%' or key like 'bonus.%'));
+drop policy if exists settings_write on app_settings;
+create policy settings_write on app_settings for all to authenticated
+  using (my_role()::text = 'admin' and (key like 'company.%' or key like 'quote.%' or key like 'bonus.%'))
+  with check (my_role()::text = 'admin' and (key like 'company.%' or key like 'quote.%' or key like 'bonus.%'));
+
+-- ===== Thư mục hồ sơ: bucket riêng, thư mục đầu = tên bảng, thứ hai = id dòng; quyền theo phân hệ của bảng =====
+create or replace function file_module(p_folder text) returns text
+language sql immutable as $$
+  select case p_folder when 'purchase_orders' then 'xnk' when 'new_products' then 'xnk' when 'shipments' then 'giao_hang'
+    when 'tech_requests' then 'ky_thuat' when 'payment_requests' then 'ke_toan' when 'invoices' then 'ke_toan' when 'loans' then 'ke_toan'
+    when 'sales_projects' then 'kinh_doanh' end
+$$;
+do $$ begin
+  insert into storage.buckets (id, name, public) values ('ho-so', 'ho-so', false) on conflict (id) do nothing;
+  insert into storage.buckets (id, name, public) values ('branding', 'branding', true) on conflict (id) do nothing;
+  drop policy if exists ho_so_select on storage.objects;
+  create policy ho_so_select on storage.objects for select to authenticated
+    using (bucket_id = 'ho-so' and coalesce(public.module_level(public.file_module((storage.foldername(name))[1])), 0) >= 1);
+  drop policy if exists ho_so_insert on storage.objects;
+  create policy ho_so_insert on storage.objects for insert to authenticated
+    with check (bucket_id = 'ho-so' and coalesce(public.module_level(public.file_module((storage.foldername(name))[1])), 0) >= 2);
+  drop policy if exists ho_so_delete on storage.objects;
+  create policy ho_so_delete on storage.objects for delete to authenticated
+    using (bucket_id = 'ho-so' and coalesce(public.module_level(public.file_module((storage.foldername(name))[1])), 0) >= 2);
+  -- Logo công ty tải lên (trang in): chỉ admin ghi
+  drop policy if exists branding_insert on storage.objects;
+  create policy branding_insert on storage.objects for insert to authenticated with check (bucket_id = 'branding' and public.my_role()::text = 'admin');
+  drop policy if exists branding_update on storage.objects;
+  create policy branding_update on storage.objects for update to authenticated using (bucket_id = 'branding' and public.my_role()::text = 'admin');
+  drop policy if exists branding_delete on storage.objects;
+  create policy branding_delete on storage.objects for delete to authenticated using (bucket_id = 'branding' and public.my_role()::text = 'admin');
+exception when undefined_table or invalid_schema_name then null; end $$;

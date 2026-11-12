@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { createClient, supabaseConfigured } from "./supabase/server";
 import type { Profile, Role } from "./types";
+import type { Levels, ModKey } from "./records";
 
 export const getProfile = cache(async (): Promise<Profile> => {
   await connection(); // luôn render theo request, kể cả khi build chưa có biến môi trường
@@ -39,4 +40,20 @@ export async function requireRole(...roles: Role[]) {
   const profile = await getProfile();
   if (!roles.includes(profile.role)) throw new Error("Bạn không có quyền thực hiện thao tác này");
   return profile;
+}
+
+// Mức quyền từng phân hệ TRÍ ĐỨC ONE (0 không, 1 xem, 2 nhập, 3 duyệt) – khớp module_level() trong schema.sql
+export const getLevels = cache(async (): Promise<Levels> => {
+  await getProfile();
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("my_module_levels");
+  return (data ?? {}) as Levels;
+});
+
+// Trang thuộc phân hệ: không đủ quyền xem thì về trang chính của vai trò
+export async function requireModule(mod: ModKey, min = 1) {
+  const [profile, levels] = await Promise.all([getProfile(), getLevels()]);
+  const level = levels[mod] ?? 0;
+  if (level < min) redirect(isSalesOnly(profile.role) ? "/kinh-doanh" : profile.role === "warehouse" ? "/kho" : "/");
+  return { profile, level, levels };
 }
