@@ -71,7 +71,7 @@ export const techKinds = { sua_ngoai: "Gửi sửa ngoài", xuat_lk: "Đề ngh�
 export const resources = {
   invoices_thu: {
     table: "invoices", view: "invoice_balances", mod: "ke_toan", title: "Hóa đơn phải thu", noun: "hóa đơn phải thu", fixed: { kind: "thu" }, files: true, sum: "amount",
-    subtitle: "Hóa đơn bán hàng; thu tiền bằng phiếu thu gắn hóa đơn",
+    subtitle: "Hóa đơn bán và tiền đã thu",
     order: { col: "issue_date" },
     fields: [
       { name: "code", label: "Mã", list: true },
@@ -87,7 +87,7 @@ export const resources = {
   },
   invoices_tra: {
     table: "invoices", view: "invoice_balances", mod: "ke_toan", title: "Hóa đơn phải trả", noun: "hóa đơn phải trả", fixed: { kind: "tra" }, files: true, sum: "amount",
-    subtitle: "Hóa đơn mua hàng của nhà cung cấp; trả tiền bằng phiếu chi gắn hóa đơn",
+    subtitle: "Hóa đơn mua và tiền đã trả",
     order: { col: "issue_date" },
     fields: [
       { name: "code", label: "Mã", list: true },
@@ -102,7 +102,7 @@ export const resources = {
   },
   cash_vouchers: {
     table: "cash_vouchers", mod: "ke_toan", title: "Phiếu thu / chi", noun: "phiếu thu/chi", sum: "amount",
-    subtitle: "Thu tiền khách, chi trả nhà cung cấp; gắn hóa đơn để trừ công nợ",
+    subtitle: "Thu tiền khách, chi trả nhà cung cấp",
     order: { col: "voucher_date" },
     status: { field: "kind", labels: { thu: "Phiếu thu", chi: "Phiếu chi" }, tones: { thu: tone.green, chi: tone.red } },
     fields: [
@@ -120,7 +120,7 @@ export const resources = {
   },
   payment_requests: {
     table: "payment_requests", mod: "ke_toan", title: "Đề nghị chuyển khoản / giải ngân", noun: "đề nghị", approve: true, files: true, sum: "amount",
-    subtitle: "Người lập gửi đề nghị, người duyệt (quyền Duyệt) chấp thuận rồi đánh dấu Đã chi",
+    subtitle: "Lập, duyệt và chi tiền",
     order: { col: "request_date" },
     status: { ...approval, labels: { pending: "Chờ duyệt", approved: "Đã duyệt", rejected: "Từ chối", paid: "Đã chi" } },
     fields: [
@@ -166,7 +166,7 @@ export const resources = {
   },
   purchase_orders: {
     table: "purchase_orders", mod: "xnk", title: "Đơn hàng nhập (PO)", noun: "đơn hàng nhập", files: true,
-    subtitle: "Theo dõi đơn nhập khẩu: đặt hàng → đang về → thông quan → đã nhận; hồ sơ XNK đính kèm từng PO",
+    subtitle: "Đơn nhập khẩu và hồ sơ XNK",
     order: { col: "order_date" },
     status: { field: "status", labels: { nhap: "Nháp", da_dat: "Đã đặt", dang_ve: "Đang về", thong_quan: "Thông quan", da_nhan: "Đã nhận", huy: "Hủy" },
       tones: { nhap: tone.slate, da_dat: tone.blue, dang_ve: tone.violet, thong_quan: tone.amber, da_nhan: tone.green, huy: tone.slate } },
@@ -226,7 +226,7 @@ export const resources = {
   },
   shipments: {
     table: "shipments", mod: "giao_hang", title: "Danh sách gửi hàng", noun: "phiếu gửi hàng", files: true, sum: "cod_amount",
-    subtitle: "Gửi hàng qua nhà xe/chuyển phát: COD, cước, mã vận đơn; tạo nhanh từ phiếu xuất kho",
+    subtitle: "Gửi hàng qua nhà xe, COD, vận đơn",
     order: { col: "ship_date" },
     status: { field: "status", labels: { cho_gui: "Chờ gửi", da_gui: "Đã gửi", da_giao: "Đã giao", hoan: "Hoàn hàng" },
       tones: { cho_gui: tone.amber, da_gui: tone.blue, da_giao: tone.green, hoan: tone.red } },
@@ -248,7 +248,7 @@ export const resources = {
   },
   tech_requests: {
     table: "tech_requests", mod: "ky_thuat", title: "Đề nghị kỹ thuật", noun: "đề nghị", approve: true, files: true,
-    subtitle: "Gửi sửa ngoài, xuất/ứng linh kiện, thay thế: KTV lập, quản lý duyệt; duyệt xong lập phiếu xuất kho",
+    subtitle: "Sửa ngoài, linh kiện, thay thế",
     order: { col: "request_date" },
     status: approval,
     fields: [
@@ -267,7 +267,7 @@ export const resources = {
   },
   sales_plans: {
     table: "sales_plans", mod: "kinh_doanh", title: "Kế hoạch công tác", noun: "kế hoạch",
-    subtitle: "Lịch đi gặp khách; đến nơi bấm Check-in để lập báo cáo đi viện có GPS",
+    subtitle: "Lịch đi gặp khách",
     order: { col: "plan_date" },
     status: { field: "status", labels: { ke_hoach: "Kế hoạch", da_di: "Đã đi", huy: "Hủy" }, tones: { ke_hoach: tone.blue, da_di: tone.green, huy: tone.slate } },
     fields: [
@@ -298,7 +298,7 @@ export const resources = {
   },
   price_list: {
     table: "product_services", mod: "kinh_doanh", title: "Bảng giá & thưởng", noun: "mặt hàng", upsert: "code", minWrite: 3,
-    subtitle: "Giá bán cho 4 loại khách và thưởng cho nhân viên kinh doanh / kỹ thuật (cố định hoặc theo số lượng)",
+    subtitle: "Giá bán theo loại khách và thưởng",
     order: { col: "code", asc: true },
     fields: [
       { name: "code", label: "Mã hàng", required: true, list: true },

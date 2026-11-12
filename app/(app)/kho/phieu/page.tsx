@@ -75,7 +75,7 @@ export default async function StockDocsPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader
         title="Phiếu kho"
-        subtitle={`Phiếu nhập/xuất tháng ${mm}; bấm phiếu để xem bản in`}
+        subtitle={`Phiếu nhập/xuất tháng ${mm}`}
         actions={<>
           <PrintPreview title="Bảng kê phiếu kho" subtitle={`Tháng ${mm}`} header={header} rows={table} fileName={`Phieu-kho-${ym}`} />
           <ExportExcel fileName={`Phieu-kho-${ym}.xlsx`} header={header} rows={table} />

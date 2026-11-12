@@ -52,7 +52,7 @@ export default async function ReorderPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title="Cảnh báo & đặt hàng"
-        subtitle="Đề nghị đặt hàng tách riêng cho từng nhà cung cấp; số cần đặt = tồn tối thiểu − tồn hiện tại"
+        subtitle="Hàng dưới tồn tối thiểu, theo nhà cung cấp"
         actions={<>
           <PrintPreview title="Đề nghị đặt hàng" subtitle={`Ngày ${today.split("-").reverse().join("/")}`} header={header} rows={table} fileName={`De-nghi-dat-hang-${today}`} />
           <ExportExcel fileName={`De-nghi-dat-hang-${today}.xlsx`} header={header} rows={table} />

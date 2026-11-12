@@ -22,7 +22,7 @@ export default function InstallAppPage() {
     <div className="max-w-4xl mx-auto space-y-6 pb-16">
       <PageHeader
         title="Cài đặt Ứng dụng Di động"
-        subtitle="Ứng dụng nội bộ dành cho Kỹ thuật viên & Nhân viên kinh doanh Công ty Trí Đức"
+        subtitle="Cho kỹ thuật viên và kinh doanh"
       />
 
       {/* Banner giới thiệu */}

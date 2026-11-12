@@ -78,7 +78,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader
         title="Nhà cung cấp"
-        subtitle="Nơi mua hàng; dùng khi lập phiếu nhập và gom đề nghị đặt hàng"
+        subtitle="Nơi mua hàng"
         actions={<>
           <PrintPreview title="Danh sách nhà cung cấp" subtitle={`Ngày ${today.split("-").reverse().join("/")}`} header={header} rows={table} fileName={`Nha-cung-cap-${today}`} />
           <ExportExcel fileName={`Nha-cung-cap-${today}.xlsx`} header={header} rows={table} />

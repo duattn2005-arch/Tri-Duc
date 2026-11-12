@@ -41,7 +41,7 @@ export default async function CashBook({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader title="Sổ quỹ" subtitle="Sổ quỹ tiền mặt / tiền gửi ngân hàng theo tháng, lấy từ phiếu thu/chi"
+      <PageHeader title="Sổ quỹ" subtitle="Tiền mặt và ngân hàng theo tháng"
         actions={<>
           {Object.entries(funds).map(([k, l]) => <Link key={k} href={hrefWith("/ke-toan/so-quy", params, { quy: k })} className={fund === k ? "btn-primary" : "btn-outline"}>{k === "tien_mat" ? <Banknote className="w-4 h-4" /> : <Landmark className="w-4 h-4" />}{l}</Link>)}
           <PrintPreview title={name} header={header} rows={table} fileName={`So-quy-${fund}-${range.from.slice(0, 7)}`} />

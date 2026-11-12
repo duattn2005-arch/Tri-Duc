@@ -21,7 +21,7 @@ export default async function QuoteSettingsPage() {
   );
   return (
     <>
-      <PageHeader title="Cài đặt báo giá" subtitle="Thông tin pháp lý, ngân hàng và điều khoản mặc định in trên báo giá" />
+      <PageHeader title="Cài đặt báo giá" subtitle="Thông tin in trên báo giá" />
       <ActionForm action={saveQuoteSettings} submit="Lưu cài đặt" done="Đã lưu cài đặt báo giá" className="space-y-4">
         <Card title="Thông tin công ty"><div className="grid sm:grid-cols-2 gap-3">{group("company.").map(field)}</div></Card>
         <Card title="Mã và điều khoản mặc định cho báo giá mới"><div className="grid sm:grid-cols-2 gap-3">{group("quote.").map(field)}</div></Card>

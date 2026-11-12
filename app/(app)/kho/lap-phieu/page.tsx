@@ -24,7 +24,7 @@ export default async function NewStockDocPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader title="Lập phiếu nhập/xuất" subtitle="Chọn kho rồi lập phiếu; hóa chất ghi số lô + hạn dùng, máy ghi serial, xuất tự lấy lô hết hạn trước" />
+      <PageHeader title="Lập phiếu nhập/xuất" subtitle="Chọn kho, ghi lô / hạn dùng / serial" />
       <StockForm
         today={today}
         initKind={loai === "nhap" ? "in" : "out"}

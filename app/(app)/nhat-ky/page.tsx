@@ -45,7 +45,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Nhật ký thao tác" subtitle="500 thao tác gần nhất trên các danh mục kinh doanh, kế toán, XNK, giao hàng" actions={<ExportExcel fileName="Nhat-ky-thao-tac.xlsx" header={header} rows={table} />} />
+      <PageHeader title="Nhật ký thao tác" subtitle="500 thao tác gần nhất" actions={<ExportExcel fileName="Nhat-ky-thao-tac.xlsx" header={header} rows={table} />} />
       <ListToolbar active={(params.bang ? 1 : 0) + (params.tu ? 1 : 0) + (params.den ? 1 : 0)} filters={<>
         <label className="block"><span className="label">Danh mục</span><select name="bang" defaultValue={params.bang ?? ""} className="input"><option value="">Tất cả</option>{Object.entries(tables).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label className="block"><span className="label">Từ ngày</span><input type="date" name="tu" defaultValue={params.tu} className="input" /></label>

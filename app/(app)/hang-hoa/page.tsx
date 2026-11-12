@@ -48,7 +48,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         title="Hàng hóa & dịch vụ"
-        subtitle={lead ? "Danh mục dùng khi lập báo giá và quản lý kho" : "Danh mục dùng khi lập báo giá (chỉ trưởng bộ phận kinh doanh, thủ kho được sửa)"}
+        subtitle={lead ? "Dùng cho báo giá và kho" : "Chỉ xem"}
         actions={lead && (
           <Modal title="Thêm hàng hóa / dịch vụ" triggerClassName="fab" label="Thêm hàng hóa" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm hàng hóa</span></>}>
             <ActionForm action={saveProduct.bind(null, null)} submit="Thêm" done="Đã thêm vào danh mục"><Fields /></ActionForm>

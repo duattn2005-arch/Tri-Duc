@@ -71,7 +71,7 @@ export default async function BonusPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Bảng thưởng tháng" subtitle="Thưởng theo mặt hàng của báo giá khách đã chấp nhận + thưởng khách thanh toán sớm"
+      <PageHeader title="Bảng thưởng tháng" subtitle="Thưởng theo báo giá đã chốt"
         actions={<>
           <PrintPreview title={`Bảng thưởng ${range.label}`} header={header} rows={table} fileName={`Bang-thuong-${month}`} />
           <ExportExcel fileName={`Bang-thuong-${month}.xlsx`} header={header} rows={table} />

@@ -22,7 +22,7 @@ export default async function ModulePermsPage() {
 
   return (
     <>
-      <PageHeader title="Phân quyền phân hệ" subtitle="Cấp quyền theo bộ phận và từng nhân viên cho Công nợ, Kế toán, XNK, Giao hàng và các danh mục mới" />
+      <PageHeader title="Phân quyền phân hệ" subtitle="Quyền theo bộ phận và nhân viên" />
       <Card className="mb-4">
         <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
           <li><b>👁 Xem:</b> xem, in, xuất Excel</li>

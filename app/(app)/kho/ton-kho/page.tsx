@@ -80,7 +80,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader
         title="Tồn kho"
-        subtitle={`Tồn đầu kỳ + nhập − xuất tháng ${mm}, kèm dự báo ngày hết hàng theo tốc độ xuất 90 ngày`}
+        subtitle={`Tháng ${mm} · dự báo ngày hết hàng`}
         actions={<>
           <PrintPreview title="Báo cáo tồn kho" subtitle={`Tháng ${mm}`} header={header} rows={table} fileName={`Ton-kho-${ym}`} />
           <ExportExcel fileName={`Ton-kho-${ym}.xlsx`} header={header} rows={table} />
@@ -230,7 +230,7 @@ function LotView({ all, lots, warehouses, params, today }: { all: StockItem[]; l
     <>
       <PageHeader
         title="Tồn kho"
-        subtitle="Tồn từng lô / serial theo kho; lô hết hạn sớm nhất ở trên (FEFO)"
+        subtitle="Theo lô / serial, hết hạn sớm ở trên"
         actions={<>
           <PrintPreview title="Tồn kho theo lô" subtitle={`Đến ngày ${fmtDay(today)}`} header={lotHeader} rows={lotRows} fileName={`Ton-kho-theo-lo-${today}`} />
           <ExportExcel fileName={`Ton-kho-theo-lo-${today}.xlsx`} header={lotHeader} rows={lotRows} />

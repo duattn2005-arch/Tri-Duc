@@ -74,7 +74,7 @@ export default async function StockDashboard() {
     <>
       <PageHeader
         title="Bảng điều khiển kho"
-        subtitle="Số liệu kho trên một màn hình: giá trị tồn, nhập – xuất, cảnh báo sắp hết"
+        subtitle="Tồn kho, nhập – xuất, cảnh báo"
         actions={<>
           <PrintPreview title="Báo cáo tổng hợp kho" subtitle={`Tháng ${mm}`} header={header} rows={summary} fileName={`Tong-hop-kho-${ym}`} landscape={false} />
           <ExportExcel fileName={`Tong-hop-kho-${ym}.xlsx`} header={header} rows={summary} />

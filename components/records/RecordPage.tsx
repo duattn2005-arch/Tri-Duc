@@ -151,7 +151,7 @@ export async function RecordPage({ res: key, params, path, actions, above, rowAc
       />
       {above}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <MiniStat label={`Tổng số ${res.noun}`} value={all.length} note={level >= 2 ? "Bạn có quyền nhập" : "Chỉ xem"} icon={Layers} tone="primary" href={link({ trang_thai: undefined })} />
+        <MiniStat label={`Tổng số ${res.noun}`} value={all.length} icon={Layers} tone="primary" href={link({ trang_thai: undefined })} />
         {res.sum && <MiniStat label={`Tổng ${res.fields.find((f) => f.name === res.sum)?.label.toLowerCase()}`} value={fmtVND(total)} note={`${rows.length} dòng đang lọc`} icon={CircleDollarSign} tone="emerald" />}
         {st && Object.entries(st.labels).slice(0, res.sum ? 2 : 3).map(([k, l], i) => (
           <MiniStat key={k} label={l} value={all.filter((r) => String(r[st.field]) === k).length} icon={Layers} tone={(["amber", "sky", "violet"] as const)[i]} href={link({ trang_thai: k })} alert={k === "pending" && level >= 3 && all.some((r) => r[st.field] === "pending")} />

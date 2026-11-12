@@ -84,7 +84,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Tổng quan kế toán" subtitle="Cảnh báo, dòng tiền dự kiến, công nợ phải thu/phải trả, khoản vay ngân hàng"
+      <PageHeader title="Tổng quan kế toán" subtitle="Dòng tiền, công nợ, khoản vay"
         actions={<>
           <Link href="/ke-toan/phai-thu?tao=1" className="btn-outline">＋ Hóa đơn phải thu</Link>
           <Link href="/ke-toan/phai-tra?tao=1" className="btn-outline">＋ Hóa đơn phải trả</Link>

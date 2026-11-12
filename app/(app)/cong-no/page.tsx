@@ -52,7 +52,7 @@ export default async function DebtPage({ searchParams }: { searchParams: Promise
     <>
       <PageHeader
         title="Công nợ & đối chiếu"
-        subtitle={`Sổ công nợ phải thu ${range.label.toLowerCase()}: dư đầu kỳ + phát sinh − thanh toán; in biên bản đối chiếu cho khách ký`}
+        subtitle={`Công nợ phải thu ${range.label.toLowerCase()}`}
         actions={<>
           <Link href={printAll} className="btn-outline" target="_blank"><Printer className="w-4 h-4" />Tải tất cả biên bản</Link>
           <ExportExcel fileName={`So-cong-no-${month}.xlsx`} header={header} rows={table} />
