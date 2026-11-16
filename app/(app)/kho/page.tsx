@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, Boxes, CalendarClock, ChartColumn, FilePlus2, Files, PackageCheck, PackageX, PieChart, ShoppingCart, TrendingUp, Truck, TriangleAlert, Wallet, Warehouse } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, Boxes, CalendarClock, ChartColumn, Files, PackageCheck, PackageX, PieChart, ShoppingCart, TrendingUp, Truck, TriangleAlert, Wallet, Warehouse } from "lucide-react";
 import { brand } from "@/config/brand";
 import { PageHeader } from "@/components/PageHeader";
 import { PrintPreview } from "@/components/PrintPreview";
 import { HeroBanner, MiniStat, StatTile } from "@/components/StatTiles";
-import { Card, Empty, Pill } from "@/components/ui";
+import { Card, DataTable, Empty, Pill } from "@/components/ui";
+import { hrefWith } from "@/components/FilterChips";
+import { productImage } from "@/lib/catalog";
 import { canStock, getProfile } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
 import { fmtShortVND, fmtVND, productKindLabel } from "@/lib/sales";
@@ -14,8 +16,25 @@ import { createClient } from "@/lib/supabase/server";
 import { ExportExcel } from "../bao-cao-kinh-doanh/ExportExcel";
 import { GroupDonut, InOutChart } from "./Charts";
 
-// Bảng điều khiển kho: băng chào, chỉ số, nhập-xuất 12 tháng, tồn theo nhóm / kho, sắp hết hàng, top xuất trong tháng
-export default async function StockDashboard() {
+type HsdKey = "het" | "3" | "6" | "12";
+const hsdLabel: Record<HsdKey, string> = { het: "Lô đã hết hạn", "3": "Hạn dùng dưới 3 tháng", "6": "Hạn dùng dưới 6 tháng", "12": "Hạn dùng dưới 12 tháng" };
+const hsdTone = { het: "rose", "3": "rose", "6": "amber", "12": "sky" } as const;
+const hsdRow: Record<HsdKey, string> = { het: "border-rose-600 bg-rose-50 dark:bg-rose-500/10", "3": "border-rose-400 bg-rose-50/60 dark:bg-rose-500/10", "6": "border-orange-500 bg-orange-50 dark:bg-orange-500/10", "12": "border-amber-400 bg-amber-50 dark:bg-amber-500/10" };
+const hsdPill: Record<HsdKey, string> = { het: "bg-rose-600 text-white border-rose-600", "3": "bg-rose-50 text-rose-700 border-rose-200", "6": "bg-orange-50 text-orange-700 border-orange-200", "12": "bg-amber-50 text-amber-800 border-amber-200" };
+const dmy = (s: string | null) => (s ? s.split("-").reverse().join("/") : "—");
+
+function ItemImg({ src }: { src?: string | null }) {
+  return (
+    <span className="w-11 h-11 rounded-xl bg-white border border-line flex items-center justify-center overflow-hidden">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {src ? <img src={src} alt="" loading="lazy" className="w-full h-full object-contain p-1" /> : <Boxes className="w-5 h-5 text-subtle" />}
+    </span>
+  );
+}
+
+// Bảng điều khiển kho: bố cục theo mẫu TRÍ ĐỨC ONE (chọn kho, cảnh báo, tồn kho, lịch sử) + biểu đồ
+export default async function StockDashboard({ searchParams }: { searchParams: Promise<{ kho?: string; q?: string; tu?: string; den?: string }> }) {
+  const params = await searchParams;
   const profile = await getProfile();
   if (!canStock(profile.role)) redirect("/");
   const today = dayKey(new Date());
@@ -53,6 +72,44 @@ export default async function StockDashboard() {
   const mm = `${m}/${y}`;
   const pct = base.length ? Math.round((enough / base.length) * 100) : 0;
 
+  // Khối theo mẫu TRÍ ĐỨC ONE: chọn kho → cảnh báo HSD/định mức, bảng tồn đủ cột, lịch sử nhập/xuất
+  const kho = params.kho && warehouses.some((w) => w.id === params.kho) ? params.kho : undefined;
+  const q = params.q?.trim();
+  const tu = params.tu && /^\d{4}-\d{2}-\d{2}$/.test(params.tu) ? params.tu : monthStart(ym);
+  const den = params.den && /^\d{4}-\d{2}-\d{2}$/.test(params.den) ? params.den : today;
+  const whName = new Map(warehouses.map((w) => [w.id, w.name]));
+  const itemById = new Map(stock.map((i) => [i.id, i]));
+  const kLots = lots.filter((l) => !kho || l.warehouse_id === kho);
+  const day = (n: number) => new Date(Date.parse(today) + n * 864e5).toISOString().slice(0, 10);
+  const [d180, d365] = [day(180), day(365)];
+  const hsd = kLots.flatMap((l) => {
+    const it = itemById.get(l.item_id);
+    if (!it || !l.expiry_date || l.expiry_date >= d365) return [];
+    const b = (l.expiry_date < today ? "het" : l.expiry_date < d90 ? "3" : l.expiry_date < d180 ? "6" : "12") as HsdKey;
+    return [{ ...l, it, b, key: `${l.item_id}|${l.warehouse_id}|${l.lot_no}|${l.serial}` }];
+  });
+  const kQty = (id: string) => kLots.filter((l) => l.item_id === id).reduce((s, l) => s + l.qty, 0);
+  const inKho = (i: (typeof base)[number]) => !kho || i.warehouse_id === kho || kLots.some((l) => l.item_id === i.id);
+  const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
+  const tonRows = base.filter((i) => inKho(i) && (!q || fold(`${i.code} ${i.name}`).includes(fold(q)))).map((i) => ({ ...i, q: kho ? kQty(i.id) : i.qty }));
+  const lowList = tonRows.filter((i) => i.min_stock > 0 && i.q <= i.min_stock);
+  const lotText = (id: string) => kLots.filter((l) => l.item_id === id && (l.lot_no || l.serial)).map((l) => l.serial ? `SN ${l.serial}` : `Lô ${l.lot_no}${l.expiry_date ? ` (${dmy(l.expiry_date)})` : ""}: ${fmtQty(l.qty)}`);
+  const { data: imgs } = await supabase.from("product_services").select("id, products(image, brand)").not("product_id", "is", null).limit(1000);
+  const img = new Map(((imgs ?? []) as unknown as { id: string; products: { image: string | null; brand: string } | null }[]).map((r) => [r.id, { src: r.products ? productImage(r.products) : null, brand: r.products?.brand ?? "" }]));
+  const tonHeader = ["Mã", "Tên hàng", "Kho", "ĐVT", "Hãng", "Nhập", "Xuất", "Tồn", "Tồn tối thiểu", "Giá trị tồn", "Lô / HSD / Serial"];
+  const tonTable = tonRows.map((i) => [i.code, i.name, whName.get(i.warehouse_id ?? "") ?? "", i.unit, img.get(i.id)?.brand ?? "", i.qty_in, i.qty_out, i.q, i.min_stock, Math.round(Math.max(i.q, 0) * i.cost), lotText(i.id).join("; ")]);
+
+  // shortcut: tối đa 2000 dòng hàng trong khoảng ngày; dài hơn thì thu hẹp ngày
+  let hq = supabase.from("stock_doc_items").select("id, quantity, unit_price, amount, lot_no, expiry_date, serial, product_services(code, name), stock_docs!inner(id, code, kind, doc_date, partner_name, suppliers(name), customers(name))")
+    .gte("stock_docs.doc_date", tu).lte("stock_docs.doc_date", den).limit(2000);
+  if (kho) hq = hq.eq("warehouse_id", kho);
+  const { data: hist } = await hq;
+  type HL = { id: string; quantity: number; unit_price: number; amount: number; lot_no: string; expiry_date: string | null; serial: string; product_services: { code: string; name: string } | null;
+    stock_docs: { id: string; code: string; kind: "in" | "out"; doc_date: string; partner_name: string | null; suppliers: { name: string } | null; customers: { name: string } | null } };
+  const history = ((hist ?? []) as unknown as HL[]).sort((a, b) => b.stock_docs.doc_date.localeCompare(a.stock_docs.doc_date) || b.stock_docs.code.localeCompare(a.stock_docs.code));
+  const lsHeader = ["Ngày", "Số phiếu", "Loại", "Mã", "Tên hàng", "SL", "Đơn giá", "Thành tiền", "Số lô", "HSD", "Serial", "Nhà CC / Khách"];
+  const lsTable = history.map((l) => [dmy(l.stock_docs.doc_date), l.stock_docs.code, l.stock_docs.kind === "in" ? "Nhập" : "Xuất", l.product_services?.code ?? "", l.product_services?.name ?? "", Number(l.quantity), Number(l.unit_price), Number(l.amount), l.lot_no, l.expiry_date ? dmy(l.expiry_date) : "", l.serial, l.stock_docs.suppliers?.name ?? l.stock_docs.customers?.name ?? l.stock_docs.partner_name ?? ""]);
+
   // Bản in / Excel: bảng tổng hợp chỉ số kho
   const header = ["Chỉ tiêu", "Giá trị", "Ghi chú"];
   const summary: (string | number)[][] = [
@@ -78,7 +135,10 @@ export default async function StockDashboard() {
         actions={<>
           <PrintPreview title="Báo cáo tổng hợp kho" subtitle={`Tháng ${mm}`} header={header} rows={summary} fileName={`Tong-hop-kho-${ym}`} landscape={false} />
           <ExportExcel fileName={`Tong-hop-kho-${ym}.xlsx`} header={header} rows={summary} />
-          <Link href="/kho/lap-phieu" className="btn-primary"><FilePlus2 className="w-4 h-4" />Lập phiếu</Link>
+          <Link href="/kho/lap-phieu?loai=nhap" className="btn-primary"><ArrowDownToLine className="w-4 h-4" />Phiếu NHẬP kho</Link>
+          <Link href="/kho/lap-phieu?loai=xuat" className="btn-outline"><ArrowUpFromLine className="w-4 h-4" />Phiếu XUẤT kho</Link>
+          <Link href="/hang-hoa" className="btn-outline">＋ Thêm mặt hàng</Link>
+          <Link href="/kho/phieu" className="btn-outline">Xuất file cho MISA</Link>
         </>}
       />
       <HeroBanner
@@ -107,6 +167,70 @@ export default async function StockDashboard() {
         <MiniStat label="Kho có hàng" value={byWh.filter((w) => w.value).length} note={`/${warehouses.length} kho`} icon={Warehouse} tone="sky" href="/kho/ton-kho?xem=lo" />
         {dated.length > 0 && <MiniStat label="Lô sắp / đã hết hạn" value={expiring} note="Hết hạn hoặc còn dưới 90 ngày" icon={CalendarClock} tone="rose" href="/kho/ton-kho?xem=lo&han=sap" alert={expiring > 0} />}
       </div>
+      <Card title="🏭 Kho hàng" className="mb-4">
+        <div className="flex flex-wrap items-center gap-1.5 mb-3">
+          <b className="mr-1">Kho:</b>
+          {[{ id: "", name: "Tất cả" }, ...warehouses].map((w) => <Link key={w.id} href={hrefWith("/kho", params, { kho: w.id || undefined })} scroll={false} className={`rounded-full px-3.5 py-1.5 text-sm font-medium border transition ${(kho ?? "") === w.id ? "bg-primary text-white border-primary" : "border-line-strong bg-surface hover:bg-soft"}`}>{w.name}</Link>)}
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+          {(["het", "3", "6", "12"] as const).map((k) => <MiniStat key={k} label={hsdLabel[k]} value={hsd.filter((r) => r.b === k).length} note="lô còn tồn" icon={CalendarClock} tone={hsdTone[k]} href={`/kho/ton-kho?xem=lo&han=${k}`} alert={k === "het" && hsd.some((r) => r.b === k)} />)}
+        </div>
+        <ul className="space-y-1.5 text-sm">
+          {hsd.map((r) => (
+            <li key={r.key} className={`rounded-lg border-l-4 px-3 py-1.5 ${hsdRow[r.b]}`}><Pill className={hsdPill[r.b]}>{hsdLabel[r.b]}</Pill> <b className="font-mono">{r.it.code}</b> {r.it.name} – lô <b>{r.lot_no || "—"}</b>, HSD {dmy(r.expiry_date)}, tồn {fmtQty(r.qty)} {r.it.unit}</li>
+          ))}
+          {lowList.map((i) => (
+            <li key={i.id} className={`rounded-lg border-l-4 px-3 py-1.5 ${i.qty <= 0 ? hsdRow.het : hsdRow["12"]}`}>⚠ <b className="font-mono">{i.code}</b> {i.name}: tồn {fmtQty(i.qty)} {i.unit} (mức tối thiểu {fmtQty(i.min_stock)})</li>
+          ))}
+          {!hsd.length && !lowList.length && <li className="text-emerald-700">✔ Không có cảnh báo tồn kho / hạn dùng.</li>}
+        </ul>
+      </Card>
+
+      <Card title="📦 Tồn kho" className="mb-4" action={<div className="flex flex-wrap gap-2">
+        <form className="flex gap-2">{kho && <input type="hidden" name="kho" value={kho} />}<input name="q" defaultValue={q ?? ""} placeholder="🔍 Tìm mã / tên…" className="input py-1.5 w-44" /></form>
+        <ExportExcel fileName={`Ton-kho-${today}.xlsx`} header={tonHeader} rows={tonTable} label="Xuất Excel tồn kho" />
+        <Link href="/hang-hoa" className="btn-outline">Nhập danh mục Excel</Link>
+      </div>}>
+        <DataTable rows={tonRows} empty={q ? "Không có mặt hàng phù hợp" : "Chưa có mặt hàng trong kho này"} tone={(i) => (i.q <= 0 && i.min_stock > 0) || i.below ? "danger" : null}
+          columns={[
+            { header: "Ảnh", mobile: "hide", cell: (i) => <ItemImg src={img.get(i.id)?.src} /> },
+            { header: "Mã", cell: (i) => <span><span className="block font-mono font-semibold text-primary-strong">{i.code}</span><span className="lg:hidden">{i.name}</span></span> },
+            { header: "Tên hàng", mobile: "hide", cell: (i) => i.name },
+            { header: "Kho", label: true, cell: (i) => whName.get(i.warehouse_id ?? "") ?? warehouses[0]?.name ?? "—" },
+            { header: "ĐVT", label: true, cell: (i) => i.unit },
+            { header: "Hãng", label: true, cell: (i) => img.get(i.id)?.brand || "—" },
+            { header: "Nhập", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.qty_in) },
+            { header: "Xuất", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.qty_out) },
+            { header: "Tồn", label: true, className: "text-right tabular-nums", cell: (i) => <b className={i.q <= (i.min_stock || 0) ? "text-danger" : ""}>{fmtQty(i.q)}</b> },
+            { header: "Giá trị tồn", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => fmtVND(Math.max(i.q, 0) * i.cost) },
+            { header: "Lô / HSD / Serial", label: true, cell: (i) => <span className="text-xs leading-relaxed">{lotText(i.id).map((t) => <span key={t} className="block">{t}</span>)}</span> },
+          ]} />
+        <p className="text-right text-sm mt-2">Tổng giá trị tồn: <b className="tabular-nums">{fmtVND(tonRows.reduce((s, i) => s + Math.max(i.q, 0) * i.cost, 0))}</b></p>
+      </Card>
+
+      <Card title="🧾 Lịch sử nhập / xuất" className="mb-4" action={<div className="flex flex-wrap gap-2 items-center">
+        <form className="flex flex-wrap gap-2 items-center">{kho && <input type="hidden" name="kho" value={kho} />}
+          <label className="text-sm">Từ <input type="date" name="tu" defaultValue={tu} className="input py-1.5 w-auto inline-block" /></label>
+          <label className="text-sm">Đến <input type="date" name="den" defaultValue={den} className="input py-1.5 w-auto inline-block" /></label>
+          <button className="btn-outline">Lọc</button>
+        </form>
+        <ExportExcel fileName={`Nhap-xuat-kho-${tu}-${den}.xlsx`} header={lsHeader} rows={lsTable} label="Xuất Excel nhập-xuất" />
+      </div>}>
+        <DataTable rows={history} href={(l) => `/in/kho/${l.stock_docs.id}`} empty="Không có phiếu trong khoảng ngày này"
+          columns={[
+            { header: "Ngày", className: "whitespace-nowrap", cell: (l) => dmy(l.stock_docs.doc_date) },
+            { header: "Số phiếu", cell: (l) => <span className="font-mono">{l.stock_docs.code}</span> },
+            { header: "Loại", mobile: "badge", cell: (l) => <Pill className={l.stock_docs.kind === "in" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}>{l.stock_docs.kind === "in" ? "Nhập" : "Xuất"}</Pill> },
+            { header: "Mã", cell: (l) => <span><span className="block font-mono">{l.product_services?.code}</span><span className="lg:hidden">{l.product_services?.name}</span></span> },
+            { header: "Tên hàng", mobile: "hide", cell: (l) => l.product_services?.name },
+            { header: "SL", label: true, className: "text-right tabular-nums", cell: (l) => fmtQty(l.quantity) },
+            { header: "Đơn giá", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (l) => fmtVND(l.unit_price) },
+            { header: "Thành tiền", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (l) => fmtVND(l.amount) },
+            { header: "Lô / HSD / Serial", label: true, cell: (l) => <span className="text-xs">{[l.lot_no, l.expiry_date && dmy(l.expiry_date), l.serial].filter(Boolean).join(" · ") || "—"}</span> },
+            { header: "Nhà CC / Khách", label: true, cell: (l) => l.stock_docs.suppliers?.name ?? l.stock_docs.customers?.name ?? l.stock_docs.partner_name ?? "—" },
+          ]} />
+      </Card>
+
       <div className="grid lg:grid-cols-3 gap-4 mb-4">
         <Card title="Giá trị nhập – xuất 12 tháng" icon={ChartColumn} className="lg:col-span-2"><InOutChart months={chart} /></Card>
         <Card title="Tồn kho theo nhóm hàng" icon={PieChart}><GroupDonut groups={groups} /></Card>
