@@ -1915,15 +1915,21 @@ create policy user_perms_select on user_perms for select to authenticated using 
 drop policy if exists user_perms_write on user_perms;
 create policy user_perms_write on user_perms for all to authenticated using (my_role()::text = 'admin') with check (my_role()::text = 'admin');
 
+-- Vai trò văn phòng: mỗi người chỉ dùng nghiệp vụ của mình (admin mở thêm ở Phân quyền phân hệ)
+alter type user_role add value if not exists 'accountant';
+alter type user_role add value if not exists 'import_export';
+
 create or replace function module_default(p_role text, p_mod text) returns smallint
 language sql immutable as $$
   select (case p_role
     when 'admin' then 3
-    when 'manager' then case p_mod when 'ky_thuat' then 3 when 'kho' then 2 when 'giao_hang' then 2 when 'xnk' then 1 when 'cong_no' then 1 else 0 end
+    when 'manager' then case p_mod when 'ky_thuat' then 3 when 'kho' then 2 else 0 end
     when 'technician' then case p_mod when 'ky_thuat' then 2 else 0 end
-    when 'sales_manager' then case p_mod when 'kinh_doanh' then 3 when 'cong_no' then 1 when 'giao_hang' then 1 else 0 end
-    when 'sales' then case p_mod when 'kinh_doanh' then 2 when 'cong_no' then 1 when 'giao_hang' then 1 else 0 end
-    when 'warehouse' then case p_mod when 'kho' then 3 when 'giao_hang' then 3 when 'xnk' then 2 else 0 end
+    when 'sales_manager' then case p_mod when 'kinh_doanh' then 3 else 0 end
+    when 'sales' then case p_mod when 'kinh_doanh' then 2 else 0 end
+    when 'warehouse' then case p_mod when 'kho' then 3 when 'giao_hang' then 3 else 0 end
+    when 'accountant' then case p_mod when 'ke_toan' then 3 when 'cong_no' then 3 else 0 end
+    when 'import_export' then case p_mod when 'xnk' then 3 else 0 end
     else 0 end)::smallint
 $$;
 create or replace function module_level(p_mod text) returns smallint
@@ -1937,6 +1943,23 @@ language sql stable security definer set search_path = public as $$
 $$;
 grant execute on function module_level(text) to authenticated;
 grant execute on function my_module_levels() to authenticated;
+
+-- Xem danh mục hàng, NCC, kho, phiếu kho (chỉ đọc): ngoài người dùng kho còn XNK (kế hoạch nhập) và kế toán (hóa đơn từ phiếu nhập)
+create or replace function can_stock_view() returns boolean
+language sql stable security definer set search_path = public as $$
+  select can_stock() or module_level('xnk') >= 1 or module_level('ke_toan') >= 1
+$$;
+grant execute on function can_stock_view() to authenticated;
+drop policy if exists suppliers_select on suppliers;
+create policy suppliers_select on suppliers for select to authenticated using (can_stock_view());
+drop policy if exists ps_select on product_services;
+create policy ps_select on product_services for select to authenticated using (can_sell() or is_staff() or can_stock_view());
+drop policy if exists stock_docs_select on stock_docs;
+create policy stock_docs_select on stock_docs for select to authenticated using (can_stock_view());
+drop policy if exists stock_doc_items_select on stock_doc_items;
+create policy stock_doc_items_select on stock_doc_items for select to authenticated using (can_stock_view());
+drop policy if exists warehouses_select on warehouses;
+create policy warehouses_select on warehouses for select to authenticated using (can_stock_view());
 
 -- RLS chuẩn cho bảng thuộc phân hệ: xem >= 1, thêm/sửa >= 2, xóa >= 3 + ghi nhật ký
 create or replace function apply_module_rls(p_table text, p_mod text) returns void

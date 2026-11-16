@@ -108,7 +108,11 @@ export const navGroupMeta: Record<NavGroup, { icon: LucideIcon; tone: string }> 
 export const bottomNav = ["/", "/phieu", "/quet", "/lich", "/thong-bao"];
 const salesBottomNav = ["/kinh-doanh", "/di-vien", "/bao-gia", "/khach-hang", "/thong-bao"];
 const stockBottomNav = ["/kho", "/kho/ton-kho", "/kho/lap-phieu", "/kho/dat-hang", "/thong-bao"];
-export const getBottomNav = (role?: Role) => (role === "sales" || role === "sales_manager" ? salesBottomNav : role === "warehouse" ? stockBottomNav : bottomNav);
+const accBottomNav = ["/ke-toan", "/ke-toan/phai-thu", "/ke-toan/thu-chi", "/cong-no", "/thong-bao"];
+const xnkBottomNav = ["/xnk", "/xnk/ke-hoach", "/xnk/san-pham-moi", "/thong-bao"];
+export const getBottomNav = (role?: Role) =>
+  role === "sales" || role === "sales_manager" ? salesBottomNav : role === "warehouse" ? stockBottomNav
+  : role === "accountant" ? accBottomNav : role === "import_export" ? xnkBottomNav : bottomNav;
 
 // Lọc mục nav theo vai trò
 // Mục thuộc phân hệ (mod): hiện khi có quyền xem phân hệ đó (Phân quyền phân hệ)

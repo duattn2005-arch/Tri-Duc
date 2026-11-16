@@ -27,11 +27,14 @@ export const isSalesOnly = (role: Role) => role === "sales_manager" || role === 
 export const canStock = (role: Role) => role === "admin" || role === "manager" || role === "warehouse";
 export const isStockKeeper = (role: Role) => role === "admin" || role === "warehouse";
 
-// Trang kỹ thuật: nhân viên kinh doanh về Tổng quan kinh doanh (dữ liệu vẫn được RLS chặn)
+// Trang chính của từng vai trò (khớp proxy.ts)
+export const homeOf = (role: Role) =>
+  isSalesOnly(role) ? "/kinh-doanh" : role === "warehouse" ? "/kho" : role === "accountant" ? "/ke-toan" : role === "import_export" ? "/xnk" : "/";
+
+// Trang kỹ thuật: bộ phận khác về trang chính của mình (dữ liệu vẫn được RLS chặn)
 export async function requireTech() {
   const profile = await getProfile();
-  if (isSalesOnly(profile.role)) redirect("/kinh-doanh");
-  if (profile.role === "warehouse") redirect("/kho");
+  if (homeOf(profile.role) !== "/") redirect(homeOf(profile.role));
   return profile;
 }
 
@@ -54,6 +57,6 @@ export const getLevels = cache(async (): Promise<Levels> => {
 export async function requireModule(mod: ModKey, min = 1) {
   const [profile, levels] = await Promise.all([getProfile(), getLevels()]);
   const level = levels[mod] ?? 0;
-  if (level < min) redirect(isSalesOnly(profile.role) ? "/kinh-doanh" : profile.role === "warehouse" ? "/kho" : "/");
+  if (level < min) redirect(homeOf(profile.role) === `/${mod.replace("_", "-")}` ? "/thong-bao" : homeOf(profile.role));
   return { profile, level, levels };
 }

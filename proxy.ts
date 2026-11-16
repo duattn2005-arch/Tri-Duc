@@ -39,9 +39,10 @@ export async function proxy(request: NextRequest) {
     if (sales && (p === "/" || under(["/phieu", "/lich", "/bao-tri", "/thiet-bi", "/quet", "/lich-su-quet", "/phan-quyen", "/ky-thuat-vien", "/dong-bo", "/in/phieu"]))) {
       return NextResponse.redirect(new URL("/kinh-doanh", request.url));
     }
-    // Thủ kho chỉ dùng trang kho + danh mục hàng hóa + thông báo
-    if (role === "warehouse" && !under(["/kho", "/in/kho", "/hang-hoa", "/thong-bao", "/giao-hang", "/xnk", "/cong-no", "/ke-toan", "/in/doi-chieu", "/de-nghi-ky-thuat", "/ke-hoach-cong-tac", "/du-an", "/bang-gia", "/bang-thuong", "/cai-dat-app", "/api", "/dang-nhap", "/dang-ky", "/quen-mat-khau", "/cai-app"])) {
-      return NextResponse.redirect(new URL("/kho", request.url));
+    // Thủ kho / kế toán / XNK: chỉ trang của mình + trang phân hệ (trang tự kiểm mức quyền) + thông báo
+    const home = role === "warehouse" ? "/kho" : role === "accountant" ? "/ke-toan" : role === "import_export" ? "/xnk" : null;
+    if (home && !under([...(role === "warehouse" ? ["/kho", "/in/kho", "/hang-hoa"] : []), "/thong-bao", "/giao-hang", "/xnk", "/cong-no", "/ke-toan", "/in/doi-chieu", "/de-nghi-ky-thuat", "/ke-hoach-cong-tac", "/du-an", "/bang-gia", "/bang-thuong", "/cai-dat-app", "/api", "/dang-nhap", "/dang-ky", "/quen-mat-khau", "/cai-app"])) {
+      return NextResponse.redirect(new URL(home, request.url));
     }
     if ((role === "technician" || sales) && under(["/kho", "/in/kho"])) {
       return NextResponse.redirect(new URL(sales ? "/kinh-doanh" : "/", request.url));

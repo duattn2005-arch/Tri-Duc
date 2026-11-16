@@ -38,7 +38,7 @@ const KTV1 = "00000000-0000-0000-0000-0000000000c1", KTV3 = "00000000-0000-0000-
 const tok = async (id) => (await db.query(`select qr_token from devices where id = $1`, [id])).rows[0].qr_token;
 
 const p = (await db.query(`select role, full_name from profiles order by role`)).rows;
-assert.equal(p.length, 9);
+assert.equal(p.length, 11);
 console.log("profiles ok", p.map((r) => r.role).join(","));
 
 // RLS: KTV1 chỉ thấy phiếu của mình
@@ -546,7 +546,8 @@ console.log("lots ok");
   const lv = async (uid) => (await as(uid, `select my_module_levels() m`)).rows[0].m;
   assert.equal((await lv(ADMIN)).ke_toan, 3);
   assert.equal((await lv(KTV1)).ke_toan, 0);
-  assert.equal((await lv(KD1)).cong_no, 1);
+  assert.equal((await lv(KD1)).cong_no, 0); // mỗi bộ phận chỉ nghiệp vụ của mình
+  assert.deepEqual((await db.query(`select module_default('accountant', 'ke_toan') a, module_default('accountant', 'kho') b, module_default('import_export', 'xnk') c, module_default('import_export', 'ke_toan') d, module_default('warehouse', 'xnk') e`)).rows[0], { a: 3, b: 0, c: 3, d: 0, e: 0 });
   await assert.rejects(as(KTV1, `insert into invoices (kind, customer_id, amount) select 'thu', id, 1 from customers limit 1`));
   assert.equal((await as(KTV1, `select id from invoices`)).rows.length, 0);
   // admin cấp kế toán cho KTV1 -> nhập được, không xóa được (mức 2)
@@ -560,9 +561,9 @@ console.log("lots ok");
   assert.match(v.code, /^PT-/);
   assert.equal(v.customer_id, cus);
   assert.equal(Number((await as(KTV1, `select remaining from invoice_balances where id = $1`, [inv.id])).rows[0].remaining), 300000);
-  const ds = (await as(KD1, `select * from debt_summary(current_date - 1, current_date) where customer_id = $1`, [cus])).rows[0];
+  const ds = (await as(ADMIN, `select * from debt_summary(current_date - 1, current_date) where customer_id = $1`, [cus])).rows[0];
   assert.deepEqual([ds.opening, ds.increase, ds.paid, ds.closing].map(Number), [1000000, 500000, 200000, 1300000]);
-  assert.equal((await as(KD1, `select * from debt_lines($1, current_date - 1, current_date)`, [cus])).rows.length, 2);
+  assert.equal((await as(ADMIN, `select * from debt_lines($1, current_date - 1, current_date)`, [cus])).rows.length, 2);
   await assert.rejects(as(KHO1, `select * from debt_summary(current_date, current_date)`), /quyền/);
   assert.equal((await as(KTV1, `delete from invoices where id = $1 returning id`, [inv.id])).rows.length, 0);
   assert.equal(await as(ADMIN, `select debt_import($1::jsonb, true, current_date)`, [JSON.stringify([{ code: "KH-9001", name: "BV Excel", opening: "250000", increase: "100000", paid: "" }])]).then((r) => r.rows[0].debt_import), 1);
@@ -584,7 +585,8 @@ console.log("lots ok");
   const n = (await as(KHO1, `select shipments_from_stock() n`)).rows[0].n;
   assert.ok(n >= 1);
   assert.equal((await as(KHO1, `select shipments_from_stock() n`)).rows[0].n, 0);
-  assert.equal((await as(KD1, `select id from shipments`)).rows.length, n);
+  assert.ok((await as(ADMIN, `select id from shipments`)).rows.length >= n);
+  assert.equal((await as(KD1, `select id from shipments`)).rows.length, 0);
   await assert.rejects(as(KD1, `insert into carriers (name) values ('x')`));
   // Hồ sơ: thư mục theo phân hệ
   await as(KHO1, `insert into storage.objects (bucket_id, name, owner) values ('ho-so', 'shipments/x/a.pdf', $1)`, [KHO1]);

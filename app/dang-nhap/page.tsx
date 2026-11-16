@@ -3,6 +3,7 @@ import Link from "next/link";
 import { brand } from "@/config/brand";
 import { supabaseConfigured } from "@/lib/supabase/server";
 import { LoginForm } from "./LoginForm";
+import { TagScene } from "./Scene";
 import { InstallApp } from "@/components/InstallApp";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; loi?: string; da_xac_nhan?: string }> }) {
@@ -12,26 +13,37 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     : loi === "khoa" ? "Tài khoản đang chờ quản trị viên duyệt hoặc đã bị khóa."
     : loi === "google" ? "Đăng nhập Google không thành công, vui lòng thử lại." : undefined;
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 ">
-      <div className="w-full max-w-sm animate-page-in">
-        <div className="text-center mb-6">
-          <Image src={brand.logo} alt={brand.companyName} title={brand.companyName} width={brand.logoWidth} height={brand.logoHeight} className="mx-auto h-16 w-auto" priority />
-          <h1 className="mt-5 text-base font-bold text-primary leading-snug">{brand.companyName}</h1>
-          <p className="text-[13px] text-muted mt-1">Sửa chữa, bảo trì &amp; kinh doanh thiết bị y tế</p>
+    <div className="min-h-dvh lg:grid lg:grid-cols-[1.1fr_1fr] bg-surface">
+      {/* Bên trái (máy tính) / dải trên (điện thoại): nền xanh thẫm + tem 3D */}
+      <section className="login-hero relative overflow-hidden text-white px-6 pt-8 pb-24 lg:p-12 lg:flex lg:flex-col lg:justify-between">
+        <p className="relative font-semibold tracking-wide text-white/90">{brand.shortName}</p>
+        <div className="relative hidden lg:block"><TagScene /></div>
+        <div className="relative lg:hidden mt-2"><TagScene small /></div>
+        <div className="relative hidden lg:block max-w-md">
+          <h2 className="text-[32px] leading-[1.2] font-bold text-balance">Mỗi thiết bị một tấm tem, mỗi lần sửa đều có lịch sử.</h2>
+          <p className="mt-3 text-white/75 leading-relaxed">Đăng nhập một lần, mỗi bộ phận thấy đúng phần việc của mình: kỹ thuật, kinh doanh, kho, kế toán, xuất nhập khẩu.</p>
         </div>
-        {da_xac_nhan && (
-          <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-3">Đã xác nhận email. Bạn đăng nhập được sau khi quản trị viên duyệt tài khoản.</p>
-        )}
-        <LoginForm next={next ?? "/"} notice={notice} />
-        <InstallApp className="mt-3" />
-        <p className="mt-4 text-sm text-center">
-          <Link href="/quen-mat-khau" className="text-primary font-semibold hover:underline">Quên mật khẩu?</Link>
-        </p>
-        <p className="text-sm text-center text-muted mt-3">
-          Kỹ thuật viên mới? <Link href="/dang-ky" className="text-primary font-semibold hover:underline">Đăng ký tài khoản</Link>
-        </p>
-      </div>
-      <p className="mt-8 text-xs text-subtle text-center">© {new Date().getFullYear()} {brand.companyName}</p>
+      </section>
+
+      {/* Form */}
+      <main className="relative -mt-16 lg:mt-0 px-4 pb-8 lg:px-12 flex flex-col items-center justify-center">
+        <div className="w-full max-w-[400px] animate-page-in">
+          <div className="rounded-3xl bg-surface p-6 sm:p-8 shadow-[0_24px_60px_-28px_rgba(6,47,58,0.45)] lg:shadow-none lg:p-0 border border-line lg:border-0">
+            <Image src={brand.logo} alt={brand.companyName} title={brand.companyName} width={brand.logoWidth} height={brand.logoHeight} className="h-12 w-auto" priority />
+            <h1 className="mt-6 text-2xl font-bold text-fg">Đăng nhập</h1>
+            <p className="text-sm text-muted mt-1 mb-6">{brand.companyName}</p>
+            {da_xac_nhan && (
+              <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mb-4">Đã xác nhận email. Bạn đăng nhập được sau khi quản trị viên duyệt tài khoản.</p>
+            )}
+            <LoginForm next={next ?? "/"} notice={notice} />
+            <p className="text-sm text-center text-muted mt-6">
+              Kỹ thuật viên mới? <Link href="/dang-ky" className="text-primary font-semibold hover:underline">Đăng ký tài khoản</Link>
+            </p>
+          </div>
+          <InstallApp className="mt-4" />
+          <p className="mt-6 text-xs text-subtle text-center">© {new Date().getFullYear()} {brand.companyName}</p>
+        </div>
+      </main>
     </div>
   );
 }

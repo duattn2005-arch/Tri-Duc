@@ -11,11 +11,13 @@ export const levelLabel = ["⛔ Không", "👁 Xem", "✍ Nhập", "✅ Duyệt"
 // Khớp module_default() trong schema.sql
 const defaults: Record<string, Levels> = {
   admin: { cong_no: 3, ke_toan: 3, xnk: 3, giao_hang: 3, ky_thuat: 3, kinh_doanh: 3, kho: 3 },
-  manager: { ky_thuat: 3, kho: 2, giao_hang: 2, xnk: 1, cong_no: 1 },
+  manager: { ky_thuat: 3, kho: 2 },
   technician: { ky_thuat: 2 },
-  sales_manager: { kinh_doanh: 3, cong_no: 1, giao_hang: 1 },
-  sales: { kinh_doanh: 2, cong_no: 1, giao_hang: 1 },
-  warehouse: { kho: 3, giao_hang: 3, xnk: 2 },
+  sales_manager: { kinh_doanh: 3 },
+  sales: { kinh_doanh: 2 },
+  warehouse: { kho: 3, giao_hang: 3 },
+  accountant: { ke_toan: 3, cong_no: 3 },
+  import_export: { xnk: 3 },
 };
 export const defaultLevel = (role: string, mod: ModKey) => defaults[role]?.[mod] ?? 0;
 

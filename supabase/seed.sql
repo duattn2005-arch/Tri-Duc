@@ -12,7 +12,9 @@ begin
     ('00000000-0000-0000-0000-0000000000e1'::uuid, 'truongkd@triduc.vn', 'Hoàng Thị Lan',  'sales_manager'),
     ('00000000-0000-0000-0000-0000000000e2'::uuid, 'kinhdoanh1@triduc.vn', 'Vũ Minh Khoa', 'sales'),
     ('00000000-0000-0000-0000-0000000000e3'::uuid, 'kinhdoanh2@triduc.vn', 'Ngô Bảo Ngọc', 'sales'),
-    ('00000000-0000-0000-0000-0000000000f1'::uuid, 'thukho@triduc.vn', 'Trịnh Văn Kho', 'warehouse')
+    ('00000000-0000-0000-0000-0000000000f1'::uuid, 'thukho@triduc.vn', 'Trịnh Văn Kho', 'warehouse'),
+    ('00000000-0000-0000-0000-0000000000f2'::uuid, 'ketoan@triduc.vn', 'Lý Thị Toán', 'accountant'),
+    ('00000000-0000-0000-0000-0000000000f3'::uuid, 'xnk@triduc.vn', 'Mai Văn Khẩu', 'import_export')
   ) as t(id, email, full_name, role)
   loop
     if not exists (select 1 from auth.users where id = u.id) then

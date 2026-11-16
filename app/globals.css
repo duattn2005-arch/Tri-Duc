@@ -269,3 +269,45 @@ html, body { overscroll-behavior-y: none; }
 @media (max-width: 767.98px) {
   input, select, textarea { font-size: max(16px, 1em) !important; }
 }
+
+/* ===== Trang đăng nhập: nền xanh thẫm + tem thiết bị 3D ===== */
+.login-hero {
+  background:
+    radial-gradient(60% 50% at 75% 30%, rgba(94, 234, 212, 0.28), transparent 70%),
+    radial-gradient(50% 60% at 10% 90%, rgba(8, 145, 178, 0.55), transparent 70%),
+    linear-gradient(160deg, #0B5566 0%, #062F3A 100%);
+}
+.login-hero::before { /* lưới chấm mờ tạo chiều sâu */
+  content: ""; position: absolute; inset: 0; opacity: 0.18;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.7) 1px, transparent 1px); background-size: 22px 22px;
+  mask-image: linear-gradient(180deg, #000, transparent 85%);
+}
+.login-scene { perspective: 1100px; display: grid; place-items: center; padding: 2.5rem 0; }
+.login-scene-sm { padding: 0.25rem 0 0; transform: scale(0.62); transform-origin: top center; margin-bottom: -6.5rem; }
+.login-stack { position: relative; width: min(400px, 86vw); transform-style: preserve-3d; transform: rotateX(18deg) rotateY(-24deg) rotateZ(3deg); }
+.login-tag, .login-layer { border-radius: 22px; }
+.login-tag {
+  position: relative; padding: 18px 20px; background: #fff; color: #102A43; transform: translateZ(40px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 40px 70px -30px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+.login-layer { position: absolute; inset: 0; }
+.login-layer-2 { transform: translateZ(0) translate(18px, 18px); background: linear-gradient(135deg, #5EEAD4, #0D9488); opacity: 0.9; }
+.login-layer-3 { transform: translateZ(-40px) translate(36px, 36px); background: linear-gradient(135deg, #0891B2, #0B5566); opacity: 0.75; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5); }
+.login-ecg { stroke-dasharray: 420; }
+@keyframes login-float { from { transform: rotateX(18deg) rotateY(-24deg) rotateZ(3deg) translateY(0); } to { transform: rotateX(14deg) rotateY(-18deg) rotateZ(2deg) translateY(-10px); } }
+@keyframes login-ecg { from { stroke-dashoffset: 420; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .login-stack { animation: login-float 5s ease-in-out infinite alternate; }
+  .login-ecg { animation: login-ecg 2.8s ease-out infinite; }
+}
+/* Nút khối nổi (đăng nhập): gradient + gờ dưới, nhấn xuống khi bấm */
+.btn-3d {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1rem; border-radius: 14px;
+  color: #fff; font-weight: 700; font-size: 15px; background: linear-gradient(180deg, #14A8C9, #0891B2 55%, #0A7F9C);
+  box-shadow: 0 4px 0 #066A82, 0 14px 24px -10px rgba(8, 145, 178, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+}
+.btn-3d:hover { filter: brightness(1.05); }
+.btn-3d:active { transform: translateY(3px); box-shadow: 0 1px 0 #066A82, 0 6px 12px -8px rgba(8, 145, 178, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.btn-3d:disabled { opacity: 0.6; transform: none; }
+.btn-3d:focus-visible { outline: 3px solid rgba(8, 145, 178, 0.4); outline-offset: 2px; }
