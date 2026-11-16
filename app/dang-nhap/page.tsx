@@ -16,11 +16,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="min-h-dvh lg:grid lg:grid-cols-[1.1fr_1fr] bg-surface">
       {/* Bên trái (máy tính) / dải trên (điện thoại): nền xanh thẫm + tem 3D */}
       <section className="login-hero relative overflow-hidden text-white px-6 pt-8 pb-24 lg:p-12 lg:flex lg:flex-col lg:justify-between">
-        <p className="relative font-semibold tracking-wide text-white/90">{brand.shortName}</p>
+        <div className="relative hidden lg:inline-flex self-start items-center rounded-xl bg-white px-3 py-2 shadow-lg"><Image src={brand.logo} alt={brand.companyName} width={brand.logoWidth} height={brand.logoHeight} className="h-7 w-auto" /></div>
         <div className="relative hidden lg:block"><TagScene /></div>
         <div className="relative lg:hidden mt-2"><TagScene small /></div>
-        <div className="relative hidden lg:block max-w-md">
-          <h2 className="text-[32px] leading-[1.2] font-bold text-balance">Mỗi thiết bị một tấm tem, mỗi lần sửa đều có lịch sử.</h2>
+        <div className="relative hidden lg:block max-w-xl">
+          <h2 className="text-[36px] leading-[1.2] font-bold text-balance">Mỗi thiết bị một tấm tem, mỗi lần sửa đều có lịch sử.</h2>
           <p className="mt-3 text-white/75 leading-relaxed">Đăng nhập một lần, mỗi bộ phận thấy đúng phần việc của mình: kỹ thuật, kinh doanh, kho, kế toán, xuất nhập khẩu.</p>
         </div>
       </section>
