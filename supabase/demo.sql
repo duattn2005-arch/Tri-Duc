@@ -180,6 +180,115 @@ begin
     values (custs[1 + floor(random() * array_length(custs, 1))::int], opps[1 + floor(random() * array_length(opps, 1))::int],
       (array['goi_dien', 'gap_mat', 'email', 'ghi_chu'])[1 + floor(random() * 4)::int], 'Trao đổi tiến độ cơ hội', t, sellers[1 + i % 3], t);
   end loop;
+
+  -- ===== TRÍ ĐỨC ONE: kế toán / công nợ =====
+  sups := array(select id from suppliers);
+  for i in 1..60 loop
+    d := (now() - (random() * 300 || ' days')::interval)::date;
+    total := (5 + floor(random() * 400)) * 1000000;
+    if i % 3 = 0 then
+      insert into invoices (kind, supplier_id, invoice_no, issue_date, due_date, amount, content, created_by)
+      values ('tra', sups[1 + floor(random() * array_length(sups, 1))::int], lpad((1000 + i)::text, 7, '0'), d, d + 30, total, 'Nhập hàng linh kiện, vật tư', mgr)
+      returning invoices.id into rid;
+    else
+      insert into invoices (kind, customer_id, invoice_no, issue_date, due_date, amount, content, created_by)
+      values ('thu', custs[1 + floor(random() * array_length(custs, 1))::int], lpad((5000 + i)::text, 7, '0'), d, d + (array[15, 30, 45, 60])[1 + i % 4], total,
+        (array['Bán thiết bị', 'Hợp đồng bảo trì', 'Sửa chữa thiết bị', 'Bán vật tư tiêu hao'])[1 + i % 4], mgr)
+      returning invoices.id into rid;
+    end if;
+    -- Thanh toán: đủ / một phần / chưa (để có nợ quá hạn)
+    q := (array[1, 1, 0.5, 0])[1 + floor(random() * 4)::int];
+    if q > 0 then
+      insert into cash_vouchers (code, kind, fund, voucher_date, amount, customer_id, supplier_id, invoice_id, reason, created_by)
+      select (case when kind = 'thu' then 'PT-DEMO-' else 'PC-DEMO-' end) || lpad(i::text, 4, '0'), case when kind = 'thu' then 'thu' else 'chi' end,
+        (array['ngan_hang', 'ngan_hang', 'tien_mat'])[1 + i % 3], least(d + (5 + floor(random() * 40))::int, current_date), round(amount * q),
+        customer_id, supplier_id, id, 'Thanh toán hóa đơn ' || invoice_no, mgr
+      from invoices where id = rid;
+    end if;
+  end loop;
+  for i in 1..20 loop
+    insert into cash_vouchers (code, kind, fund, voucher_date, amount, partner_name, reason, created_by)
+    values ('PC-DEMO-K' || lpad(i::text, 3, '0'), 'chi', (array['tien_mat', 'ngan_hang'])[1 + i % 2], (now() - (random() * 180 || ' days')::interval)::date,
+      (2 + floor(random() * 60)) * 1000000, (array['Nhân viên', 'Điện lực', 'Chủ nhà', 'Nhà xe Phương Trang'])[1 + i % 4],
+      (array['Tạm ứng công tác', 'Tiền điện', 'Thuê văn phòng', 'Cước vận chuyển'])[1 + i % 4], mgr);
+  end loop;
+  insert into bank_lines (bank, limit_amount, rate, expiry_date, note) values
+    ('Vietcombank CN Sài Gòn', 5000000000, 7.2, current_date + 200, 'Hạn mức vốn lưu động'),
+    ('BIDV CN Gia Định', 3000000000, 7.8, current_date + 40, 'Sắp hết hạn, cần gia hạn');
+  for i in 1..5 loop
+    d := current_date - (20 + i * 25);
+    insert into loans (bank_line_id, disburse_date, due_date, amount, rate, purpose, status)
+    values ((select id from bank_lines order by bank offset (i % 2) limit 1), d, d + (array[90, 120, 180])[1 + i % 3], (300 + i * 150) * 1000000, 7.2 + (i % 2) * 0.6,
+      'Thanh toán nhập khẩu lô ' || i, case when i = 5 then 'da_tra' else 'dang_vay' end);
+  end loop;
+  for i in 1..10 loop
+    st := (array['pending', 'pending', 'approved', 'paid', 'rejected'])[1 + i % 5];
+    insert into payment_requests (kind, request_date, pay_date, amount, beneficiary, bank_account, bank_name, content, status, approved_by, approved_at, created_by)
+    values ((array['chuyen_khoan', 'giai_ngan'])[1 + i % 2], current_date - i * 3, current_date - i * 3 + 5, (20 + floor(random() * 500)) * 1000000,
+      (array['Công ty Mindray VN', 'Công ty Sysmex VN', 'Công ty TNHH Vật tư Y tế Hòa Bình'])[1 + i % 3], '0071' || lpad((i * 98765)::text, 9, '0'),
+      (array['Vietcombank', 'BIDV', 'Techcombank'])[1 + i % 3], 'Thanh toán đơn hàng nhập khẩu', st,
+      case when st <> 'pending' then mgr end, case when st <> 'pending' then now() - (i || ' days')::interval end, mgr);
+  end loop;
+
+  -- ===== XNK: đơn nhập khẩu, kế hoạch nhập, sản phẩm mới =====
+  for i in 1..12 loop
+    d := current_date - i * 18;
+    st := (array['nhap', 'da_dat', 'dang_ve', 'thong_quan', 'da_nhan', 'da_nhan'])[1 + i % 6];
+    insert into purchase_orders (supplier_id, order_date, eta, status, currency, total, incoterm, bl_no, declaration_no, note, created_by)
+    values (sups[1 + i % array_length(sups, 1)], d, d + 45, st, (array['USD', 'USD', 'EUR'])[1 + i % 3], (5000 + floor(random() * 80000)),
+      (array['FOB', 'CIF', 'EXW'])[1 + i % 3], case when st in ('dang_ve', 'thong_quan', 'da_nhan') then 'BL' || (202600 + i) end,
+      case when st in ('thong_quan', 'da_nhan') then '1056' || lpad((i * 7331)::text, 8, '0') end, 'Đơn nhập khẩu demo ' || i, mgr)
+    returning purchase_orders.id into rid;
+    insert into import_plans (product_id, quantity, unit_price, plan_month, po_id, created_by)
+    select ps.id, 5 + floor(random() * 50), ps.price / 25000, to_char(d, 'YYYY-MM'), rid, mgr
+    from product_services ps where ps.kind <> 'dich_vu' order by random() limit 2;
+  end loop;
+  insert into new_products (name, maker, origin, supplier_id, registration_no, status, note) values
+    ('Máy sinh hóa tự động BS-480', 'Mindray', 'Trung Quốc', sups[1], null, 'tim_hieu', 'Đang xin catalogue'),
+    ('Máy đông máu CA-600', 'Sysmex', 'Nhật Bản', sups[1 + 1 % array_length(sups, 1)], '230001234/PCBA-HCM', 'dang_ky', 'Nộp hồ sơ số lưu hành'),
+    ('Máy điện giải ST-200', 'Sensa Core', 'Ấn Độ', null, '220004567/PCBB-HN', 'da_co_so', null),
+    ('Máy HbA1c Lab 001', 'Tosoh', 'Nhật Bản', null, null, 'ngung', 'Giá cao, tạm dừng');
+
+  -- ===== Giao hàng: nhà xe + phiếu gửi =====
+  insert into carriers (name, phone, route, address) values
+    ('Nhà xe Phương Trang', '1900 6067', 'TP.HCM – Miền Tây', 'Bến xe Miền Tây'),
+    ('Nhà xe Thành Bưởi', '1900 6079', 'TP.HCM – Đà Lạt', '266 Lê Hồng Phong, Q.5'),
+    ('Viettel Post', '1900 8095', 'Toàn quốc', 'Bưu cục Q.10'),
+    ('Giao Hàng Nhanh', '1900 636677', 'Toàn quốc', null);
+  for i in 1..30 loop
+    insert into shipments (ship_date, customer_id, receiver, phone, address, carrier_id, packages, cod_amount, fee, tracking_no, status, created_by)
+    select current_date - floor(random() * 90)::int, c.id, c.contact_name, c.phone, c.address, (select id from carriers order by random() limit 1),
+      1 + floor(random() * 5)::int, case when i % 3 = 0 then (2 + floor(random() * 40)) * 1000000 else 0 end, (50 + floor(random() * 400)) * 1000,
+      'VD' || lpad((i * 4567)::text, 9, '0'), (array['cho_gui', 'da_gui', 'da_giao', 'da_giao', 'hoan'])[1 + i % 5], keeper
+    from customers c where c.id = custs[1 + i % array_length(custs, 1)];
+  end loop;
+
+  -- ===== Đề nghị kỹ thuật =====
+  for i in 1..16 loop
+    st := (array['pending', 'approved', 'done', 'rejected'])[1 + i % 4];
+    insert into tech_requests (kind, request_date, device_id, customer_id, product_id, quantity, vendor, cost, content, status, approved_by, approved_at, created_by)
+    select (array['sua_ngoai', 'xuat_lk', 'ung_lk', 'thay_the'])[1 + i % 4], current_date - i * 4, dv.id, dv.customer_id,
+      (select id from product_services where kind = 'linh_kien' order by random() limit 1), 1 + i % 3,
+      case when i % 4 = 0 then 'Trung tâm sửa chữa Hoàng Long' end, (1 + floor(random() * 20)) * 500000,
+      (array['Gửi sửa bo nguồn', 'Xuất cảm biến thay thế', 'Ứng linh kiện đi viện', 'Đề nghị thay màn hình'])[1 + i % 4],
+      st, case when st <> 'pending' then mgr end, case when st <> 'pending' then now() - (i || ' days')::interval end, techs[1 + i % 3]
+    from devices dv where dv.id = devs[1 + i % array_length(devs, 1)];
+  end loop;
+
+  -- ===== Kinh doanh: kế hoạch công tác, dự án, bảng giá 4 loại =====
+  for i in 1..24 loop
+    insert into sales_plans (plan_date, customer_id, purpose, status, owner_id)
+    values (current_date + (i - 12), custs[1 + i % array_length(custs, 1)], (array['Giới thiệu sản phẩm mới', 'Thu nợ', 'Khảo sát nhu cầu', 'Chăm sóc khách hàng'])[1 + i % 4],
+      case when i < 12 then (array['da_di', 'da_di', 'huy'])[1 + i % 3] else 'ke_hoach' end, sellers[1 + i % 3]);
+  end loop;
+  for i in 1..10 loop
+    insert into sales_projects (name, customer_id, value, stage, start_date, end_date, owner_id)
+    values ('Gói thầu ' || devnames[1 + i % array_length(devnames, 1)] || ' ' || hosp[1 + i % array_length(hosp, 1)], custs[1 + i % array_length(custs, 1)],
+      (500 + floor(random() * 9500)) * 1000000, (array['tiep_can', 'khao_sat', 'bao_gia', 'dau_thau', 'thang', 'thua'])[1 + i % 6],
+      current_date - i * 20, current_date + (60 - i * 5), sellers[1 + i % 3]);
+  end loop;
+  update product_services p set price_2 = round(p.price * 0.95, -3), price_3 = round(p.price * 0.9, -3), price_4 = round(p.price * 0.85, -3),
+    bonus_sales = round(p.price * 0.02, -3), bonus_tech = round(p.price * 0.01, -3) where p.kind <> 'dich_vu' and p.price > 0;
 end $$;
 
 set session_replication_role = origin;
