@@ -44,10 +44,12 @@ test.describe("Role-based Navigation & Access Control", () => {
 
     if (testInfo.project.name.includes("Desktop")) {
       const asideNav = page.locator("aside nav[aria-label='Điều hướng chính']");
-      await expect(asideNav.locator("a[href='/phan-quyen']")).toBeVisible();
-      await expect(asideNav.locator("a[href='/ky-thuat-vien']")).toBeVisible();
-      await expect(asideNav.locator("a[href='/bao-tri']")).toBeVisible();
-      await expect(asideNav.locator("a[href='/lich-su-quet']")).toBeVisible();
+      // Sidebar chỉ mở 1 nhóm: mở từng nhóm rồi kiểm mục
+      for (const [group, hrefs] of [["Vận hành", ["/bao-tri"]], ["Thiết bị & QR", ["/phan-quyen", "/lich-su-quet"]], ["Hệ thống", ["/ky-thuat-vien"]]] as const) {
+        const btn = asideNav.getByRole("button", { name: group });
+        if ((await btn.getAttribute("aria-expanded")) !== "true") await btn.click();
+        for (const h of hrefs) await expect(asideNav.locator(`a[href='${h}']`)).toBeVisible();
+      }
     } else {
       // Mobile: check main navigation
       const bottom = page.locator("nav[aria-label='Điều hướng nhanh']");

@@ -4,6 +4,8 @@ import { ActionForm, Field, Modal } from "@/components/forms";
 import { MyRecoveryCode } from "@/components/MyRecoveryCode";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { getLevels, getProfile } from "@/lib/auth";
+import { loadDebt } from "@/lib/debt";
+import { dayKey } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { roleLabel } from "@/lib/types";
 import { changePassword, signOut } from "../dang-nhap/actions";
@@ -13,10 +15,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const supabase = await createClient();
   const levels = await getLevels();
   // Badge menu: thông báo chưa đọc + phiếu đang mở (theo quyền xem)
-  const [{ count }, { count: openTickets }] = await Promise.all([
+  // Topbar: tổng phải thu + số khách còn nợ (chỉ người xem được Công nợ; lỗi thì ẩn ô, không chặn trang)
+  const [{ count }, { count: openTickets }, debt] = await Promise.all([
     supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", profile.id).is("read_at", null),
     supabase.from("tickets").select("id", { count: "exact", head: true }).not("status", "in", "(done,cancelled)"),
+    (levels.cong_no ?? 0) >= 1 ? loadDebt("2000-01-01", dayKey(new Date())).catch(() => null) : null,
   ]);
+  const owing = debt?.filter((r) => r.closing > 0);
+  const stats = owing ? { receivable: owing.reduce((a, r) => a + r.closing, 0), debtors: owing.length } : null;
 
   // Phần tài khoản trong menu avatar (chạy phía server: đổi mật khẩu, đăng xuất)
   const account = (
@@ -40,7 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
 
   return (
-    <AppShell user={{ id: profile.id, name: profile.full_name, role: roleLabel[profile.role], rawRole: profile.role, avatar: profile.avatar_path, levels }} account={account} unread={count ?? 0} openTickets={openTickets ?? 0}>
+    <AppShell user={{ id: profile.id, name: profile.full_name, role: roleLabel[profile.role], rawRole: profile.role, avatar: profile.avatar_path, levels }} account={account} unread={count ?? 0} openTickets={openTickets ?? 0} stats={stats}>
       {children}
     </AppShell>
   );

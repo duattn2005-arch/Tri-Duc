@@ -5,24 +5,30 @@
 
 /* ===== Design tokens: đổi màu toàn app chỉ ở đây ===== */
 :root {
-  /* Medical SaaS: nền phẳng #F4F8FB, thẻ trắng viền mảnh, màu chính cyan y tế */
-  --c-primary: #0891b2;
-  --c-primary-strong: #0e7490;
-  --c-primary-soft: #e6f6fa;
-  --c-primary-line: #a5e3ef;
-  --c-medical: #0d9488;
-  --c-success: #10b981;
+  /* TRÍ ĐỨC ONE: nền #f1f4f9, nút xanh #2563eb, navy #1f3a8a */
+  --c-primary: #2563eb;
+  --c-primary-strong: #1f3a8a;
+  --c-primary-soft: #e0e7ff;
+  --c-primary-line: #c7d2fe;
+  --c-medical: #0f766e;
+  --c-success: #16a34a;
   --c-warning: #f59e0b;
-  --c-danger: #ef4444;
-  --c-danger-soft: #fef2f2;
-  --c-bg: #f4f8fb;
+  --c-danger: #dc2626;
+  --c-danger-soft: #fee2e2;
+  --c-bg: #f1f4f9;
   --c-surface: #ffffff;
   --c-soft: #f1f5f9;
-  --c-line: #e2e8f0;
-  --c-line-strong: #cbd5e1;
-  --c-fg: #102a43;
-  --c-muted: #486581;
-  --c-subtle: #5f7792; /* ≥4.5:1 trên nền trắng (WCAG AA) */
+  --c-line: #dde3ee;
+  --c-line-strong: #ccd3e0;
+  --c-fg: #1d2433;
+  --c-muted: #555e6e;
+  --c-subtle: #64748b; /* ≥4.5:1 trên nền trắng (WCAG AA) */
+  --c-th: #f8fafc;
+  --c-row: #e5e7eb;
+  --c-side: #ffffff;
+  --c-side-on: #e0f2f7;
+  --c-side-on-fg: #0f4c5c;
+  --c-side-bar: #0f766e;
   --c-brand: #283891;
   --c-accent: #e31e24; /* đỏ logo Trí Đức: điểm nhấn (badge, chấm báo) */
   --bg-mesh: #f4f8fb;
@@ -34,45 +40,47 @@
   --glass-solid: #ffffff;
   --glass-line: #e2e8f0;
   --glass-edge: transparent;
-  --glass-shadow: 0 1px 2px rgba(16, 42, 67, 0.04), 0 6px 18px -10px rgba(16, 42, 67, 0.1);
-  --glow: 0 6px 16px -8px rgba(8, 145, 178, 0.5);
+  --glass-shadow: 0 1px 4px #0001;
+  --glow: 0 6px 16px -8px rgba(37, 99, 235, 0.5);
   --grad-brand: linear-gradient(135deg, #0891b2 0%, #0b8aa6 55%, #0d9488 100%);
   --grad-hero: linear-gradient(115deg, #e3f5fa 0%, #eaf7f6 55%, #f5fbfd 100%);
   --grad-text: linear-gradient(90deg, #102a43, #102a43);
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --c-primary: #22b3d4;
-  --c-primary-strong: #7dd8ec;
-  --c-primary-soft: rgba(34, 179, 212, 0.16);
-  --c-primary-line: rgba(34, 179, 212, 0.45);
-  --c-danger: #ff5a52;
-  --c-danger-soft: rgba(229, 57, 53, 0.16);
+  --c-primary: #3b82f6;
+  --c-primary-strong: #a5b4fc;
+  --c-primary-soft: rgba(99, 102, 241, 0.18);
+  --c-primary-line: rgba(129, 140, 248, 0.45);
+  --c-danger: #f87171;
+  --c-danger-soft: rgba(220, 38, 38, 0.18);
   --c-accent: #ff4d52;
-  --c-bg: #070d1a;
-  --c-surface: #0f1729;
-  --c-soft: #17213a;
-  --c-line: #22304d;
-  --c-line-strong: #33446a;
-  --c-fg: #e7eef1;
-  --c-muted: #a3b3c9;
-  --c-subtle: #8d9db5; /* ≥4.5:1 trên thẻ tối */
+  --c-bg: #0b1220;
+  --c-surface: #111827;
+  --c-soft: #1a2333;
+  --c-line: #1f2937;
+  --c-line-strong: #334155;
+  --c-fg: #e5e7eb;
+  --c-muted: #94a3b8;
+  --c-subtle: #8b9ab0; /* ≥4.5:1 trên thẻ tối */
+  --c-th: #172033;
+  --c-row: #1f2937;
+  --c-side: #0f172a;
+  --c-side-on: #134e4a;
+  --c-side-on-fg: #5eead4;
+  --c-side-bar: #2dd4bf;
   --c-brand: #8fa2ff;
   /* Nền navy đậm, glow teal */
-  --bg-mesh:
-    radial-gradient(at 0% 0%, #0b2a3a 0, transparent 50%),
-    radial-gradient(at 100% 0%, #0b2140 0, transparent 45%),
-    radial-gradient(at 100% 100%, #0a2a33 0, transparent 50%),
-    #060c18;
-  --blob-1: rgba(38, 165, 176, 0.22);
-  --blob-2: rgba(59, 100, 220, 0.18);
-  --blob-3: rgba(8, 145, 178, 0.16);
-  --dot: rgba(148, 196, 220, 0.07);
+  --bg-mesh: #0b1220;
+  --blob-1: transparent;
+  --blob-2: transparent;
+  --blob-3: transparent;
+  --dot: transparent;
   --glass: rgba(15, 23, 41, 0.66);
   --glass-solid: rgba(15, 23, 41, 0.96);
   --glass-line: rgba(148, 196, 220, 0.1);
   --glass-edge: rgba(148, 196, 220, 0.06);
-  --glass-shadow: 0 0 0 1px var(--glass-edge), 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -12px rgba(0, 0, 0, 0.7), 0 0 40px -20px rgba(38, 165, 176, 0.25);
+  --glass-shadow: 0 1px 4px #0006;
   --glow: 0 10px 34px -8px rgba(38, 165, 176, 0.55);
   --grad-brand: linear-gradient(135deg, #0d8a95 0%, #0a83a3 55%, #2563eb 100%);
   --grad-hero: linear-gradient(115deg, #0d2a36 0%, #10303a 55%, #0f1d30 100%);
@@ -105,6 +113,22 @@
   --color-medical: var(--c-medical);
   --color-success: var(--c-success);
   --color-warning: var(--c-warning);
+  --color-th: var(--c-th);
+  --color-row: var(--c-row);
+  --color-side: var(--c-side);
+  --color-side-on: var(--c-side-on);
+  --color-side-on-fg: var(--c-side-on-fg);
+  --color-side-bar: var(--c-side-bar);
+  /* Màu đặc TRÍ ĐỨC ONE (thẻ KPI, nút màu): giữ nguyên ở chế độ tối */
+  --color-navy: #1f3a8a;
+  --color-blue: #2563eb;
+  --color-green: #16a34a;
+  --color-red: #dc2626;
+  --color-orange: #ea580c;
+  --color-teal: #0f766e;
+  --color-purple: #7c3aed;
+  --color-mustard: #ca8a04;
+  --color-coal: #111827;
 }
 
 /* Bảng màu phụ (badge xanh/vàng/xám) dịu lại khi tối */
@@ -226,23 +250,32 @@ body {
 @utility icon-tile { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 0.75rem; background: linear-gradient(135deg, color-mix(in srgb, currentColor 18%, transparent), color-mix(in srgb, currentColor 6%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); }
 
 @layer components {
-  /* Thẻ trắng phẳng: bo 16px, viền mảnh, bóng rất nhẹ */
-  .card { @apply rounded-2xl border; background-color: var(--c-surface); border-color: var(--c-line); box-shadow: var(--glass-shadow); }
+  /* Khối trắng: bo 12px, viền mảnh, bóng 0 1px 4px */
+  .card { @apply rounded-xl border; background-color: var(--c-surface); border-color: var(--c-line); box-shadow: var(--glass-shadow); }
 
-  /* Thẻ/menu nổi dạng kính (sheet, menu ⋯, thanh điều hướng) */
   .glass { background-color: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); }
   /* Thẻ hero nền teal rất nhạt (Tổng quan) */
   .hero-soft { background: var(--grad-hero); }
   [data-theme="dark"] .hero-soft { background: linear-gradient(135deg, #10242b 0%, #0f2a30 55%, #0d2530 100%); }
   /* Thẻ bấm được: nổi khi rê chuột, lún khi nhấn */
   .card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(16,42,67,0.25)] hover:border-primary-line active:scale-[0.985]; }
-  .btn-primary { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold shadow-[0_4px_12px_-6px_rgba(8,145,178,0.6)] transition duration-150 hover:brightness-105 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100; }
-  .btn-outline { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-3.5 py-2 bg-surface hover:bg-primary-soft hover:border-primary-line hover:text-primary-strong text-muted border border-line-strong rounded-xl text-sm font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
-  .btn-danger { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-4 py-2 bg-danger text-white rounded-xl text-sm font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
-  .input { @apply w-full min-h-11 lg:min-h-9 px-3 py-2 bg-surface text-fg placeholder:text-subtle border border-line-strong rounded-xl text-base sm:text-sm transition duration-150 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15; }
+  /* Nút bo 8px: mặc định xanh #2563eb, alt trắng chữ navy viền #c7d2fe, xanh lá, đỏ; màu khác thêm bg-teal/bg-purple/bg-orange */
+  .btn-primary { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-3.5 py-2 bg-primary text-white rounded-lg text-sm font-semibold transition duration-150 hover:brightness-110 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100; }
+  .btn-outline { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-3.5 py-2 bg-surface text-primary-strong border border-primary-line hover:bg-primary-soft rounded-lg text-sm font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-3.5 py-2 bg-red text-white rounded-lg text-sm font-semibold transition duration-150 hover:brightness-110 active:scale-[0.97] disabled:opacity-50; }
+  .btn-green { @apply inline-flex items-center justify-center gap-1.5 min-h-11 lg:min-h-9 px-3.5 py-2 bg-green text-white rounded-lg text-sm font-semibold transition duration-150 hover:brightness-110 active:scale-[0.97] disabled:opacity-50; }
+  .input { @apply w-full min-h-11 lg:min-h-9 px-3 py-2 bg-surface text-fg placeholder:text-subtle border border-line-strong rounded-lg text-base sm:text-sm transition duration-150 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15; }
+  /* Chip lọc dạng viên thuốc: đang chọn nền navy */
+  .chip { @apply inline-flex items-center gap-1 min-h-9 px-3 py-1 rounded-full border border-primary-line bg-surface text-primary-strong text-sm font-medium transition hover:bg-primary-soft; }
+  .chip-on { @apply bg-navy border-navy text-white hover:bg-navy; }
+  /* Hộp cảnh báo viền trái */
+  .warn { @apply rounded-md border-l-4 border-amber-500 bg-[#fef3c7] dark:bg-amber-500/15 px-2.5 py-1.5 text-sm; }
+  .warn-err { @apply border-red bg-danger-soft; }
+  /* Thẻ KPI màu đặc (đặt nền bằng bg-navy/bg-red/...) */
+  .kpi { @apply flex-1 min-w-[150px] rounded-xl px-3 py-2 text-white; }
   .label { @apply block text-xs font-semibold text-muted mb-1; }
   /* Nút tạo mới: nổi góc phải trên thanh điều hướng (điện thoại/tablet), thành nút thường trên máy tính */
-  .fab { @apply fixed z-30 right-4 bottom-[calc(84px+env(safe-area-inset-bottom))] md:bottom-6 w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center shadow-[0_10px_24px_-8px_rgba(14,124,134,0.7)] active:scale-90 transition lg:static lg:w-auto lg:h-auto lg:min-h-9 lg:px-4 lg:py-2 lg:rounded-xl lg:gap-1.5 lg:text-sm lg:font-semibold lg:hover:brightness-110; }
+  .fab { @apply fixed z-30 right-4 bottom-[calc(84px+env(safe-area-inset-bottom))] w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center shadow-[0_10px_24px_-8px_rgba(37,99,235,0.7)] lg:shadow-none active:scale-90 transition lg:static lg:w-auto lg:h-auto lg:min-h-9 lg:px-3.5 lg:py-2 lg:rounded-lg lg:gap-1.5 lg:text-sm lg:font-semibold lg:hover:brightness-110; }
 }
 
 
