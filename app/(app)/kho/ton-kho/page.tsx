@@ -251,12 +251,12 @@ function LotView({ all, lots, warehouses, params, today }: { all: StockItem[]; l
         <StatTile label="Tổng lô / serial" value={base.length} note={`${warehouses.length} kho`} icon={Boxes} tone="from-cyan-600 to-sky-500" href={link({ han: undefined })} />
         <StatTile label="Còn hạn từ 6 tháng" value={good} note={base.length ? `${Math.round((good / base.length) * 100)}% số lô (kể cả hàng không có HSD)` : "Chưa có lô"} icon={ShieldCheck} tone="from-emerald-600 to-teal-500" href={link({ han: "con" })} />
         <StatTile label="Sắp hết hạn" value={n("3", "6")} note={n("3", "6") ? "Còn dưới 6 tháng: ưu tiên xuất" : "Không có lô sắp hết hạn"} icon={Hourglass} tone="from-amber-500 to-orange-500" href={link({ han: "sap" })} />
-        <StatTile label="Đã hết hạn" value={n("het")} note={n("het") ? "Xuất hủy hoặc trả hàng" : "Không có lô hết hạn"} icon={CalendarX2} tone="from-slate-900" href={link({ han: "het" })} />
+        <StatTile label="Đã hết hạn" value={n("het")} note={n("het") ? "Xuất hủy hoặc trả hàng" : "Không có lô hết hạn"} icon={CalendarX2} tone="from-rose-600 to-pink-500" href={link({ han: "het" })} />
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <MiniStat label="Dưới 3 tháng" value={n("3")} note="Hết hạn trong 90 ngày" icon={CalendarClock} tone="rose" href={link({ han: "3" })} alert={n("3") > 0} />
         <MiniStat label="3 – 6 tháng" value={n("6")} note="Theo dõi, xuất trước" icon={CalendarClock} tone="amber" href={link({ han: "6" })} />
-        <MiniStat label="6 – 12 tháng" value={n("12")} note="Còn hạn" icon={CalendarClock} tone="yellow" href={link({ han: "12" })} />
+        <MiniStat label="6 – 12 tháng" value={n("12")} note="Còn hạn" icon={CalendarClock} tone="sky" href={link({ han: "12" })} />
         <MiniStat label="Không quản lý HSD" value={n("none")} note="Linh kiện, máy theo serial" icon={Tag} tone="slate" href={link({ han: "none" })} />
       </div>
       <div className="grid lg:grid-cols-2 gap-4 mb-4">

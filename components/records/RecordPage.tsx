@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { PrintPreview } from "@/components/PrintPreview";
 import { MiniStat } from "@/components/StatTiles";
 import { ActionButton, ActionForm, Modal } from "@/components/forms";
-import { DataTable, FilterChip, Pill, type Column } from "@/components/ui";
+import { DataTable, Pill, type Column } from "@/components/ui";
 import { getLevels } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
 import { getRes, refs, type FieldDef, type RefKey, type ResKey } from "@/lib/records";
@@ -150,20 +150,13 @@ export async function RecordPage({ res: key, params, path, actions, above, rowAc
         </>}
       />
       {above}
-      <div className="grid grid-cols-2 gap-2 mb-3 sm:flex sm:flex-wrap">
-
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <MiniStat label={`Tổng số ${res.noun}`} value={all.length} icon={Layers} tone="primary" href={link({ trang_thai: undefined })} />
         {res.sum && <MiniStat label={`Tổng ${res.fields.find((f) => f.name === res.sum)?.label.toLowerCase()}`} value={fmtVND(total)} note={`${rows.length} dòng đang lọc`} icon={CircleDollarSign} tone="emerald" />}
         {st && Object.entries(st.labels).slice(0, res.sum ? 2 : 3).map(([k, l], i) => (
           <MiniStat key={k} label={l} value={all.filter((r) => String(r[st.field]) === k).length} icon={Layers} tone={(["amber", "sky", "violet"] as const)[i]} href={link({ trang_thai: k })} alert={k === "pending" && level >= 3 && all.some((r) => r[st.field] === "pending")} />
         ))}
       </div>
-      {st && (
-        <div className="flex flex-wrap gap-1.5 mb-2">
-          <FilterChip href={link({ trang_thai: undefined })} on={!trang_thai}>Tất cả</FilterChip>
-          {Object.entries(st.labels).map(([k, l]) => <FilterChip key={k} href={link({ trang_thai: k })} on={trang_thai === k}>{l}</FilterChip>)}
-        </div>
-      )}
       <ListToolbar
         search={`Tìm ${res.noun}…`}
         active={trang_thai ? 1 : 0}

@@ -25,7 +25,7 @@ export function Toaster() {
   }, []);
 
   return (
-    <div className="fixed z-[70] inset-x-0 bottom-[calc(80px+env(safe-area-inset-bottom))] lg:bottom-6 flex flex-col items-center gap-2 px-4 pointer-events-none" aria-live="polite">
+    <div className="fixed z-[70] inset-x-0 bottom-[calc(80px+env(safe-area-inset-bottom))] md:bottom-6 flex flex-col items-center gap-2 px-4 pointer-events-none" aria-live="polite">
       <AnimatePresence>
         {items.map((t) => (
           <motion.div

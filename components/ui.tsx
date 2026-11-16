@@ -55,13 +55,13 @@ export const Empty = ({ children = "Chưa có dữ liệu", icon: Icon = Inbox, 
 );
 export const EmptyState = Empty;
 
-// Khối có tiêu đề (kiểu Panel TRÍ ĐỨC ONE): icon nhỏ cùng màu + tiêu đề 18px đậm, nút bên phải
+// Thẻ có tiêu đề: icon trong ô gradient nhạt, nút/thao tác bên phải
 export function Card({ title, icon: Icon, action, className = "", children }: { title?: React.ReactNode; icon?: LucideIcon; action?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
-    <section className={`card p-3 lg:p-4 ${className}`}>
+    <section className={`card p-4 lg:p-5 ${className}`}>
       {(title || action) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <h2 className="text-lg font-bold flex items-center gap-2">{Icon && <Icon className="w-5 h-5 text-primary-strong" />}{title}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <h2 className="text-[17px] font-semibold flex items-center gap-2.5">{Icon && <span className="icon-tile w-8 h-8 text-primary"><Icon className="w-[18px] h-[18px]" /></span>}{title}</h2>
           {action}
         </div>
       )}
@@ -70,18 +70,21 @@ export function Card({ title, icon: Icon, action, className = "", children }: { 
   );
 }
 
-// Ô chỉ số → thẻ KPI màu đặc (màu suy từ tone chữ cũ); có href thì bấm được
-const statSolid = (tone: string) => /danger|rose|red/.test(tone) ? "bg-red" : /emerald|green/.test(tone) ? "bg-green" : /medical|teal/.test(tone) ? "bg-teal" : /amber|orange/.test(tone) ? "bg-orange" : /violet|purple/.test(tone) ? "bg-purple" : "bg-blue";
-export function StatCard({ label, value, tone = "text-primary", hint, href }: { label: string; value: number; icon: LucideIcon; tone?: string; hint?: React.ReactNode; href?: string }) {
+// Ô chỉ số: icon trong ô màu, số lớn tabular, chú thích; có href thì bấm được
+export function StatCard({ label, value, icon: Icon, tone = "text-primary", hint, href }: { label: string; value: number; icon: LucideIcon; tone?: string; hint?: React.ReactNode; href?: string }) {
   const body = (
     <>
-      <p className="text-xs opacity-90">{label}</p>
-      <p className="text-[19px] font-extrabold leading-tight tabular-nums"><CountUp value={value} /></p>
-      {hint && <p className="text-[11px] opacity-90">{hint}</p>}
+      <span className={`icon-tile w-10 h-10 ${tone}`}><Icon className="w-5 h-5" /></span>
+      <div className="min-w-0">
+        <p className="text-2xl font-bold leading-none tabular-nums"><CountUp value={value} /></p>
+        <p className="text-[13px] text-muted mt-1 leading-snug">{label}</p>
+        {hint && <p className="text-xs text-subtle leading-snug">{hint}</p>}
+      </div>
     </>
   );
-  const cls = `kpi relative block ${statSolid(tone)}`;
-  return href ? <Link href={href} className={`${cls} transition hover:brightness-110`}>{body}</Link> : <div className={cls}>{body}</div>;
+  return href
+    ? <Link href={href} className="card card-hover p-3.5 flex items-center gap-3">{body}</Link>
+    : <div className="card p-3.5 flex items-center gap-3">{body}</div>;
 }
 
 // Cột: icon = hiện thành dòng "biểu tượng + giá trị" trên thẻ điện thoại; mobile "badge" = hàng nhãn dưới tiêu đề, "hide" = ẩn trên thẻ.
@@ -94,7 +97,18 @@ export type Column<T> = { header: string; cell: (row: T) => React.ReactNode; cla
 const rowTone = { danger: "bg-danger-soft/60 hover:bg-danger-soft", warn: "bg-amber-50/70 hover:bg-amber-50 dark:bg-amber-500/10 dark:hover:bg-amber-500/15" } as const;
 const cardTone = { danger: "border-l-4 border-l-danger", warn: "border-l-4 border-l-amber-500" } as const;
 export function DataTable<T extends { id: string }>({ rows, columns, href, empty, emptyAction, tone }: { rows: T[]; columns: Column<T>[]; href?: (row: T) => string; empty?: string; emptyAction?: React.ReactNode; tone?: (row: T) => keyof typeof rowTone | undefined | null | false }) {
-  if (!rows.length) return <Empty action={emptyAction}>{empty}</Empty>;
+  // Trống: máy tính vẫn hiện đủ cột + 1 dòng thông báo (như bản mẫu TRÍ ĐỨC ONE), điện thoại hiện lời nhắn gọn
+  if (!rows.length) return (
+    <>
+      <div className="hidden lg:block card overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-soft/70"><tr>{columns.map((c) => <th key={c.header} className={`px-4 py-3 text-left text-[13px] font-medium text-muted ${c.className ?? ""}`}>{c.header}</th>)}</tr></thead>
+          <tbody><tr><td colSpan={columns.length} className="px-4 py-4 text-muted">{empty ?? "Chưa có dữ liệu"}{emptyAction && <span className="ml-3 inline-block align-middle">{emptyAction}</span>}</td></tr></tbody>
+        </table>
+      </div>
+      <div className="lg:hidden"><Empty action={emptyAction}>{empty}</Empty></div>
+    </>
+  );
   const toneOf = (r: T) => tone?.(r) || undefined;
   const [first, ...rest] = columns;
   const badges = rest.filter((c) => c.mobile === "badge");
@@ -104,18 +118,18 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
     <>
       <div className="hidden lg:block card overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-th">
+          <thead className="bg-soft/70">
             <tr>
               {columns.map((c) => (
-                <th key={c.header} className={`px-3 py-2 text-left text-sm font-semibold text-fg border-b border-row ${c.header === "Thao tác" ? "w-px whitespace-nowrap" : ""} ${c.className ?? ""}`}>{c.header}</th>
+                <th key={c.header} className={`px-4 py-3 text-left text-[13px] font-medium text-muted ${c.header === "Thao tác" ? "w-px whitespace-nowrap" : ""} ${c.className ?? ""}`}>{c.header}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-row">
+          <tbody className="divide-y divide-line">
             {rows.map((r) => (
               <tr key={r.id} className={`transition-colors align-top ${toneOf(r) ? rowTone[toneOf(r)!] : "hover:bg-soft/70"}`}>
                 {columns.map((c, i) => (
-                  <td key={c.header} className={`px-3 py-2 ${c.mobile === "badge" ? "md:whitespace-nowrap" : ""} ${c.className ?? ""}`}>
+                  <td key={c.header} className={`px-4 py-3 ${c.mobile === "badge" ? "md:whitespace-nowrap" : ""} ${c.className ?? ""}`}>
                     {i === 0 && href ? <Link href={href(r)} className="hover:text-primary">{c.cell(r)}</Link>
                       : c.header === "Thao tác" ? <div className="flex gap-1.5">{c.cell(r)}</div> : c.cell(r)}
                   </td>
@@ -163,59 +177,3 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
     </>
   );
 }
-
-// ===== TRÍ ĐỨC ONE: thành phần dùng chung =====
-
-// Thẻ KPI màu đặc: color = class nền (bg-navy, bg-red, bg-orange, bg-blue, bg-teal, bg-purple, bg-mustard, bg-green, bg-coal)
-export function KpiCard({ color, label, value, sub, href }: { color: string; label: string; value: React.ReactNode; sub?: React.ReactNode; href?: string }) {
-  const body = <>
-    <p className="text-xs opacity-90">{label}</p>
-    <p className="text-[19px] font-extrabold leading-tight tabular-nums">{value}</p>
-    {sub != null && <p className="text-[11px] opacity-90">{sub}</p>}
-  </>;
-  return href ? <Link href={href} className={`kpi ${color} transition hover:brightness-110`}>{body}</Link> : <div className={`kpi ${color}`}>{body}</div>;
-}
-export const KpiRow = ({ children }: { children: React.ReactNode }) => <div className="flex flex-wrap gap-2 mt-2.5">{children}</div>;
-
-// Khối trắng: tiêu đề (có emoji) bên trái, ô tìm/chip/nút bên phải
-export function Panel({ title, actions, className = "", children }: { title?: React.ReactNode; actions?: React.ReactNode; className?: string; children?: React.ReactNode }) {
-  return (
-    <section className={`card p-3 lg:p-4 mb-4 ${className}`}>
-      {(title || actions) && (
-        <div className="flex flex-wrap items-center gap-2 mb-2">
-          {title && <h3 className="flex-1 text-lg font-bold min-w-[12rem]">{title}</h3>}
-          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
-
-// Chip lọc dạng viên thuốc (Link giữ tham số URL)
-export const FilterChip = ({ href, on, children }: { href: string; on?: boolean; children: React.ReactNode }) => (
-  <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={`chip ${on ? "chip-on" : ""}`}>{children}</Link>
-);
-
-// Hộp cảnh báo: warn = vàng, err = đỏ
-export const WarnBox = ({ variant = "warn", children }: { variant?: "warn" | "err"; children: React.ReactNode }) => (
-  <div className={`warn ${variant === "err" ? "warn-err" : ""} my-1`} role={variant === "err" ? "alert" : undefined}>{children}</div>
-);
-
-// Chú thích chấm màu: [nhãn, mã màu]
-export const StatusLegend = ({ items }: { items: [string, string][] }) => (
-  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-    {items.map(([label, color]) => <span key={label} className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-[3px]" style={{ background: color }} />{label}</span>)}
-  </div>
-);
-
-// Thanh tiến độ tím (> 90% đỏ)
-export const ProgressBar = ({ value }: { value: number }) => {
-  const v = Math.max(0, Math.min(100, value));
-  return <div className="h-1.5 rounded-full bg-row overflow-hidden" role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}><div className={`h-full rounded-full ${v > 90 ? "bg-red" : "bg-purple"}`} style={{ width: `${v}%` }} /></div>;
-};
-
-// Ô số liệu nền xám nhạt
-export const StatBox = ({ label, value }: { label: string; value: React.ReactNode }) => (
-  <div className="rounded-xl bg-soft px-3 py-2"><p className="text-xs text-muted">{label}</p><p className="text-lg font-extrabold tabular-nums">{value}</p></div>
-);

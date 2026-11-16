@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, BadgeAlert, CalendarClock, ChartColumn, Landmark, PieChart, Send, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, BadgeAlert, Landmark, Send, Wallet } from "lucide-react";
 import { brand } from "@/config/brand";
 import { hrefWith } from "@/components/FilterChips";
 import { PageHeader } from "@/components/PageHeader";
@@ -10,7 +10,7 @@ import { dayKey } from "@/lib/format";
 import { fmtVND } from "@/lib/sales";
 import { createClient } from "@/lib/supabase/server";
 import { ExportExcel } from "../bao-cao-kinh-doanh/ExportExcel";
-import { GroupDonut, InOutChart } from "../kho/Charts";
+import { GroupDonut } from "../kho/Charts";
 
 type Inv = { id: string; code: string; kind: "thu" | "tra"; invoice_no: string | null; issue_date: string; due_date: string | null; amount: number; remaining: number; customer_id: string | null; supplier_id: string | null; content: string | null };
 type Loan = { id: string; code: string; bank_line_id: string | null; disburse_date: string; due_date: string; amount: number; rate: number; purpose: string | null; status: string };
@@ -86,67 +86,103 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
     <>
       <PageHeader title="Tổng quan kế toán" subtitle="Dòng tiền, công nợ, khoản vay"
         actions={<>
-          <Link href="/ke-toan/phai-thu?tao=1" className="btn-green">＋ Hóa đơn phải thu</Link>
-          <Link href="/ke-toan/phai-tra?tao=1" className="btn-danger">＋ Hóa đơn phải trả</Link>
-          <Link href="/ke-toan/de-nghi?tao=1" className="btn-primary">🏦 Đề nghị chuyển khoản</Link>
-          <Link href="/ke-toan/thu-chi?tao=1" className="btn-primary bg-teal">🧾 Phiếu thu / chi</Link>
-          <Link href="/ke-toan/khoan-vay" className="btn-outline">🏛 Khoản vay</Link>
+          <Link href="/ke-toan/phai-thu?tao=1" className="btn-outline">＋ Hóa đơn phải thu</Link>
+          <Link href="/ke-toan/phai-tra?tao=1" className="btn-outline">＋ Hóa đơn phải trả</Link>
+          <Link href="/ke-toan/de-nghi?tao=1" className="btn-outline">Đề nghị chuyển khoản</Link>
+          <Link href="/ke-toan/thu-chi?tao=1" className="btn-outline">Phiếu thu / chi</Link>
+          <Link href="/ke-toan/khoan-vay" className="btn-outline">Khoản vay</Link>
         </>} />
       <HeroBanner title={brand.companyName} badge="KẾ TOÁN" tone="from-emerald-600 via-teal-500 to-cyan-600 shadow-emerald-600/20"
         sub={<>Phải thu <b className="text-white">{fmtVND(sumR(recv))}</b> · phải trả {fmtVND(sumR(pay))} · dư nợ vay {fmtVND(loanTotal)}</>}
         statLabel="Số dư quỹ" statValue={fmtVND(fund("tien_mat") + fund("ngan_hang"))} statNote={`Tiền mặt ${fmtVND(fund("tien_mat"))}`}
         percent={limitTotal ? Math.round((loanTotal / limitTotal) * 100) : 0} percentLabel="hạn mức" />
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
         <MiniStat label="Phải thu còn lại" value={fmtVND(sumR(recv))} note={`${recv.length} hóa đơn`} icon={ArrowDownLeft} tone="emerald" href="/ke-toan/phai-thu" />
         <MiniStat label="Phải trả còn lại" value={fmtVND(sumR(pay))} note={`${pay.length} hóa đơn`} icon={ArrowUpRight} tone="amber" href="/ke-toan/phai-tra" />
+        <MiniStat label="Số dư quỹ & tài khoản" value={fmtVND(fund("tien_mat") + fund("ngan_hang"))} note={`Tiền mặt ${fmtVND(fund("tien_mat"))}`} icon={Wallet} tone="sky" href="/ke-toan/so-quy" />
+        <MiniStat label="Dư nợ vay ngân hàng" value={fmtVND(loanTotal)} note={`${loans.length} khoản vay`} icon={Landmark} tone="violet" href="/ke-toan/khoan-vay" />
         <MiniStat label="Quá hạn" value={overdue.length} note={fmtVND(sumR(overdue))} icon={BadgeAlert} tone="rose" href={hrefWith("/ke-toan", params, { tab: "qua_han" })} alert={overdue.length > 0} />
-        <MiniStat label="Đề nghị chờ duyệt" value={pending.length} note={fmtVND(pending.reduce((a, p) => a + Number(p.amount), 0))} icon={Send} tone="violet" href="/ke-toan/de-nghi?trang_thai=pending" alert={pending.length > 0} />
+        <MiniStat label="Đề nghị chờ duyệt" value={pending.length} note={fmtVND(pending.reduce((a, p) => a + Number(p.amount), 0))} icon={Send} tone="primary" href="/ke-toan/de-nghi?trang_thai=pending" alert={pending.length > 0} />
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-4 mb-4">
-        <Card title="Cảnh báo" icon={AlertTriangle}>
-          <ul className="space-y-2 text-sm">
-            {overdue.slice(0, 6).map((i) => (
-              <li key={i.id} className="flex justify-between gap-3"><span><Pill className="bg-rose-50 text-rose-700 border-rose-200">{i.kind === "thu" ? "Thu quá hạn" : "Trả quá hạn"}</Pill> {partner.get(i.customer_id ?? i.supplier_id ?? "")} · {i.code} · hạn {dmy(i.due_date)}</span><b className="tabular-nums whitespace-nowrap">{fmtVND(i.remaining)}</b></li>
-            ))}
-            {loanSoon.map((l) => (
-              <li key={l.id} className="flex justify-between gap-3"><span><Pill className="bg-amber-50 text-amber-800 border-amber-200">Vay đến hạn</Pill> {bankName.get(l.bank_line_id ?? "")} · {l.code} · {dmy(l.due_date)}</span><b className="tabular-nums whitespace-nowrap">{fmtVND(l.amount)}</b></li>
-            ))}
-            {!overdue.length && !loanSoon.length && <li className="text-muted">Không có khoản quá hạn hay khoản vay đến hạn trong 30 ngày</li>}
-          </ul>
-        </Card>
-        <Card title="Dòng tiền dự kiến 8 tuần" icon={CalendarClock}>
+      <Card title="⚠ Cảnh báo & dòng tiền dự kiến" className="mb-4">
+        <ul className="space-y-1.5 text-sm mb-3">
+          {overdue.slice(0, 6).map((i) => (
+            <li key={i.id} className="flex justify-between gap-3 rounded-lg border-l-4 border-rose-500 bg-rose-50 px-3 py-1.5 dark:bg-rose-500/10"><span>🔴 {i.kind === "thu" ? "Phải thu" : "Phải trả"} <b>{partner.get(i.customer_id ?? i.supplier_id ?? "")}</b> · {i.code} · quá hạn từ {dmy(i.due_date)}</span><b className="tabular-nums whitespace-nowrap">{fmtVND(i.remaining)}</b></li>
+          ))}
+          {loanSoon.map((l) => (
+            <li key={l.id} className="flex justify-between gap-3 rounded-lg border-l-4 border-amber-500 bg-amber-50 px-3 py-1.5"><span>🏛 Khoản vay <b>{l.code}</b> ({bankName.get(l.bank_line_id ?? "")}) đến hạn {dmy(l.due_date)}</span><b className="tabular-nums whitespace-nowrap">{fmtVND(l.amount)}</b></li>
+          ))}
+          {!overdue.length && !loanSoon.length && <li className="text-emerald-700">✔ Không có cảnh báo.</li>}
+        </ul>
+        <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full text-sm">
-            <thead><tr className="text-muted text-[13px]"><th className="text-left font-medium py-1">Tuần</th><th className="text-right font-medium">Thu</th><th className="text-right font-medium">Chi</th><th className="text-right font-medium">Số dư</th></tr></thead>
+            <thead className="bg-soft/70"><tr><th className="px-3 py-2 text-left text-[13px] font-medium text-muted">Tuần</th><th className="px-3 py-2 text-left text-[13px] font-medium text-muted text-right">Dự thu</th><th className="px-3 py-2 text-left text-[13px] font-medium text-muted text-right">Dự chi</th><th className="px-3 py-2 text-left text-[13px] font-medium text-muted text-right">Chênh lệch</th><th className="px-3 py-2 text-left text-[13px] font-medium text-muted text-right">Số dư dự kiến</th></tr></thead>
             <tbody className="divide-y divide-line">
               {flow.map((w) => (
-                <tr key={w.id}><td className="py-1.5">{w.label}</td><td className="text-right tabular-nums text-emerald-700">{fmtVND(w.tin)}</td><td className="text-right tabular-nums text-rose-700">{fmtVND(w.tout)}</td><td className={`text-right tabular-nums font-semibold ${w.bal < 0 ? "text-danger" : ""}`}>{fmtVND(w.bal)}</td></tr>
+                <tr key={w.id}><td className="px-3 py-2">{w.label}</td><td className="px-3 py-2 text-right tabular-nums text-emerald-700">{fmtVND(w.tin)}</td><td className="px-3 py-2 text-right tabular-nums text-rose-700">{fmtVND(w.tout)}</td><td className={`px-3 py-2 text-right tabular-nums font-semibold ${w.tin - w.tout < 0 ? "text-danger" : "text-emerald-700"}`}>{fmtVND(w.tin - w.tout)}</td><td className={`px-3 py-2 text-right tabular-nums font-semibold ${w.bal < 0 ? "text-danger" : ""}`}>{fmtVND(w.bal)}</td></tr>
               ))}
             </tbody>
           </table>
-          <p className="text-xs text-muted mt-2">Số dư đầu = quỹ tiền mặt + tiền gửi hiện tại. Chi gồm hóa đơn phải trả, gốc vay đến hạn, đề nghị đã duyệt.</p>
-        </Card>
-      </div>
+        </div>
+        <p className="text-xs text-muted mt-2">Số dư đầu = quỹ tiền mặt + tiền gửi hiện tại. Chi gồm hóa đơn phải trả, gốc vay đến hạn, đề nghị đã duyệt.</p>
+      </Card>
 
-      <div className="grid lg:grid-cols-2 gap-4 mb-4">
-        <Card title="Lãi & số tiền gốc phải trả theo tháng (12 tháng tới)" icon={ChartColumn} action={<ExportExcel fileName={`Khoan-vay-${today}.xlsx`} header={loanHeader} rows={loanTable} />}>
-          <InOutChart months={schedule} names={["Tiền lãi", "Gốc đến hạn"]} empty="Chưa có khoản vay đang vay" />
-        </Card>
-        <Card title="Chi phí lãi vay theo hạng mục (năm)" icon={PieChart}><GroupDonut groups={byPurpose} caption="lãi/năm" empty="Chưa có khoản vay đang vay" /></Card>
-      </div>
-
-      <Card title="Công nợ" icon={Landmark} action={<ExportExcel fileName={`Cong-no-${today}.xlsx`} header={header} rows={table} />}>
-        <div className="grid grid-cols-3 gap-2 mb-3">
-          {tabs.map(([k, l]) => <Link key={k} href={hrefWith("/ke-toan", params, { tab: k === "con_no" ? undefined : k })} className={`text-center rounded-xl px-3 py-2 text-sm font-medium border ${tab === k ? "bg-primary text-white border-primary" : "border-line hover:bg-soft"}`}>{l}</Link>)}
+      <Card title="📒 Công nợ" className="mb-4" action={<ExportExcel fileName={`Cong-no-${today}.xlsx`} header={header} rows={table} />}>
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          {tabs.map(([k, l]) => <Link key={k} href={hrefWith("/ke-toan", params, { tab: k === "con_no" ? undefined : k })} scroll={false} className={`rounded-full px-3.5 py-1.5 text-sm font-medium border transition ${tab === k ? "bg-primary text-white border-primary" : "border-line-strong bg-surface hover:bg-soft"}`}>{l}</Link>)}
         </div>
         <DataTable rows={debtRows} empty="Không có hóa đơn" tone={(i) => (i.remaining > 0 && i.due_date && i.due_date < today ? "danger" : null)}
           columns={[
             { header: "Đối tượng", cell: (i) => <><span className="block font-semibold">{partner.get(i.customer_id ?? i.supplier_id ?? "") ?? "—"}</span><span className="font-mono text-xs text-muted">{i.code}{i.invoice_no && ` · HĐ ${i.invoice_no}`}</span></> },
             { header: "Loại", mobile: "badge", cell: (i) => i.kind === "thu" ? <Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Phải thu</Pill> : <Pill className="bg-amber-50 text-amber-800 border-amber-200">Phải trả</Pill> },
-            { header: "Hạn", label: true, className: "whitespace-nowrap", cell: (i) => dmy(i.due_date) },
+            { header: "Ngày", label: true, className: "whitespace-nowrap", cell: (i) => dmy(i.issue_date) },
+            { header: "Hạn TT", label: true, className: "whitespace-nowrap", cell: (i) => <span className={i.remaining > 0 && i.due_date && i.due_date < today ? "text-danger font-semibold" : ""}>{dmy(i.due_date)}</span> },
             { header: "Số tiền", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => fmtVND(i.amount) },
+            { header: "Đã TT", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => fmtVND(i.amount - i.remaining) },
             { header: "Còn lại", label: true, className: "text-right tabular-nums whitespace-nowrap font-semibold", cell: (i) => fmtVND(i.remaining) },
           ]} />
+      </Card>
+
+      <Card title="🏦 Đề nghị chuyển khoản / giải ngân" className="mb-4" action={<Link href="/ke-toan/de-nghi" className="btn-outline">Xem tất cả</Link>}>
+        <DataTable rows={(pr ?? []) as { id: string; code: string; amount: number; beneficiary: string | null; status: string; pay_date: string | null }[]} empty="Không có đề nghị đang chờ"
+          columns={[
+            { header: "Số", cell: (p) => <span className="font-mono">{p.code}</span> },
+            { header: "Người nhận", cell: (p) => p.beneficiary ?? "—" },
+            { header: "Ngày chi", label: true, className: "whitespace-nowrap", cell: (p) => dmy(p.pay_date) },
+            { header: "Số tiền", label: true, className: "text-right tabular-nums whitespace-nowrap font-semibold", cell: (p) => fmtVND(p.amount) },
+            { header: "Trạng thái", mobile: "badge", cell: (p) => p.status === "pending" ? <Pill className="bg-sky-50 text-sky-700 border-sky-200">Chờ duyệt</Pill> : <Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Đã duyệt</Pill> },
+          ]} />
+      </Card>
+
+      <Card title="🏛 Khoản vay ngân hàng" className="mb-4" action={<div className="flex flex-wrap gap-2"><Link href="/ke-toan/han-muc" className="btn-outline">＋ Hạn mức ngân hàng</Link><ExportExcel fileName={`Khoan-vay-${today}.xlsx`} header={loanHeader} rows={loanTable} /></div>}>
+        <DataTable rows={loans} empty="Chưa có khoản vay đang vay"
+          columns={[
+            { header: "Khế ước", cell: (l) => <span className="font-semibold">{l.code}</span> },
+            { header: "Ngân hàng", cell: (l) => bankName.get(l.bank_line_id ?? "") ?? "—" },
+            { header: "Hạng mục", cell: (l) => l.purpose ?? "Khác" },
+            { header: "Giải ngân", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (l) => fmtVND(l.amount) },
+            { header: "Lãi suất", label: true, className: "text-right whitespace-nowrap", cell: (l) => `${l.rate}%/năm` },
+            { header: "GN – Đáo hạn", label: true, className: "whitespace-nowrap", cell: (l) => <>{dmy(l.disburse_date)} – <b className={l.due_date <= addDays(today, 30) ? "text-danger" : ""}>{dmy(l.due_date)}</b></> },
+          ]} />
+        <div className="grid lg:grid-cols-2 gap-4 mt-4">
+          <div>
+            <h3 className="font-semibold mb-2">📅 Lãi & số tiền phải trả theo tháng (12 tháng tới)</h3>
+            <div className="overflow-x-auto rounded-xl border border-line">
+              <table className="w-full text-sm">
+                <thead className="bg-soft/70"><tr><th className="px-3 py-2 text-left text-[13px] font-medium text-muted">Tháng</th><th className="px-3 py-2 text-left text-[13px] font-medium text-muted text-right">Tiền lãi</th><th className="px-3 py-2 text-left text-[13px] font-medium text-muted text-right">Gốc đến hạn</th><th className="px-3 py-2 text-left text-[13px] font-medium text-muted text-right">Tổng phải trả</th></tr></thead>
+                <tbody className="divide-y divide-line">
+                  {schedule.map((m) => <tr key={m.label}><td className="px-3 py-1.5">{m.label}</td><td className="px-3 py-1.5 text-right tabular-nums text-violet-700">{fmtVND(m.in)}</td><td className="px-3 py-1.5 text-right tabular-nums">{fmtVND(m.out)}</td><td className="px-3 py-1.5 text-right tabular-nums font-semibold">{fmtVND(m.in + m.out)}</td></tr>)}
+                  <tr className="bg-soft/70 font-bold"><td className="px-3 py-1.5">Cộng 12 tháng</td><td className="px-3 py-1.5 text-right tabular-nums">{fmtVND(schedule.reduce((a, m) => a + m.in, 0))}</td><td className="px-3 py-1.5 text-right tabular-nums">{fmtVND(schedule.reduce((a, m) => a + m.out, 0))}</td><td className="px-3 py-1.5 text-right tabular-nums">{fmtVND(schedule.reduce((a, m) => a + m.in + m.out, 0))}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3 className="font-semibold mb-2">🧮 Chi phí lãi vay theo hạng mục (năm)</h3>
+            <GroupDonut groups={byPurpose} caption="lãi/năm" empty="Chưa có khoản vay đang vay" />
+          </div>
+        </div>
       </Card>
       <p className="mt-4 text-sm"><Link href="/ke-toan/so-quy" className="text-primary inline-flex items-center gap-1"><Wallet className="w-4 h-4" />Sổ quỹ tiền mặt / tiền gửi</Link></p>
     </>

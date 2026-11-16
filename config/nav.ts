@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ClipboardList, QrCode, ScanLine, KeyRound,
-  History, Users, CalendarDays, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, MapPinned, Warehouse, Boxes, FilePlus2, Files, ShoppingCart, Truck, Landmark, Wallet, Receipt, HandCoins, BookOpen, Ship, CalendarRange, PackagePlus, Send, Bus, ChartColumn, Wrench, Route, FolderKanban, Tag, Gift, ShieldCheck, ScrollText, DatabaseBackup, SlidersHorizontal, type LucideIcon,
+  History, Users, CalendarDays, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, MapPinned, Warehouse, Boxes, FilePlus2, Files, ShoppingCart, Truck, Landmark, Wallet, Receipt, HandCoins, BookOpen, Ship, CalendarRange, PackagePlus, Send, Bus, ChartColumn, Wrench, Route, FolderKanban, Tag, Gift, ShieldCheck, ScrollText, DatabaseBackup, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/types";
 import type { Levels, ModKey } from "@/lib/records";
@@ -93,15 +93,15 @@ export const navTone: Record<string, string> = {
   "/ky-thuat-vien": T.violet, "/thong-bao": T.amber, "/dong-bo": T.slate,
 };
 
-// Icon + màu ô icon của nhóm menu (sidebar TRÍ ĐỨC ONE)
+// Icon + màu cho nhóm menu dạng mở/đóng (giống mục "Mua sắm" của MedEQ)
 export const navGroupMeta: Record<NavGroup, { icon: LucideIcon; tone: string }> = {
-  "Vận hành": { icon: ClipboardList, tone: "bg-[#ffe4e6] text-[#e11d48]" },
-  "Thiết bị & QR": { icon: QrCode, tone: "bg-[#ccfbf1] text-[#0f766e]" },
-  "Kinh doanh": { icon: BriefcaseBusiness, tone: "bg-[#e0e7ff] text-[#4f46e5]" },
-  "Kho": { icon: Warehouse, tone: "bg-[#ffedd5] text-[#ea580c]" },
-  "Tài chính": { icon: Landmark, tone: "bg-[#dcfce7] text-[#16a34a]" },
-  "XNK & Giao hàng": { icon: Ship, tone: "bg-[#cffafe] text-[#0891b2]" },
-  "Hệ thống": { icon: SlidersHorizontal, tone: "bg-[#e2e8f0] text-[#475569]" },
+  "Vận hành": { icon: ClipboardList, tone: T.rose },
+  "Thiết bị & QR": { icon: QrCode, tone: T.teal },
+  "Kinh doanh": { icon: BriefcaseBusiness, tone: T.indigo },
+  "Kho": { icon: Warehouse, tone: T.orange },
+  "Tài chính": { icon: Landmark, tone: T.emerald },
+  "XNK & Giao hàng": { icon: Ship, tone: T.cyan },
+  "Hệ thống": { icon: Settings2, tone: T.slate },
 };
 
 // Mobile bottom nav: Quét QR nằm giữa; bộ phận kinh doanh có thanh riêng
