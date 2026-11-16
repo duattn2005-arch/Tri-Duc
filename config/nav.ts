@@ -48,7 +48,7 @@ export const navItems: NavItem[] = [
   { href: "/ke-toan/phai-tra", label: "Hóa đơn phải trả", short: "Phải trả", icon: Receipt, group: "Tài chính", mod: "ke_toan" },
   { href: "/ke-toan/thu-chi", label: "Phiếu thu / chi", short: "Thu chi", icon: Wallet, group: "Tài chính", mod: "ke_toan" },
   { href: "/ke-toan/so-quy", label: "Sổ quỹ", short: "Sổ quỹ", icon: BookOpen, group: "Tài chính", mod: "ke_toan" },
-  { href: "/ke-toan/de-nghi", label: "Đề nghị chuyển khoản / giải ngân", short: "Đề nghị CK", icon: Send, group: "Tài chính", mod: "ke_toan" },
+  { href: "/ke-toan/de-nghi", label: "Đề nghị chuyển khoản", short: "Đề nghị CK", icon: Send, group: "Tài chính", mod: "ke_toan" },
   { href: "/ke-toan/khoan-vay", label: "Khoản vay", short: "Khoản vay", icon: Landmark, group: "Tài chính", mod: "ke_toan" },
   { href: "/ke-toan/han-muc", label: "Hạn mức ngân hàng", short: "Hạn mức", icon: Landmark, group: "Tài chính", mod: "ke_toan" },
   { href: "/xnk", label: "Đơn hàng nhập (PO)", short: "PO", icon: Ship, group: "XNK & Giao hàng", mod: "xnk" },
