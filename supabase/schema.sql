@@ -2399,9 +2399,10 @@ create policy settings_write on app_settings for all to authenticated
 -- ===== Thư mục hồ sơ: bucket riêng, thư mục đầu = tên bảng, thứ hai = id dòng; quyền theo phân hệ của bảng =====
 create or replace function file_module(p_folder text) returns text
 language sql immutable as $$
-  select case p_folder when 'purchase_orders' then 'xnk' when 'new_products' then 'xnk' when 'shipments' then 'giao_hang'
+  -- tai-lieu-<phân hệ>/...: kho tài liệu của bộ phận (trang /tai-lieu)
+  select case when p_folder like 'tai-lieu-%' then substr(p_folder, 10) else case p_folder when 'purchase_orders' then 'xnk' when 'new_products' then 'xnk' when 'shipments' then 'giao_hang'
     when 'tech_requests' then 'ky_thuat' when 'payment_requests' then 'ke_toan' when 'invoices' then 'ke_toan' when 'loans' then 'ke_toan'
-    when 'sales_projects' then 'kinh_doanh' end
+    when 'sales_projects' then 'kinh_doanh' end end
 $$;
 do $$ begin
   insert into storage.buckets (id, name, public) values ('ho-so', 'ho-so', false) on conflict (id) do nothing;

@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ClipboardList, QrCode, ScanLine, KeyRound,
-  History, Users, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, MapPinned, Warehouse, Boxes, FilePlus2, Files, ShoppingCart, Truck, Landmark, Wallet, Receipt, HandCoins, BookOpen, Ship, CalendarRange, PackagePlus, Send, Bus, ChartColumn, Wrench, Route, FolderKanban, Tag, Gift, ShieldCheck, ScrollText, DatabaseBackup, type LucideIcon,
+  History, Users, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, MapPinned, Warehouse, Boxes, FilePlus2, Files, ShoppingCart, Truck, Landmark, Wallet, Receipt, HandCoins, BookOpen, Ship, CalendarRange, PackagePlus, Send, Bus, ChartColumn, Wrench, Route, FolderKanban, Tag, Gift, ShieldCheck, ScrollText, DatabaseBackup, FolderOpen, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/types";
 import type { Levels, ModKey } from "@/lib/records";
@@ -57,6 +57,7 @@ export const navItems: NavItem[] = [
   { href: "/giao-hang/nha-xe", label: "Nhà xe", short: "Nhà xe", icon: Bus, group: "XNK & Giao hàng", mod: "giao_hang" },
   { href: "/giao-hang/bao-cao", label: "Báo cáo gửi hàng", short: "BC gửi", icon: ChartColumn, group: "XNK & Giao hàng", mod: "giao_hang" },
   { href: "/ky-thuat-vien", label: "Nhân viên", short: "Nhân viên", icon: Users, group: "Hệ thống", roles: ["admin", "manager"] },
+  { href: "/tai-lieu", label: "Tài liệu bộ phận", short: "Tài liệu", icon: FolderOpen, group: "Hệ thống" },
   { href: "/thong-bao", label: "Thông báo", short: "Thông báo", icon: Bell, group: "Hệ thống" },
   { href: "/phan-quyen-phan-he", label: "Phân quyền phân hệ", short: "Quyền", icon: ShieldCheck, group: "Hệ thống", roles: ["admin"] },
   { href: "/nhat-ky", label: "Nhật ký thao tác", short: "Nhật ký", icon: ScrollText, group: "Hệ thống", roles: ["admin", "sales_manager"] },
