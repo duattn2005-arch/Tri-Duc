@@ -55,13 +55,13 @@ export const Empty = ({ children = "Chưa có dữ liệu", icon: Icon = Inbox, 
 );
 export const EmptyState = Empty;
 
-// Thẻ có tiêu đề: icon trong ô gradient nhạt, nút/thao tác bên phải
+// Khối có tiêu đề (kiểu Panel TRÍ ĐỨC ONE): icon nhỏ cùng màu + tiêu đề 18px đậm, nút bên phải
 export function Card({ title, icon: Icon, action, className = "", children }: { title?: React.ReactNode; icon?: LucideIcon; action?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
-    <section className={`card p-4 lg:p-5 ${className}`}>
+    <section className={`card p-3 lg:p-4 ${className}`}>
       {(title || action) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-          <h2 className="text-[17px] font-semibold flex items-center gap-2.5">{Icon && <span className="icon-tile w-8 h-8 text-primary"><Icon className="w-[18px] h-[18px]" /></span>}{title}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <h2 className="text-lg font-bold flex items-center gap-2">{Icon && <Icon className="w-5 h-5 text-primary-strong" />}{title}</h2>
           {action}
         </div>
       )}
@@ -70,21 +70,18 @@ export function Card({ title, icon: Icon, action, className = "", children }: { 
   );
 }
 
-// Ô chỉ số: icon trong ô màu, số lớn tabular, chú thích; có href thì bấm được
-export function StatCard({ label, value, icon: Icon, tone = "text-primary", hint, href }: { label: string; value: number; icon: LucideIcon; tone?: string; hint?: React.ReactNode; href?: string }) {
+// Ô chỉ số → thẻ KPI màu đặc (màu suy từ tone chữ cũ); có href thì bấm được
+const statSolid = (tone: string) => /danger|rose|red/.test(tone) ? "bg-red" : /emerald|green/.test(tone) ? "bg-green" : /medical|teal/.test(tone) ? "bg-teal" : /amber|orange/.test(tone) ? "bg-orange" : /violet|purple/.test(tone) ? "bg-purple" : "bg-blue";
+export function StatCard({ label, value, tone = "text-primary", hint, href }: { label: string; value: number; icon: LucideIcon; tone?: string; hint?: React.ReactNode; href?: string }) {
   const body = (
     <>
-      <span className={`icon-tile w-10 h-10 ${tone}`}><Icon className="w-5 h-5" /></span>
-      <div className="min-w-0">
-        <p className="text-2xl font-bold leading-none tabular-nums"><CountUp value={value} /></p>
-        <p className="text-[13px] text-muted mt-1 leading-snug">{label}</p>
-        {hint && <p className="text-xs text-subtle leading-snug">{hint}</p>}
-      </div>
+      <p className="text-xs opacity-90">{label}</p>
+      <p className="text-[19px] font-extrabold leading-tight tabular-nums"><CountUp value={value} /></p>
+      {hint && <p className="text-[11px] opacity-90">{hint}</p>}
     </>
   );
-  return href
-    ? <Link href={href} className="card card-hover p-3.5 flex items-center gap-3">{body}</Link>
-    : <div className="card p-3.5 flex items-center gap-3">{body}</div>;
+  const cls = `kpi relative block ${statSolid(tone)}`;
+  return href ? <Link href={href} className={`${cls} transition hover:brightness-110`}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 // Cột: icon = hiện thành dòng "biểu tượng + giá trị" trên thẻ điện thoại; mobile "badge" = hàng nhãn dưới tiêu đề, "hide" = ẩn trên thẻ.

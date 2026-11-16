@@ -86,11 +86,11 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
     <>
       <PageHeader title="Tổng quan kế toán" subtitle="Dòng tiền, công nợ, khoản vay"
         actions={<>
-          <Link href="/ke-toan/phai-thu?tao=1" className="btn-outline">＋ Hóa đơn phải thu</Link>
-          <Link href="/ke-toan/phai-tra?tao=1" className="btn-outline">＋ Hóa đơn phải trả</Link>
-          <Link href="/ke-toan/de-nghi?tao=1" className="btn-outline">Đề nghị chuyển khoản</Link>
-          <Link href="/ke-toan/thu-chi?tao=1" className="btn-outline">Phiếu thu / chi</Link>
-          <Link href="/ke-toan/khoan-vay" className="btn-outline">Khoản vay</Link>
+          <Link href="/ke-toan/phai-thu?tao=1" className="btn-green">＋ Hóa đơn phải thu</Link>
+          <Link href="/ke-toan/phai-tra?tao=1" className="btn-danger">＋ Hóa đơn phải trả</Link>
+          <Link href="/ke-toan/de-nghi?tao=1" className="btn-primary">🏦 Đề nghị chuyển khoản</Link>
+          <Link href="/ke-toan/thu-chi?tao=1" className="btn-primary bg-teal">🧾 Phiếu thu / chi</Link>
+          <Link href="/ke-toan/khoan-vay" className="btn-outline">🏛 Khoản vay</Link>
         </>} />
       <HeroBanner title={brand.companyName} badge="KẾ TOÁN" tone="from-emerald-600 via-teal-500 to-cyan-600 shadow-emerald-600/20"
         sub={<>Phải thu <b className="text-white">{fmtVND(sumR(recv))}</b> · phải trả {fmtVND(sumR(pay))} · dư nợ vay {fmtVND(loanTotal)}</>}

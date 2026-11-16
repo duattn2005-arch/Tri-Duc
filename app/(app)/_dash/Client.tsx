@@ -69,27 +69,22 @@ export function Topbar({ name, avatar, unread, summary }: { name: string; avatar
 }
 
 // Thẻ KPI: ô icon màu, số lớn, chênh lệch có mũi tên; bấm để mở danh sách liên quan
-export function KpiCard({ label, kpi, icon, tone, href, goodUp, alert = false }: { label: string; kpi: Kpi; icon: React.ReactNode; tone: string; href: string; goodUp: boolean | null; alert?: boolean }) {
+// Thẻ KPI màu đặc (TRÍ ĐỨC ONE): màu suy từ tone cũ (đỏ/xanh lá/xanh ngọc/xanh dương)
+export function KpiCard({ label, kpi, tone, href }: { label: string; kpi: Kpi; icon?: React.ReactNode; tone: string; href: string; goodUp: boolean | null; alert?: boolean }) {
   const d = kpi.delta;
-  const dTone = !d || goodUp == null ? "text-muted" : (d > 0) === goodUp ? "text-emerald-700" : "text-danger";
+  const bg = /danger/.test(tone) ? "bg-red" : /emerald/.test(tone) ? "bg-green" : /medical/.test(tone) ? "bg-teal" : "bg-blue";
   return (
-    <Link href={href} className="group card card-hover relative flex flex-col p-3.5 sm:p-4 min-w-0">
-      <div className="flex items-center gap-2.5 pr-4">
-        <span className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 [&>svg]:w-5 [&>svg]:h-5 ${tone}`}>{icon}</span>
-        <p className="text-[13px] font-semibold text-fg leading-snug">{label}</p>
-      </div>
-      <div className="min-w-0 mt-3">
-        <p className="flex items-baseline gap-2">
-          <span className={`text-[30px] font-bold leading-none tracking-tight ${alert && kpi.n > 0 ? "text-danger" : ""}`}><CountUp value={kpi.n} ms={800} /></span>
-          {d != null && d !== 0 && (
-            <span className={`inline-flex items-center text-xs font-semibold tabular-nums ${dTone}`}>
-              {d > 0 ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />}{Math.abs(d)}
-            </span>
-          )}
-        </p>
-        <p className="text-xs text-muted mt-1.5 leading-snug">{d === 0 ? `Không đổi ${kpi.sub}` : kpi.sub}</p>
-      </div>
-      <ArrowRight className="absolute top-4 right-4 w-4 h-4 text-primary opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition" />
+    <Link href={href} className={`kpi block min-w-0 transition hover:brightness-110 ${bg}`}>
+      <p className="text-xs opacity-90">{label}</p>
+      <p className="flex items-baseline gap-2">
+        <span className="text-[19px] font-extrabold leading-tight tabular-nums"><CountUp value={kpi.n} ms={800} /></span>
+        {d != null && d !== 0 && (
+          <span className="inline-flex items-center text-xs font-semibold tabular-nums opacity-90">
+            {d > 0 ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />}{Math.abs(d)}
+          </span>
+        )}
+      </p>
+      <p className="text-[11px] opacity-90">{d === 0 ? `Không đổi ${kpi.sub}` : kpi.sub}</p>
     </Link>
   );
 }

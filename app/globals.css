@@ -43,7 +43,7 @@
   --glass-shadow: 0 1px 4px #0001;
   --glow: 0 6px 16px -8px rgba(37, 99, 235, 0.5);
   --grad-brand: linear-gradient(135deg, #0891b2 0%, #0b8aa6 55%, #0d9488 100%);
-  --grad-hero: linear-gradient(115deg, #e3f5fa 0%, #eaf7f6 55%, #f5fbfd 100%);
+  --grad-hero: linear-gradient(#ffffff, #ffffff);
   --grad-text: linear-gradient(90deg, #102a43, #102a43);
   color-scheme: light;
 }
@@ -83,7 +83,7 @@
   --glass-shadow: 0 1px 4px #0006;
   --glow: 0 10px 34px -8px rgba(38, 165, 176, 0.55);
   --grad-brand: linear-gradient(135deg, #0d8a95 0%, #0a83a3 55%, #2563eb 100%);
-  --grad-hero: linear-gradient(115deg, #0d2a36 0%, #10303a 55%, #0f1d30 100%);
+  --grad-hero: linear-gradient(#111827, #111827);
   --grad-text: linear-gradient(90deg, #e7eef1, #e7eef1);
   color-scheme: dark;
 }
@@ -255,8 +255,8 @@ body {
 
   .glass { background-color: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); }
   /* Thẻ hero nền teal rất nhạt (Tổng quan) */
-  .hero-soft { background: var(--grad-hero); }
-  [data-theme="dark"] .hero-soft { background: linear-gradient(135deg, #10242b 0%, #0f2a30 55%, #0d2530 100%); }
+  .hero-soft { background: var(--c-surface); }
+  
   /* Thẻ bấm được: nổi khi rê chuột, lún khi nhấn */
   .card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(16,42,67,0.25)] hover:border-primary-line active:scale-[0.985]; }
   /* Nút bo 8px: mặc định xanh #2563eb, alt trắng chữ navy viền #c7d2fe, xanh lá, đỏ; màu khác thêm bg-teal/bg-purple/bg-orange */
