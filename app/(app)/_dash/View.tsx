@@ -71,7 +71,7 @@ export function DashboardView({ data, name, avatar, unread, staff, products }: {
   );
 
   const today = (
-    <Panel title="Lịch làm việc hôm nay" href="/lich" link="Mở lịch">
+    <Panel title="Lịch hẹn hôm nay" href="/phieu" link="Xem phiếu">
       {!data.today.length ? <Empty bare icon={CalendarDays}>Hôm nay chưa có lịch hẹn</Empty> : (
         <ol className="relative space-y-3 before:absolute before:left-[52px] before:top-2 before:bottom-2 before:w-px before:bg-line">
           {data.today.map((x) => (

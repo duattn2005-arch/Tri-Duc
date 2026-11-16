@@ -20,7 +20,7 @@ admin, quản lý (manager), kỹ thuật viên (technician). Kiểm quyền 2 l
 - Quét QR bằng camera: chỉ KTV có quyền còn hạn mới check-in/check-out; ghi giờ + GPS; bị từ chối thì chặn và ghi log.
 - Phân quyền quét theo thiết bị / khách hàng / phiếu, có thời hạn.
 - Lịch sử quét (xuất Excel).
-- Kỹ thuật viên, Lịch làm việc, Thông báo.
+- Kỹ thuật viên, Thông báo. (Lịch làm việc đã bỏ 16/11/2026 theo yêu cầu; thanh dưới điện thoại thay bằng Thiết bị.)
 - Responsive desktop + mobile (mobile: bottom nav, nút Quét QR ở giữa), PWA, dữ liệu mẫu, README tiếng Việt.
 
 ## Quy tắc làm việc

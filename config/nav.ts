@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ClipboardList, QrCode, ScanLine, KeyRound,
-  History, Users, CalendarDays, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, MapPinned, Warehouse, Boxes, FilePlus2, Files, ShoppingCart, Truck, Landmark, Wallet, Receipt, HandCoins, BookOpen, Ship, CalendarRange, PackagePlus, Send, Bus, ChartColumn, Wrench, Route, FolderKanban, Tag, Gift, ShieldCheck, ScrollText, DatabaseBackup, type LucideIcon,
+  History, Users, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, MapPinned, Warehouse, Boxes, FilePlus2, Files, ShoppingCart, Truck, Landmark, Wallet, Receipt, HandCoins, BookOpen, Ship, CalendarRange, PackagePlus, Send, Bus, ChartColumn, Wrench, Route, FolderKanban, Tag, Gift, ShieldCheck, ScrollText, DatabaseBackup, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/types";
 import type { Levels, ModKey } from "@/lib/records";
@@ -16,7 +16,6 @@ const STOCK: Role[] = ["admin", "manager", "warehouse"];
 export const navItems: NavItem[] = [
   { href: "/", label: "Tổng quan", short: "Tổng quan", icon: LayoutDashboard, group: "Vận hành", roles: TECH },
   { href: "/phieu", label: "Phiếu sửa chữa", short: "Phiếu", icon: ClipboardList, group: "Vận hành", roles: TECH },
-  { href: "/lich", label: "Lịch làm việc", short: "Lịch", icon: CalendarDays, group: "Vận hành", roles: TECH },
   { href: "/bao-tri", label: "Bảo trì định kỳ", short: "Bảo trì", icon: CalendarClock, group: "Vận hành", roles: ["admin", "manager"] },
   { href: "/de-nghi-ky-thuat", label: "Đề nghị kỹ thuật", short: "Đề nghị", icon: Wrench, group: "Vận hành", mod: "ky_thuat" },
   { href: "/bao-cao-ky-thuat", label: "Báo cáo kỹ thuật", short: "Báo cáo KT", icon: ChartColumn, group: "Vận hành", roles: ["admin", "manager"] },
@@ -80,7 +79,7 @@ const T = {
   slate: "bg-slate-200/70 text-slate-600 dark:bg-slate-500/15 dark:text-slate-300",
 };
 export const navTone: Record<string, string> = {
-  "/": T.sky, "/phieu": T.rose, "/lich": T.violet, "/bao-tri": T.amber,
+  "/": T.sky, "/phieu": T.rose, "/bao-tri": T.amber,
   "/thiet-bi": T.sky, "/quet": T.teal, "/lich-su-quet": T.indigo, "/phan-quyen": T.amber,
   "/kinh-doanh": T.indigo, "/di-vien": T.emerald, "/co-hoi": T.pink, "/bao-gia": T.cyan, "/khach-hang": T.violet,
   "/hang-hoa": T.orange, "/bao-cao-kinh-doanh": T.indigo, "/cai-dat-bao-gia": T.slate,
@@ -105,7 +104,7 @@ export const navGroupMeta: Record<NavGroup, { icon: LucideIcon; tone: string }> 
 };
 
 // Mobile bottom nav: Quét QR nằm giữa; bộ phận kinh doanh có thanh riêng
-export const bottomNav = ["/", "/phieu", "/quet", "/lich", "/thong-bao"];
+export const bottomNav = ["/", "/phieu", "/quet", "/thiet-bi", "/thong-bao"];
 const salesBottomNav = ["/kinh-doanh", "/di-vien", "/bao-gia", "/khach-hang", "/thong-bao"];
 const stockBottomNav = ["/kho", "/kho/ton-kho", "/kho/lap-phieu", "/kho/dat-hang", "/thong-bao"];
 const accBottomNav = ["/ke-toan", "/ke-toan/phai-thu", "/ke-toan/thu-chi", "/cong-no", "/thong-bao"];

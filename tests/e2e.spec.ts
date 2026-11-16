@@ -158,23 +158,7 @@ test.describe("QR Scanner & Manual Entry Fallback", () => {
   });
 });
 
-test.describe("Schedule Calendar & Responsive Layout", () => {
-  test("Calendar includes Day filter tab", async ({ page }) => {
-    await page.goto("/dang-nhap");
-    await page.fill("input[name='email']", "admin@triduc.vn");
-    await page.fill("input[name='password']", "TriDuc@123");
-    await page.click("button[type='submit']");
-    await page.waitForURL((url) => !url.pathname.includes("/dang-nhap"));
-
-    await page.goto("/lich");
-    const calNav = page.locator("nav[aria-label='Kiểu xem lịch']");
-    await expect(calNav.locator("a", { hasText: /^Ngày$/ })).toBeVisible();
-    await expect(calNav.locator("a", { hasText: /^Tuần$/ })).toBeVisible();
-    await expect(calNav.locator("a", { hasText: /^Tháng$/ })).toBeVisible();
-    await expect(calNav.locator("a", { hasText: /^Quý$/ })).toBeVisible();
-    await expect(calNav.locator("a", { hasText: /^Năm$/ })).toBeVisible();
-    await expect(calNav.locator("a", { hasText: /^Tùy chọn$/ })).toBeVisible();
-  });
+test.describe("Responsive Layout", () => {
 
   test("Print QR tags view renders printable barcodes", async ({ page }) => {
     await page.goto("/dang-nhap");

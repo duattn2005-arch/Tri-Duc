@@ -1,9 +1,9 @@
 // Service worker: có mạng thì luôn lấy trang mới; mất mạng thì trả bản đã lưu của trang (chỉ xem)
 const CACHE = "triduc-v5"; // tài nguyên tĩnh
-const PAGES = "triduc-pages-v3"; // HTML các trang đã xem, dùng khi mất mạng
+const PAGES = "triduc-pages-v4"; // HTML các trang đã xem, dùng khi mất mạng
 const OFFLINE = "/offline.html";
 // Trang chính lưu sẵn (/dang-nhap để đăng nhập ngoại tuyến)
-const WARM = ["/", "/phieu", "/lich", "/bao-tri", "/thiet-bi", "/lich-su-quet", "/thong-bao", "/quet", "/dong-bo", "/dang-nhap"];
+const WARM = ["/", "/phieu", "/bao-tri", "/thiet-bi", "/lich-su-quet", "/thong-bao", "/quet", "/dong-bo", "/dang-nhap"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/logo.png", "/icon-192.png", "/icon-512.png"])));

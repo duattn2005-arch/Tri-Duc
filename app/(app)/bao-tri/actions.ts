@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { must, run, str } from "@/lib/action";
 
-const refresh = () => { revalidatePath("/bao-tri"); revalidatePath("/phieu"); revalidatePath("/lich"); revalidatePath("/"); };
+const refresh = () => { revalidatePath("/bao-tri"); revalidatePath("/phieu"); revalidatePath("/"); };
 
 function planFields(fd: FormData) {
   const title = str(fd, "title");

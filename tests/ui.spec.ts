@@ -19,7 +19,7 @@ test.describe("Giao diện & điều hướng", () => {
     page.on("console", (m) => { if (m.type() === "error" && !ignorable(m.text())) errors.push(`${page.url()}: ${m.text().slice(0, 200)}`); });
     page.on("pageerror", (e) => errors.push(`${page.url()}: ${e.message}`));
     await login(page, "admin@triduc.vn");
-    for (const path of ["/", "/phieu", "/lich", "/bao-tri", "/thiet-bi", "/quet", "/lich-su-quet", "/phan-quyen", "/ky-thuat-vien", "/thong-bao", "/dong-bo"]) {
+    for (const path of ["/", "/phieu", "/bao-tri", "/thiet-bi", "/quet", "/lich-su-quet", "/phan-quyen", "/ky-thuat-vien", "/thong-bao", "/dong-bo"]) {
       const res = await page.goto(path, { waitUntil: "networkidle" });
       expect(res?.status(), path).toBeLessThan(400);
       await expect(page.locator("h1").first(), path).toBeVisible();

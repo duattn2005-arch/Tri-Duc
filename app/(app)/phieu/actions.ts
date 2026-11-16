@@ -31,7 +31,6 @@ function ticketFields(fd: FormData) {
 const refresh = (id?: string) => {
   revalidatePath("/phieu");
   if (id) revalidatePath(`/phieu/${id}`);
-  revalidatePath("/lich");
   revalidatePath("/");
 };
 

@@ -36,7 +36,7 @@ export async function proxy(request: NextRequest) {
     const under = (list: string[]) => list.some((prefix) => p === prefix || p.startsWith(`${prefix}/`));
     const sales = role === "sales" || role === "sales_manager";
     // Bộ phận kinh doanh chỉ dùng trang kinh doanh + thông báo; kỹ thuật không vào trang kinh doanh
-    if (sales && (p === "/" || under(["/phieu", "/lich", "/bao-tri", "/thiet-bi", "/quet", "/lich-su-quet", "/phan-quyen", "/ky-thuat-vien", "/dong-bo", "/in/phieu"]))) {
+    if (sales && (p === "/" || under(["/phieu", "/bao-tri", "/thiet-bi", "/quet", "/lich-su-quet", "/phan-quyen", "/ky-thuat-vien", "/dong-bo", "/in/phieu"]))) {
       return NextResponse.redirect(new URL("/kinh-doanh", request.url));
     }
     // Thủ kho / kế toán / XNK: chỉ trang của mình + trang phân hệ (trang tự kiểm mức quyền) + thông báo
