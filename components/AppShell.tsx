@@ -93,10 +93,11 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
         </Link>
         <nav className={`flex-1 overflow-y-auto no-scrollbar px-3 py-2 ${collapsed ? "" : "lg:px-3"}`} aria-label="Điều hướng chính">
           {navGroups.map((g) => {
-            const items = visibleNav.filter((n) => n.group === g);
+            const all = visibleNav.filter((n) => n.group === g);
+            const items = all.filter((n) => !n.sub);
             if (!items.length) return null;
             const { icon: GIcon, tone } = navGroupMeta[g];
-            const groupOn = items.some((n) => isActive(path, n.href));
+            const groupOn = all.some((n) => isActive(path, n.href));
             const open = (openGroup === undefined ? activeGroup : openGroup) === g;
             const groupBadge = items.reduce((s, n) => s + (badges[n.href] ?? 0), 0);
             return (

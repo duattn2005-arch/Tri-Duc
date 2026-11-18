@@ -14,6 +14,7 @@ import {
   Send,
   TrendingUp,
 } from "lucide-react";
+import { MoreMenu } from "@/components/MoreMenu";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, Empty, Pill, StatCard } from "@/components/ui";
 import { canSell, getProfile } from "@/lib/auth";
@@ -175,6 +176,13 @@ export default async function SalesOverviewPage() {
               <FilePlus2 className="w-4 h-4" />
               <span>Tạo báo giá</span>
             </Link>
+            <MoreMenu label="Mục khác">
+              <Link href="/bao-cao-kinh-doanh" className="btn-outline justify-start">Báo cáo kinh doanh</Link>
+              <Link href="/ke-hoach-cong-tac" className="btn-outline justify-start">Kế hoạch công tác</Link>
+              <Link href="/du-an" className="btn-outline justify-start">Dự án</Link>
+              <Link href="/bang-thuong" className="btn-outline justify-start">Bảng thưởng tháng</Link>
+              {profile.role === "admin" && <Link href="/cai-dat-bao-gia" className="btn-outline justify-start">Cài đặt báo giá</Link>}
+            </MoreMenu>
           </div>
         }
       />

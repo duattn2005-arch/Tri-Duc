@@ -5,7 +5,7 @@ import {
 import type { Role } from "@/lib/types";
 import type { Levels, ModKey } from "@/lib/records";
 
-export type NavItem = { href: string; label: string; short: string; icon: LucideIcon; group: NavGroup; roles?: Role[]; mod?: ModKey };
+export type NavItem = { href: string; label: string; short: string; icon: LucideIcon; group: NavGroup; roles?: Role[]; mod?: ModKey; sub?: true }; // sub: ẩn khỏi menu, mở từ nút trong trang / Ctrl K
 export type NavGroup = "Vận hành" | "Thiết bị & QR" | "Kinh doanh" | "Kho" | "Tài chính" | "XNK & Giao hàng" | "Hệ thống";
 export const navGroups: NavGroup[] = ["Vận hành", "Thiết bị & QR", "Kinh doanh", "Kho", "Tài chính", "XNK & Giao hàng", "Hệ thống"];
 
@@ -27,14 +27,14 @@ export const navItems: NavItem[] = [
   { href: "/di-vien", label: "Đi viện (Báo cáo)", short: "Đi viện", icon: MapPinned, group: "Kinh doanh", roles: SALES },
   { href: "/co-hoi", label: "Cơ hội kinh doanh", short: "Cơ hội", icon: Target, group: "Kinh doanh", roles: SALES },
   { href: "/bao-gia", label: "Báo giá", short: "Báo giá", icon: FileText, group: "Kinh doanh", roles: SALES },
-  { href: "/ke-hoach-cong-tac", label: "Kế hoạch công tác", short: "Kế hoạch", icon: Route, group: "Kinh doanh", mod: "kinh_doanh" },
-  { href: "/du-an", label: "Dự án", short: "Dự án", icon: FolderKanban, group: "Kinh doanh", mod: "kinh_doanh" },
+  { href: "/ke-hoach-cong-tac", label: "Kế hoạch công tác", short: "Kế hoạch", icon: Route, group: "Kinh doanh", mod: "kinh_doanh", sub: true },
+  { href: "/du-an", label: "Dự án", short: "Dự án", icon: FolderKanban, group: "Kinh doanh", mod: "kinh_doanh", sub: true },
   { href: "/khach-hang", label: "Khách hàng", short: "Khách hàng", icon: Building2, group: "Kinh doanh", roles: SALES },
   { href: "/hang-hoa", label: "Hàng hóa & dịch vụ", short: "Hàng hóa", icon: Package, group: "Kinh doanh", roles: [...SALES, "warehouse"] },
   { href: "/bang-gia", label: "Bảng giá & thưởng", short: "Bảng giá", icon: Tag, group: "Kinh doanh", mod: "kinh_doanh" },
-  { href: "/bang-thuong", label: "Bảng thưởng tháng", short: "Thưởng", icon: Gift, group: "Kinh doanh", mod: "kinh_doanh" },
-  { href: "/bao-cao-kinh-doanh", label: "Báo cáo kinh doanh", short: "Báo cáo", icon: BarChart3, group: "Kinh doanh", roles: SALES },
-  { href: "/cai-dat-bao-gia", label: "Cài đặt báo giá", short: "Cài đặt", icon: Settings2, group: "Kinh doanh", roles: ["admin"] },
+  { href: "/bang-thuong", label: "Bảng thưởng tháng", short: "Thưởng", icon: Gift, group: "Kinh doanh", mod: "kinh_doanh", sub: true },
+  { href: "/bao-cao-kinh-doanh", label: "Báo cáo kinh doanh", short: "Báo cáo", icon: BarChart3, group: "Kinh doanh", roles: SALES, sub: true },
+  { href: "/cai-dat-bao-gia", label: "Cài đặt báo giá", short: "Cài đặt", icon: Settings2, group: "Kinh doanh", roles: ["admin"], sub: true },
   { href: "/kho", label: "Bảng điều khiển kho", short: "Kho", icon: Warehouse, group: "Kho", roles: STOCK },
   { href: "/kho/ton-kho", label: "Tồn kho", short: "Tồn kho", icon: Boxes, group: "Kho", roles: STOCK },
   { href: "/kho/lap-phieu", label: "Lập phiếu nhập/xuất", short: "Lập phiếu", icon: FilePlus2, group: "Kho", roles: STOCK },
@@ -122,4 +122,4 @@ export const getVisibleNav = (role?: Role, levels: Levels = {}) =>
 
 // Mục phụ (không có ở thanh dưới) nằm trong menu avatar trên điện thoại
 export const getVisibleSecondaryNav = (role?: Role, levels?: Levels) =>
-  getVisibleNav(role, levels).filter((n) => !getBottomNav(role).includes(n.href));
+  getVisibleNav(role, levels).filter((n) => !n.sub && !getBottomNav(role).includes(n.href));

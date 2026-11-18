@@ -47,7 +47,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
       <PageHeader
         title="Báo giá"
         subtitle={`${count ?? 0} báo giá${term || active || sp.khach ? " phù hợp" : ""}`}
-        actions={<Link href={`/bao-gia/moi${sp.khach ? `?khach=${sp.khach}` : ""}`} className="fab" aria-label="Tạo báo giá"><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Tạo báo giá</span></Link>}
+        actions={<>{profile.role === "admin" && <Link href="/cai-dat-bao-gia" className="btn-outline">Cài đặt báo giá</Link>}<Link href={`/bao-gia/moi${sp.khach ? `?khach=${sp.khach}` : ""}`} className="fab" aria-label="Tạo báo giá"><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Tạo báo giá</span></Link></>}
       />
       <ListToolbar
         search="Tìm mã báo giá, nội dung…"
