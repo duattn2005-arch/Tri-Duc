@@ -172,6 +172,10 @@ language sql stable security definer set search_path = public as $$
   select role from profiles where id = auth.uid() and active
 $$;
 
+-- Supabase Auth đang xóa tài khoản (FK set null cập nhật phiếu/báo giá…): trigger kiểm quyền bỏ qua
+create or replace function auth_system() returns boolean
+language sql stable as $$ select session_user = 'supabase_auth_admin' $$;
+
 create or replace function is_staff() returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce(my_role() in ('admin', 'manager'), false)
@@ -214,6 +218,7 @@ $$;
 create or replace function tickets_before_update() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  if auth_system() then return new; end if;
   if not is_staff() then
     if new.title is distinct from old.title or new.description is distinct from old.description
       or new.device_id is distinct from old.device_id or new.customer_id is distinct from old.customer_id
@@ -1050,6 +1055,7 @@ language plpgsql security definer set search_path = public as $$
 declare via_action boolean := coalesce(current_setting('app.quote_action', true), '') = '1';
   skip text[] := array['updated_at', 'subtotal', 'discount_total', 'tax_total', 'total'];
 begin
+  if auth_system() then return new; end if;
   new.code := old.code; new.root_id := old.root_id; new.version := old.version; new.created_by := old.created_by; new.created_at := old.created_at;
   if not via_action then
     if new.status is distinct from old.status then raise exception 'Đổi trạng thái báo giá phải dùng các nút Gửi duyệt / Duyệt / Từ chối / Đã gửi khách'; end if;
@@ -1380,6 +1386,7 @@ create policy visits_update on sales_visits for update to authenticated
 create or replace function sales_visits_guard() returns trigger
 language plpgsql as $$
 begin
+  if auth_system() then return new; end if;
   if old.status = 'hoan_tat' and not is_sales_lead() then
     raise exception 'Báo cáo đi viện đã hoàn tất, không sửa được nữa';
   end if;

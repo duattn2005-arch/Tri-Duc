@@ -595,4 +595,20 @@ console.log("lots ok");
   console.log("one ok");
 }
 
+// Xóa tài khoản (nút Xóa ở /ky-thuat-vien → auth.admin.deleteUser): Auth xóa auth.users bằng phiên supabase_auth_admin,
+// FK set null kích hoạt trigger của phiếu/báo giá/đi viện -> phải không chặn. Xóa mọi tài khoản có dữ liệu trừ 1 admin
+{
+  await db.exec(`do $$ begin if not exists (select from pg_roles where rolname = 'supabase_auth_admin') then create role supabase_auth_admin superuser; end if; end $$;`);
+  const keep = (await db.query(`select id from profiles where role = 'admin' order by email limit 1`)).rows[0].id;
+  const users = (await db.query(`select id, email from auth.users where id <> $1`, [keep])).rows;
+  for (const u of users) {
+    await db.exec(`set session authorization supabase_auth_admin`);
+    try { await db.query(`delete from auth.users where id = $1`, [u.id]); }
+    catch (e) { throw new Error(`Không xóa được ${u.email}: ${e.message}`); }
+    finally { await db.exec(`reset session authorization`); }
+  }
+  assert.equal((await db.query(`select count(*)::int n from tickets where technician_id is not null`)).rows[0].n, 0);
+  console.log("delete users ok", users.length);
+}
+
 console.log("ALL PASSED");
