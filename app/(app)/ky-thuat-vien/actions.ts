@@ -50,14 +50,16 @@ export async function grantTempPassword(id: string): Promise<{ error?: string; p
   }
 }
 
-export async function approveUser(id: string) {
+// Duyệt kèm chọn bộ phận (vai trò); điền sẵn bộ phận người dùng chọn khi đăng ký
+export async function approveUser(id: string, fd: FormData) {
   return run(async () => {
     await requireRole("admin");
+    const r = role(fd);
     const supabase = await createClient();
-    const p = must(await supabase.from("profiles").update({ active: true }).eq("id", id).select("role").maybeSingle());
+    const p = must(await supabase.from("profiles").update({ active: true, role: r }).eq("id", id).select("id").maybeSingle());
     if (!p) throw new Error("Không tìm thấy tài khoản");
     // Tự đăng ký chưa có vai trò trong app_metadata: ghi vào để proxy đưa về đúng trang của bộ phận
-    const { error } = await createServiceClient().auth.admin.updateUserById(id, { app_metadata: { role: p.role } });
+    const { error } = await createServiceClient().auth.admin.updateUserById(id, { app_metadata: { role: r } });
     if (error) throw new Error("Đã duyệt nhưng chưa cập nhật được vai trò đăng nhập, vui lòng thử lại");
     revalidatePath("/ky-thuat-vien");
   });

@@ -167,9 +167,13 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
               {admin && <>
               <TempPasswordButton id={p.id} name={p.full_name} highlight={!!p.reset_requested_at} />
               {!p.active && (
-                <ActionButton action={approveUser.bind(null, p.id)} confirm={`Duyệt / mở khóa tài khoản ${p.full_name}${p.phone ? ` (${p.phone})` : ""}?`} className="btn-primary px-2.5 whitespace-nowrap">
-                  <UserCheck className="w-4 h-4" />Duyệt
-                </ActionButton>
+                <Modal title={`Duyệt · ${p.full_name}`} triggerClassName="btn-primary px-2.5 whitespace-nowrap" label={`Duyệt tài khoản ${p.full_name}`} trigger={<><UserCheck className="w-4 h-4" />Duyệt</>}>
+                  <ActionForm action={approveUser.bind(null, p.id)} submit="Duyệt" done="Đã duyệt tài khoản">
+                    <p className="text-sm text-muted">{p.full_name}{p.phone ? ` · ${p.phone}` : ""}{!isPhoneEmail(p.email) && p.email ? ` · ${p.email}` : ""}</p>
+                    <Field label="Bộ phận / vai trò"><RoleSelect value={p.role} /></Field>
+                    <p className="text-xs text-muted">Quyền xem từng phân hệ lấy theo vai trò; mở thêm ở Phân quyền phân hệ.</p>
+                  </ActionForm>
+                </Modal>
               )}
               <MoreMenu label="Thao tác tài khoản">
               <Modal title={`Sửa · ${p.full_name}`} triggerClassName="btn-outline w-full" label="Sửa tài khoản" trigger={<><Pencil className="w-4 h-4" />Sửa tài khoản</>}>
