@@ -172,9 +172,9 @@ language sql stable security definer set search_path = public as $$
   select role from profiles where id = auth.uid() and active
 $$;
 
--- Supabase Auth đang xóa tài khoản (FK set null cập nhật phiếu/báo giá…): trigger kiểm quyền bỏ qua
+-- Supabase Auth / delete_auth_user đang xóa tài khoản (FK set null cập nhật phiếu/báo giá…): trigger kiểm quyền bỏ qua
 create or replace function auth_system() returns boolean
-language sql stable as $$ select session_user = 'supabase_auth_admin' $$;
+language sql stable as $$ select session_user = 'supabase_auth_admin' or coalesce(current_setting('app.deleting_user', true), '') = '1' $$;
 
 create or replace function is_staff() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -2434,3 +2434,19 @@ do $$ begin
   drop policy if exists branding_delete on storage.objects;
   create policy branding_delete on storage.objects for delete to authenticated using (bucket_id = 'branding' and public.my_role()::text = 'admin');
 exception when undefined_table or invalid_schema_name then null; end $$;
+
+-- Xóa tài khoản (nút Xóa ở /ky-thuat-vien): xóa auth.users bằng quyền chủ hàm, FK cascade/set null dọn dữ liệu liên quan.
+-- auth.admin.deleteUser trên DB thật báo "Database error deleting user" dù xóa bằng SQL được. Chỉ service role gọi được (server đã kiểm admin)
+create or replace function delete_auth_user(p_id uuid) returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  perform set_config('app.deleting_user', '1', true); -- auth_system(): trigger kiểm quyền bỏ qua trong giao dịch này
+  delete from auth.users where id = p_id;
+  if not found then raise exception 'Không tìm thấy tài khoản'; end if;
+end $$;
+revoke execute on function delete_auth_user(uuid) from public;
+do $$ begin
+  if exists (select from pg_roles where rolname = 'anon') then revoke execute on function delete_auth_user(uuid) from anon; end if;
+  if exists (select from pg_roles where rolname = 'authenticated') then revoke execute on function delete_auth_user(uuid) from authenticated; end if;
+  if exists (select from pg_roles where rolname = 'service_role') then grant execute on function delete_auth_user(uuid) to service_role; end if;
+end $$;

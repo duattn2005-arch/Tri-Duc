@@ -600,6 +600,10 @@ console.log("lots ok");
 {
   await db.exec(`do $$ begin if not exists (select from pg_roles where rolname = 'supabase_auth_admin') then create role supabase_auth_admin superuser; end if; end $$;`);
   const keep = (await db.query(`select id from profiles where role = 'admin' order by email limit 1`)).rows[0].id;
+  // delete_auth_user: người đăng nhập (kể cả admin) không gọi trực tiếp được, chỉ server (service role)
+  await assert.rejects(as(keep, `select delete_auth_user($1)`, [KTV1]), /permission denied/);
+  await db.query(`select delete_auth_user($1)`, [KTV1]);
+  assert.equal((await db.query(`select count(*)::int n from profiles where id = $1`, [KTV1])).rows[0].n, 0);
   const users = (await db.query(`select id, email from auth.users where id <> $1`, [keep])).rows;
   for (const u of users) {
     await db.exec(`set session authorization supabase_auth_admin`);
