@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Download } from "lucide-react";
+import { writeTable } from "@/lib/excel";
 
 // Xuất bảng đang lọc ra file .xlsx (cùng cách với Lịch sử quét); dùng ở Báo cáo kinh doanh và Tồn kho
 export function ExportExcel({ header, rows, fileName, label = "Xuất Excel" }: { header: string[]; rows: (string | number)[][]; fileName: string; label?: string }) {
@@ -15,11 +16,7 @@ export function ExportExcel({ header, rows, fileName, label = "Xuất Excel" }: 
       onClick={async () => {
         setBusy(true);
         try {
-          const { default: writeXlsxFile } = await import("write-excel-file/browser");
-          await writeXlsxFile(
-            [header.map((value) => ({ value, fontWeight: "bold" as const })), ...rows.map((r) => r.map((value) => ({ value })))],
-            { columns: header.map((h, i) => ({ width: Math.min(60, Math.max(14, h.length + 4, ...rows.map((r) => String(r[i] ?? "").length + 2))) })) },
-          ).toFile(fileName);
+          await writeTable(header, rows, fileName);
         } catch {
           alert("Không xuất được file Excel. Thử lại sau.");
         } finally {

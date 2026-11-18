@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileDown, FileUp, Loader2 } from "lucide-react";
 import { toast } from "@/components/Toaster";
+import { writeTable } from "@/lib/excel";
 import { importRecords } from "@/app/(app)/_records/actions";
 
 // Đọc dòng tiêu đề + dữ liệu của sheet đầu thành mảng { "<tiêu đề>": giá trị }
@@ -17,8 +18,7 @@ export async function readExcelRows(file: File) {
 }
 
 export async function downloadTemplate(labels: string[], fileName: string) {
-  const { default: writeXlsxFile } = await import("write-excel-file/browser");
-  await writeXlsxFile([labels.map((value) => ({ value, fontWeight: "bold" as const }))], { columns: labels.map((l) => ({ width: Math.max(14, l.length + 4) })) }).toFile(fileName);
+  await writeTable(labels, [], fileName);
 }
 
 // Nút "Tải mẫu" + "Up Excel" cho 1 danh mục trong lib/records.ts; tham chiếu ghi bằng mã hoặc tên
