@@ -120,7 +120,8 @@ export async function deleteUser(id: string) {
     const admin = createServiceClient();
     const p = must(await admin.from("profiles").select("avatar_path").eq("id", id).maybeSingle());
     const { error } = await admin.auth.admin.deleteUser(id);
-    if (error) throw new Error("Không xóa được tài khoản, vui lòng thử lại");
+    // Hiện kèm lỗi gốc của Supabase Auth để biết vì sao không xóa được
+    if (error) { console.error("deleteUser", id, error); throw new Error(`Không xóa được tài khoản (${error.status ?? ""} ${error.message})`); }
     if (p?.avatar_path) await admin.storage.from("avatars").remove([p.avatar_path]);
     revalidatePath("/", "layout");
   });
