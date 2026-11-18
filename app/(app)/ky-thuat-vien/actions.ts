@@ -54,7 +54,11 @@ export async function approveUser(id: string) {
   return run(async () => {
     await requireRole("admin");
     const supabase = await createClient();
-    must(await supabase.from("profiles").update({ active: true }).eq("id", id));
+    const p = must(await supabase.from("profiles").update({ active: true }).eq("id", id).select("role").maybeSingle());
+    if (!p) throw new Error("Không tìm thấy tài khoản");
+    // Tự đăng ký chưa có vai trò trong app_metadata: ghi vào để proxy đưa về đúng trang của bộ phận
+    const { error } = await createServiceClient().auth.admin.updateUserById(id, { app_metadata: { role: p.role } });
+    if (error) throw new Error("Đã duyệt nhưng chưa cập nhật được vai trò đăng nhập, vui lòng thử lại");
     revalidatePath("/ky-thuat-vien");
   });
 }

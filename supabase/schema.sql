@@ -183,8 +183,10 @@ $$;
 create or replace function handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
-  v_role user_role := coalesce((new.raw_app_meta_data ->> 'role')::user_role, 'technician');
   v_self boolean := new.raw_app_meta_data ->> 'role' is null;
+  -- Tự đăng ký: bộ phận xin vào (user_metadata.dept, chỉ vai trò nhân viên, không có vai trò quản lý); tài khoản khóa tới khi admin duyệt
+  v_dept text := case when new.raw_user_meta_data ->> 'dept' in ('technician', 'sales', 'warehouse', 'accountant', 'import_export') then new.raw_user_meta_data ->> 'dept' else 'technician' end;
+  v_role user_role := coalesce(new.raw_app_meta_data ->> 'role', v_dept)::user_role;
   v_name text := coalesce(nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''), split_part(new.email, '@', 1));
 begin
   insert into profiles (id, email, full_name, phone, role, active)
@@ -192,7 +194,8 @@ begin
   on conflict (id) do nothing;
   if v_self then
     insert into notifications (user_id, title, body, link)
-    select id, 'Tài khoản mới chờ duyệt', v_name || ' (' || coalesce(nullif(trim(new.raw_user_meta_data ->> 'phone'), ''), new.email) || ') đăng ký làm kỹ thuật viên', '/ky-thuat-vien?vai_tro=cho_duyet'
+    select id, 'Tài khoản mới chờ duyệt', v_name || ' (' || coalesce(nullif(trim(new.raw_user_meta_data ->> 'phone'), ''), new.email) || ') đăng ký bộ phận ' ||
+      case v_dept when 'sales' then 'Kinh doanh' when 'warehouse' then 'Kho' when 'accountant' then 'Kế toán' when 'import_export' then 'Xuất nhập khẩu' else 'Kỹ thuật' end, '/ky-thuat-vien?vai_tro=cho_duyet'
     from profiles where role = 'admin' and active;
   end if;
   return new;

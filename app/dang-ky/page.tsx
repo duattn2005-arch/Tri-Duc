@@ -15,7 +15,7 @@ export default function SignUpPage() {
       <div className="w-full max-w-sm animate-page-in">
         <div className="text-center mb-6">
           <Image src={brand.logo} alt={brand.companyName} title={brand.companyName} width={brand.logoWidth} height={brand.logoHeight} className="mx-auto h-14 w-auto" priority />
-          <h1 className="mt-4 text-base font-bold text-primary">Đăng ký tài khoản kỹ thuật viên</h1>
+          <h1 className="mt-4 text-base font-bold text-primary">Đăng ký tài khoản nhân viên</h1>
           <p className="text-[13px] text-muted mt-1">Tài khoản dùng được sau khi quản trị viên duyệt</p>
         </div>
 
@@ -34,6 +34,16 @@ export default function SignUpPage() {
             {state?.error && <p className="text-sm text-danger bg-danger-soft border border-danger/30 rounded-lg px-3 py-2" role="alert">{state.error}</p>}
             <label className="block"><span className="label">Họ và tên *</span><input name="full_name" required autoComplete="name" className="input" /></label>
             <label className="block"><span className="label">Số điện thoại * (dùng để đăng nhập)</span><input name="phone" required type="tel" autoComplete="tel" inputMode="tel" className="input" placeholder="0903 123 456" /></label>
+            <label className="block"><span className="label">Bộ phận *</span>
+              <select name="dept" required defaultValue="" className="input">
+                <option value="" disabled>Chọn bộ phận</option>
+                <option value="technician">Kỹ thuật</option>
+                <option value="sales">Kinh doanh</option>
+                <option value="warehouse">Kho</option>
+                <option value="accountant">Kế toán</option>
+                <option value="import_export">Xuất nhập khẩu</option>
+              </select>
+            </label>
             {/* Ô bẫy chống bot: ẩn với người dùng */}
             <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
             <label className="block"><span className="label">Mật khẩu * (tối thiểu 8 ký tự)</span><input name="password" required type="password" minLength={8} autoComplete="new-password" className="input" /></label>
