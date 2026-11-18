@@ -178,7 +178,7 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
 
       <div className="flex-1 min-w-0 flex flex-col min-h-dvh">
         {/* Header điện thoại 56px: logo trái, đồng bộ + theme + avatar phải */}
-        <header className="md:hidden sticky top-0 z-30 h-14 pt-[env(safe-area-inset-top)] box-content bg-surface/85 backdrop-blur-xl border-b border-line flex items-center justify-between px-4 print:hidden">
+        <header className="md:hidden sticky top-0 z-30 h-14 pt-[env(safe-area-inset-top)] box-content bg-surface border-b border-line flex items-center justify-between px-4 print:hidden">
           {/* Trang con: nút quay lại (app cài ra màn hình chính iPhone không vuốt quay lại được) */}
           {visibleNav.some((n) => n.href === path) ? <Link href="/" aria-label="Trang chủ" title={brand.companyName}><BrandLogo height={30} /></Link> : (
             <div className="flex items-center gap-1 -ml-2">
@@ -200,7 +200,7 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
       </div>
 
       {/* Thanh điều hướng dưới (điện thoại), Quét QR nổi to ở giữa */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/90 backdrop-blur-xl border-t border-line grid h-[calc(64px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] print:hidden" aria-label="Điều hướng nhanh" style={{ gridTemplateColumns: `repeat(${getBottomNav(user.rawRole).length}, minmax(0, 1fr))` }}>
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-line grid h-[calc(64px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] print:hidden" aria-label="Điều hướng nhanh" style={{ gridTemplateColumns: `repeat(${getBottomNav(user.rawRole).length}, minmax(0, 1fr))` }}>
         {getBottomNav(user.rawRole).map((href) => {
           const item = navItems.find((n) => n.href === href)!;
           const Icon = item.icon;

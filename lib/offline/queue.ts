@@ -88,9 +88,12 @@ export async function discard(id: string) {
   emit();
 }
 
-async function cycle() {
+// Đẩy hàng đợi mỗi 30 giây (rẻ khi trống); tải lại dữ liệu + quyền quét tối đa 5 phút/lần vì nặng trên điện thoại
+let lastPull = 0;
+async function cycle(force = false) {
   await flush();
-  if (!navigator.onLine) return;
+  if (!navigator.onLine || (!force && Date.now() - lastPull < 300000)) return;
+  lastPull = Date.now();
   await pullAll().catch(() => {});
   await refreshGrants().catch(() => {});
   emit();
@@ -98,7 +101,7 @@ async function cycle() {
 
 export function startAutoSync(): () => void {
   const onVis = () => document.visibilityState === "visible" && void cycle();
-  const on = () => void cycle();
+  const on = () => void cycle(true);
   window.addEventListener("online", on);
   document.addEventListener("visibilitychange", onVis);
   const t = setInterval(() => navigator.onLine && void cycle(), 30000);

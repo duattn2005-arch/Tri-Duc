@@ -14,6 +14,8 @@ export function OfflineBoot() {
       const sw = navigator.serviceWorker?.controller;
       if (!sw || !navigator.onLine) return;
       try {
+        if (Date.now() - Number(localStorage.getItem("cache-tickets-at") ?? 0) < 1800000) return;
+        localStorage.setItem("cache-tickets-at", String(Date.now()));
         const open = await db.tickets.filter((x) => x.status !== "done" && x.status !== "cancelled").limit(30).toArray();
         open.forEach((x) => sw.postMessage({ type: "cache-page", url: `/phieu/${x.id}` }));
       } catch {}

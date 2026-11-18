@@ -41,13 +41,13 @@ export function Offline() {
     return () => clearTimeout(t);
   }, [pathname, params]);
 
-  // Lưu sẵn các trang chính, tối đa 10 phút/lần, sau khi trang đã tải xong
+  // Lưu sẵn các trang chính, tối đa 60 phút/lần, sau khi trang đã tải xong
   useEffect(() => {
     const t = setTimeout(() => {
       const sw = navigator.serviceWorker?.controller;
       if (!sw || !navigator.onLine) return;
       try {
-        if (Date.now() - Number(localStorage.getItem("warm-at-v3") ?? 0) < 600000) return;
+        if (Date.now() - Number(localStorage.getItem("warm-at-v3") ?? 0) < 3600000) return;
         localStorage.setItem("warm-at-v3", String(Date.now()));
       } catch {}
       sw.postMessage({ type: "warm" });

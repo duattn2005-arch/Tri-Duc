@@ -526,7 +526,7 @@ export function VisitForm({
       </section>
 
       {/* Thanh nút lưu dính đáy màn hình */}
-      <div className="fixed bottom-0 inset-x-0 bg-surface/90 backdrop-blur-md border-t border-line py-3 px-4 z-40">
+      <div className="fixed bottom-0 inset-x-0 bg-surface border-t border-line py-3 px-4 z-40">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
           <Link href="/di-vien" className="btn-outline text-xs sm:text-sm py-2 px-3">
             Hủy

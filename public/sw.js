@@ -38,7 +38,7 @@ async function savePage(key, res) {
 
 const last = new Map(); // tránh tải lại cùng trang liên tục
 const warm = (urls) => Promise.all(urls.map(async (u) => {
-  if (Date.now() - (last.get(u) || 0) < 120000) return;
+  if (Date.now() - (last.get(u) || 0) < 1800000) return; // mỗi trang tải lại để lưu tối đa 30 phút/lần (đỡ nặng máy)
   last.set(u, Date.now());
   try { await savePage(u, await fetch(u, { credentials: "same-origin" })); } catch {}
 }));

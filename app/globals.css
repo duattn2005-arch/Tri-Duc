@@ -163,7 +163,7 @@ body {
 /* Lưới chấm tinh tế, mờ dần xuống dưới */
 .app-bg::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(var(--dot) 1px, transparent 1.2px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 75%); mask-image: linear-gradient(to bottom, #000 0%, transparent 75%); }
 /* Điện thoại: khối mờ nhỏ hơn, không trôi (đỡ tốn GPU máy tầm trung) */
-@media (max-width: 767.98px) { .app-bg > i { filter: blur(48px); animation: none !important; } }
+@media (max-width: 767.98px) { .app-bg { display: none; } } /* đốm nền mờ rất nặng GPU trên điện thoại */
 @keyframes blob-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(var(--dx), var(--dy), 0) scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .app-bg > i { animation: none; } }
 
