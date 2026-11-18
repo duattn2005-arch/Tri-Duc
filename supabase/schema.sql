@@ -297,7 +297,8 @@ returns double precision language sql immutable as $$
     cos(radians(lat1)) * cos(radians(lat2)) * power(sin(radians(lng2 - lng1) / 2), 2)))
 $$;
 
--- Quét QR: kiểm quyền + ghi log (cả khi bị từ chối) + thông báo khi từ chối
+-- Quét QR: kiểm quyền + ghi log (cả khi bị từ chối) + thông báo khi từ chối.
+-- Đã bỏ kiểm GPS/bán kính (18/11/2026): p_lat/p_lng/p_accuracy giữ lại để không đổi chữ ký hàm, app gửi null
 -- Bỏ bản cũ 5 tham số (DB đã chạy schema trước): nếu còn thì thành 2 hàm trùng tên, lệnh grant bên dưới lỗi "not unique"
 drop function if exists perform_scan(text, scan_action, double precision, double precision, double precision);
 create or replace function perform_scan(p_token text, p_action scan_action, p_lat double precision, p_lng double precision, p_accuracy double precision, p_ticket_id uuid default null)
@@ -317,23 +318,11 @@ begin
   if v_uid is null then raise exception 'Chưa đăng nhập'; end if;
   select * into v_device from devices where qr_token = p_token;
   select * into v_cust from customers where id = v_device.customer_id;
-  if v_cust.lat is not null and p_lat is not null then
-    v_dist := distance_m(p_lat, p_lng, v_cust.lat, v_cust.lng);
-  end if;
 
   if v_device.id is null then
     v_reason := 'Mã QR không hợp lệ hoặc đã bị thay';
   elsif v_role is distinct from 'technician' then
     v_reason := 'Chỉ kỹ thuật viên được check-in/check-out';
-  elsif p_lat is null or p_lng is null then
-    v_reason := 'Không lấy được vị trí GPS';
-  elsif v_dist is not null and coalesce(p_accuracy, 0) > 200 then
-    v_reason := 'GPS chưa chính xác (sai số ' || round(p_accuracy) || ' m), ra chỗ thoáng và quét lại';
-  elsif v_dist > v_cust.radius_m then
-    v_reason := 'Cách vị trí khách hàng ' || case when v_dist >= 1000
-      then replace(round((v_dist / 1000)::numeric, 1)::text, '.', ',') || ' km'
-      else round(v_dist) || ' m' end
-      || ' (cho phép ' || v_cust.radius_m || ' m)';
   elsif not exists (
     select 1 from scan_permissions sp
     left join tickets t on t.id = sp.ticket_id
@@ -554,23 +543,11 @@ begin
   end if;
   select * into v_device from devices where qr_token = p_token;
   select * into v_cust from customers where id = v_device.customer_id;
-  if v_cust.lat is not null and p_lat is not null then
-    v_dist := distance_m(p_lat, p_lng, v_cust.lat, v_cust.lng);
-  end if;
 
   if v_device.id is null then
     v_reason := 'Mã QR không hợp lệ hoặc đã bị thay';
   elsif v_role is distinct from 'technician' then
     v_reason := 'Chỉ kỹ thuật viên được check-in/check-out';
-  elsif p_lat is null or p_lng is null then
-    v_reason := 'Không lấy được vị trí GPS';
-  elsif v_dist is not null and coalesce(p_accuracy, 0) > 200 then
-    v_reason := 'GPS chưa chính xác (sai số ' || round(p_accuracy) || ' m), ra chỗ thoáng và quét lại';
-  elsif v_dist > v_cust.radius_m then
-    v_reason := 'Cách vị trí khách hàng ' || case when v_dist >= 1000
-      then replace(round((v_dist / 1000)::numeric, 1)::text, '.', ',') || ' km'
-      else round(v_dist) || ' m' end
-      || ' (cho phép ' || v_cust.radius_m || ' m)';
   elsif not exists (
     select 1 from scan_permissions sp
     left join tickets t on t.id = sp.ticket_id

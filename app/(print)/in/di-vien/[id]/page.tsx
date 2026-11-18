@@ -98,7 +98,6 @@ export default async function PrintVisitPage({
               <Row k="Người tiếp đón" v={<b>{v.met_name} {v.met_title ? `(${v.met_title})` : ""}</b>} />
               <Row k="Số điện thoại" v={v.met_phone} />
               <Row k="Thời gian gặp" v={fmtDateTime(v.visited_at)} />
-              <Row k="Vị trí Check-in GPS" v={v.checkin_lat && v.checkin_lng ? `${v.checkin_lat.toFixed(5)}, ${v.checkin_lng.toFixed(5)} (±${v.checkin_accuracy ?? 0}m)` : "Không ghi nhận"} />
             </tbody>
           </table>
         </section>

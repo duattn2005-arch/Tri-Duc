@@ -35,7 +35,7 @@ export default function InstallAppPage() {
             <h3 className="font-bold text-base text-fg">Trải nghiệm app mượt mà & thông báo tức thời</h3>
           </div>
           <p className="text-xs sm:text-sm text-muted">
-            Quét mã QR bằng camera phần cứng cực nhanh, check-in GPS chính xác và nhận thông báo phiếu sửa chữa / báo giá ngay lập tức.
+            Quét mã QR bằng camera phần cứng cực nhanh, check-in bằng mã QR và nhận thông báo phiếu sửa chữa / báo giá ngay lập tức.
           </p>
         </div>
       </div>

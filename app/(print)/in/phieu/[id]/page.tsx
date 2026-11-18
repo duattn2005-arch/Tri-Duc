@@ -187,7 +187,7 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
                   </tr>
                 ))}
                 <tr className="font-bold bg-[#f8fafc]">
-                  <td colSpan={3} className="border border-[#cbd5e1] px-2 py-1 text-right">Tổng thời gian tại hiện trường (xác thực bằng QR + GPS)</td>
+                  <td colSpan={3} className="border border-[#cbd5e1] px-2 py-1 text-right">Tổng thời gian tại hiện trường (xác thực bằng quét QR)</td>
                   <td className="border border-[#cbd5e1] px-2 py-1">{fmtDuration(total)}</td>
                 </tr>
               </tbody>

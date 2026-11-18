@@ -11,7 +11,7 @@
 | Tổng quan | KPI tính từ dữ liệu thật: phiếu đang mở, quá hạn, hoàn thành trong tháng, thời gian sửa trung bình, lượt quét hôm nay, KTV đang ở hiện trường |
 | Phiếu sửa chữa | Tạo/sửa/xóa, phân công KTV, đổi trạng thái, ảnh hiện trường, chữ ký khách hàng ký trên màn hình; **In biên bản** A4 (in hoặc lưu PDF) có logo, thông tin công ty, giờ check-in/out, ảnh, chữ ký. Điền địa chỉ/ĐT/MST công ty trong `config/brand.ts` |
 | Thiết bị & Mã QR | Quản lý thiết bị + khách hàng; mỗi thiết bị có token QR ngẫu nhiên, tạo lại được (tem cũ mất hiệu lực); in tem QR có logo |
-| Quét QR | Quét bằng camera điện thoại, check-in/check-out kèm giờ + GPS. Khách hàng có đặt tọa độ (Thiết bị & Mã QR → Khách hàng → Sửa → "Lấy vị trí hiện tại") thì KTV phải đứng trong bán kính cho phép (mặc định 600 m), GPS sai số > 200 m bị yêu cầu quét lại |
+| Quét QR | Quét bằng camera điện thoại, check-in/check-out ghi giờ (không dùng GPS) |
 | Phân quyền quét | Cấp quyền cho KTV theo thiết bị / khách hàng / phiếu, có thời hạn; thu hồi ngay |
 | Lịch sử quét | Lọc theo ngày, KTV, thiết bị, thao tác, kết quả; xuất Excel (.xlsx) |
 | Nhân viên (`/ky-thuat-vien`) | Danh sách nhân sự, khối lượng việc, trạng thái hiện trường; admin tạo tài khoản, đổi vai trò, khóa tài khoản. KTV **tự đăng ký bằng số điện thoại** ở `/dang-ky` → chờ admin bấm **Duyệt** (admin nhận thông báo). Đăng nhập bằng SĐT hoặc email. **Quên mật khẩu (miễn phí, không SMS)** ở `/quen-mat-khau`: (1) nhập SĐT + **mã khôi phục** (cấp lúc đăng ký, tạo lại ở 🔑 cạnh tên) để tự đặt lại; sai 5 lần khóa 15 phút; (2) gửi yêu cầu → admin bấm **Cấp MK tạm**. Người dùng tự đổi mật khẩu ở 🔑 |
@@ -41,7 +41,7 @@ Báo giá đã gửi duyệt thì bị khóa nội dung; muốn sửa phải **t
 
 **Tạo tài khoản kinh doanh:** admin vào **Nhân viên → Thêm tài khoản**, chọn vai trò *Nhân viên kinh doanh* hoặc *Trưởng bộ phận kinh doanh*.
 
-Quyền được kiểm tra **hai lớp**: Row Level Security trong Postgres (`supabase/schema.sql`) và kiểm tra vai trò trong server action. Việc quét QR đi qua hàm `perform_scan` trong database: kiểm tra token, vai trò, GPS, quyền còn hạn và thứ tự check-in → check-out; **mọi lượt (kể cả bị từ chối) đều được ghi log**, lượt bị từ chối gửi thông báo cho admin/quản lý.
+Quyền được kiểm tra **hai lớp**: Row Level Security trong Postgres (`supabase/schema.sql`) và kiểm tra vai trò trong server action. Việc quét QR đi qua hàm `perform_scan` trong database: kiểm tra token, vai trò, quyền còn hạn và thứ tự check-in → check-out; **mọi lượt (kể cả bị từ chối) đều được ghi log**, lượt bị từ chối gửi thông báo cho admin/quản lý.
 
 ## Cài đặt
 

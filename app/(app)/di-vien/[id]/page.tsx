@@ -7,7 +7,6 @@ import {
   Clock,
   Edit3,
   FileText,
-  MapPin,
   Phone,
   Printer,
   Trash2,
@@ -150,19 +149,6 @@ export default async function VisitDetailPage({
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-start gap-2">
-              <MapPin className="w-4 h-4 text-muted mt-0.5 shrink-0" />
-              <div>
-                <span className="text-xs text-muted block">Vị trí Check-in GPS</span>
-                {v.checkin_lat && v.checkin_lng ? (
-                  <span className="font-mono text-xs">
-                    {v.checkin_lat.toFixed(5)}, {v.checkin_lng.toFixed(5)} (±{v.checkin_accuracy ?? 0}m)
-                  </span>
-                ) : (
-                  <span className="text-xs text-muted italic">Không ghi nhận GPS</span>
-                )}
-              </div>
-            </div>
 
             <div className="flex items-start gap-2">
               <TrendingUp className="w-4 h-4 text-muted mt-0.5 shrink-0" />

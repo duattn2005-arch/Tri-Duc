@@ -66,10 +66,9 @@ let r = await scan(KTV1, "20000000-0000-0000-0000-000000000001", "check_in");
 assert.equal(r.allowed, false); assert.match(r.reason, /Đã check-in/);
 r = await scan(KTV1, "20000000-0000-0000-0000-000000000001", "check_out");
 assert.equal(r.allowed, true, JSON.stringify(r));
+// Không cần GPS (đã bỏ kiểm vị trí)
 r = await scan(KTV1, "20000000-0000-0000-0000-000000000002", "check_in", null, null);
-assert.equal(r.allowed, false); assert.match(r.reason, /GPS/);
-r = await scan(KTV1, "20000000-0000-0000-0000-000000000002", "check_in");
-assert.equal(r.allowed, true);
+assert.equal(r.allowed, true, JSON.stringify(r));
 assert.equal((await db.query(`select status from tickets where id = '30000000-0000-0000-0000-000000000002'`)).rows[0].status, "in_progress");
 // KTV1 không có quyền với thiết bị của khách khác
 r = await scan(KTV1, "20000000-0000-0000-0000-000000000003", "check_in");
@@ -180,18 +179,10 @@ assert.equal((await rowsOf(QL, `update notifications set read_at = now() where i
 await assert.rejects(as(QL, `insert into notifications (user_id, title) values ($1, 'x')`, [KTV1]));
 console.log("notifications ok");
 
-// Vị trí: khách hàng có tọa độ thì chỉ quét được trong bán kính (KTV1 đang check-in TB-0002)
+// Đã bỏ GPS: khách có tọa độ nhưng quét ở xa (~8,5 km) vẫn được
 await db.exec(`update customers set lat = 10.7553, lng = 106.6669, radius_m = 300 where id = '10000000-0000-0000-0000-000000000001'`);
-const near = async (action, lat, lng, acc) =>
-  (await as(KTV1, `select perform_scan($1, $2, $3, $4, $5) as r`, [await tok("20000000-0000-0000-0000-000000000002"), action, lat, lng, acc])).rows[0].r;
-r = await near("check_out", 10.8231, 106.6297, 10); // ~8,5 km
-assert.equal(r.allowed, false); assert.match(r.reason, /^Cách vị trí khách hàng [\d,]+ km \(cho phép 300 m\)$/, r.reason);
-r = await near("check_out", 10.7580, 106.6669, 10); // ~300 m, ngoài biên
-assert.equal(r.allowed, false); assert.match(r.reason, /^Cách vị trí khách hàng \d+ m/, r.reason);
-r = await near("check_out", 10.7560, 106.6670, 500); // gần nhưng sai số lớn
-assert.equal(r.allowed, false); assert.match(r.reason, /GPS chưa chính xác/);
-r = await near("check_out", 10.7560, 106.6670, 15); // ~80 m
-assert.equal(r.allowed, true, JSON.stringify(r)); assert.ok(r.distance_m < 100);
+r = (await as(KTV1, `select perform_scan($1, 'check_out', 10.8231, 106.6297, 10) as r`, [await tok("20000000-0000-0000-0000-000000000002")])).rows[0].r;
+assert.equal(r.allowed, true, JSON.stringify(r));
 // Đã check-out + có chữ ký khách -> KTV hoàn thành được
 await as(KTV1, `update tickets set status = 'done', signature_path = 'x/chu-ky.png' where id = '30000000-0000-0000-0000-000000000002'`);
 assert.ok((await db.query(`select completed_at from tickets where id = '30000000-0000-0000-0000-000000000002'`)).rows[0].completed_at);

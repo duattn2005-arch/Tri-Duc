@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
-import { Camera, CheckCircle2, LogIn, LogOut, MapPin, RefreshCw, ScanLine, XCircle } from "lucide-react";
+import { Camera, CheckCircle2, LogIn, LogOut, RefreshCw, ScanLine, XCircle } from "lucide-react";
 import { fmtDateTime } from "@/lib/format";
 import { isNative } from "@/lib/native";
 import { scanBarcodeNative } from "@/lib/native/qr";
@@ -26,21 +26,6 @@ export const extractToken = (raw: string) => {
   return s;
 };
 
-// Trả về vị trí, hoặc câu hướng dẫn tiếng Việt khi không lấy được
-const getPosition = () =>
-  new Promise<{ pos?: GeolocationPosition; hint?: string }>((resolve) => {
-    if (!navigator.geolocation) return resolve({ hint: "Trình duyệt này không hỗ trợ định vị. Hãy mở bằng Chrome hoặc Safari." });
-    navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ pos }),
-      (e) => resolve({
-        hint: e.code === e.PERMISSION_DENIED
-          ? "Trang web chưa được phép dùng vị trí. Bấm biểu tượng ổ khóa/“Aa” cạnh thanh địa chỉ → Quyền (Cài đặt trang web) → Vị trí → Cho phép, bật Vị trí (GPS) trên điện thoại rồi quét lại."
-          : "Chưa lấy được vị trí. Bật Vị trí (GPS) trên điện thoại, ra chỗ thoáng rồi quét lại.",
-      }),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
-    );
-  });
-
 export function Scanner({ initialToken, ticketId }: { initialToken?: string; ticketId?: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const [token, setToken] = useState(initialToken ?? "");
@@ -48,7 +33,6 @@ export function Scanner({ initialToken, ticketId }: { initialToken?: string; tic
   const [camError, setCamError] = useState<string>();
   const [busy, setBusy] = useState<"check_in" | "check_out">();
   const [result, setResult] = useState<ScanResult>();
-  const [gpsHint, setGpsHint] = useState<string>();
   const sending = useRef(false);
   const [pending, setPending] = useState(false);
   const [manualCode, setManualCode] = useState("");
@@ -153,11 +137,8 @@ export function Scanner({ initialToken, ticketId }: { initialToken?: string; tic
     sending.current = true;
     setBusy(action);
     try {
-      const { pos, hint } = await getPosition();
-      const c = pos?.coords;
-      setGpsHint(hint);
-      // Không có GPS vẫn gửi để database ghi log từ chối
-      const args = [token, action, c?.latitude ?? null, c?.longitude ?? null, c?.accuracy ?? null, ticketId] as const;
+      // Không dùng GPS: chỉ ghi giờ (tham số vị trí gửi null)
+      const args = [token, action, null, null, null, ticketId] as const;
       if (!navigator.onLine) { setPending(true); setResult(await scanOffline(...args)); }
       else {
         try { setPending(false); setResult(await scan(...args)); }
@@ -197,7 +178,7 @@ export function Scanner({ initialToken, ticketId }: { initialToken?: string; tic
   };
 
   const reset = () => {
-    setToken(""); setDevice(undefined); setResult(undefined); setGpsHint(undefined);
+    setToken(""); setDevice(undefined); setResult(undefined);
     setManualCode(""); setManualError(undefined);
     window.history.replaceState(null, "", "/quet");
   };
@@ -287,7 +268,6 @@ export function Scanner({ initialToken, ticketId }: { initialToken?: string; tic
           {result.allowed ? <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" /> : <XCircle className="w-12 h-12 mx-auto text-danger" />}
           <p className={`text-lg font-bold mt-2 ${result.allowed ? "text-emerald-800" : "text-danger"}`}>{result.allowed ? "Thành công" : "Bị từ chối"}</p>
           {result.reason && <p className="text-sm text-danger mt-1 wrap-break-word">{result.reason}</p>}
-          {!result.allowed && gpsHint && <p className="text-[13px] text-muted mt-1">{gpsHint}</p>}
           <p className="text-[13px] text-muted mt-2">{fmtDateTime(result.at)} · {pending ? "Đã ghi nhận trên máy, chờ đồng bộ" : "đã ghi nhật ký"}</p>
           <button type="button" onClick={reset} className="btn-primary mt-4">Quét mã khác</button>
         </div>
@@ -299,7 +279,6 @@ export function Scanner({ initialToken, ticketId }: { initialToken?: string; tic
             <button type="button" disabled={!!busy} onClick={() => act("check_in")} className="btn-primary py-4 text-base"><LogIn className="w-5 h-5" />{busy === "check_in" ? "Đang gửi..." : "Check-in"}</button>
             <button type="button" disabled={!!busy} onClick={() => act("check_out")} className="btn-outline py-4 text-base"><LogOut className="w-5 h-5" />{busy === "check_out" ? "Đang gửi..." : "Check-out"}</button>
           </div>
-          <p className="text-[13px] text-center text-muted flex items-center justify-center gap-1"><MapPin className="w-3.5 h-3.5 shrink-0" />Ghi giờ + GPS; chỉ quét được khi đang ở tại nơi khách hàng</p>
           <button type="button" onClick={reset} className="min-h-11 text-sm text-muted underline w-full">Quét mã khác</button>
         </>
       )}

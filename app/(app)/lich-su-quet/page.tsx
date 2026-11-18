@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Clock, Cpu, MapPin } from "lucide-react";
+import { Clock, Cpu } from "lucide-react";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { DataTable, Pill } from "@/components/ui";
@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ExportExcel } from "./ExportExcel";
 
 type Log = {
-  id: string; action: "check_in" | "check_out"; allowed: boolean; reason: string | null; lat: number | null; lng: number | null; accuracy: number | null; created_at: string;
+  id: string; action: "check_in" | "check_out"; allowed: boolean; reason: string | null; created_at: string;
   technician: { full_name: string } | null; devices: { code: string; name: string } | null; tickets: { code: string } | null;
 };
 
@@ -26,7 +26,7 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
 
   let query = supabase
     .from("scan_logs")
-    .select("id, action, allowed, reason, lat, lng, accuracy, created_at, technician:profiles!technician_id(full_name), devices(code, name), tickets(code)")
+    .select("id, action, allowed, reason, created_at, technician:profiles!technician_id(full_name), devices(code, name), tickets(code)")
     .order("created_at", { ascending: false })
     .limit(1000); // shortcut: tối đa 1000 dòng mới nhất, cần phân trang nếu nhiều hơn
   if (isDate(f.tu)) query = query.gte("created_at", `${f.tu}T00:00:00+07:00`);
@@ -38,7 +38,6 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
   if (f.hanh_dong === "check_in" || f.hanh_dong === "check_out") query = query.eq("action", f.hanh_dong);
   const [{ data }, o] = await Promise.all([query, getOptions()]);
   const logs = (data ?? []) as unknown as Log[];
-  const gps = (l: Log) => (l.lat != null && l.lng != null ? `${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}` : "");
 
   return (
     <>
@@ -47,11 +46,10 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
         actions={
           <ExportExcel
             fileName={`lich-su-quet-${dayKey(new Date())}.xlsx`}
-            header={["Thời gian", "Kỹ thuật viên", "Mã thiết bị", "Thiết bị", "Phiếu", "Thao tác", "Kết quả", "Lý do", "Vĩ độ", "Kinh độ", "Sai số GPS (m)"]}
+            header={["Thời gian", "Kỹ thuật viên", "Mã thiết bị", "Thiết bị", "Phiếu", "Thao tác", "Kết quả", "Lý do"]}
             rows={logs.map((l) => [
               fmtDateTime(l.created_at), l.technician?.full_name ?? "", l.devices?.code ?? "", l.devices?.name ?? "", l.tickets?.code ?? "",
               actionLabel[l.action], l.allowed ? "Cho phép" : "Từ chối", l.reason ?? "",
-              l.lat?.toString() ?? "", l.lng?.toString() ?? "", l.accuracy != null ? Math.round(l.accuracy).toString() : "",
             ])}
           />
         }
@@ -114,11 +112,6 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
                 {l.reason && <p className="text-[13px] text-danger mt-1 basis-full wrap-break-word">{l.reason}</p>}
               </>
             ),
-          },
-          {
-            header: "GPS", icon: MapPin, cell: (l) => gps(l)
-              ? <a href={`https://www.google.com/maps?q=${l.lat},${l.lng}`} target="_blank" rel="noreferrer" className="text-[13px] text-primary hover:underline">{gps(l)}</a>
-              : <span className="text-[13px] text-subtle">Không có GPS</span>,
           },
         ]}
       />

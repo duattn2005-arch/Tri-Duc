@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { Building2, Cpu, ExternalLink, Globe, MapPin, Navigation, Pencil, Phone, Plus, Printer, QrCode, RefreshCw, Trash2 } from "lucide-react";
-import { GeoInputs } from "./GeoInputs";
+import { Building2, Cpu, ExternalLink, Globe, MapPin, Pencil, Phone, Plus, Printer, QrCode, RefreshCw, Trash2 } from "lucide-react";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
@@ -51,7 +50,6 @@ function CustomerFields({ c }: { c?: Customer }) {
         <Field label="Người liên hệ"><input name="contact_name" defaultValue={c?.contact_name ?? ""} className="input" /></Field>
         <Field label="Điện thoại"><input name="phone" defaultValue={c?.phone ?? ""} className="input" /></Field>
       </div>
-      <GeoInputs lat={c?.lat ?? null} lng={c?.lng ?? null} radius={c?.radius_m ?? 600} />
     </>
   );
 }
@@ -197,11 +195,6 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
             { header: "Khách hàng", cell: (c) => <span className="font-semibold wrap-break-word">{c.name}</span> },
             { header: "Địa chỉ", icon: MapPin, cell: (c) => <span className="wrap-break-word">{c.address ?? "—"}</span> },
             { header: "Liên hệ", icon: Phone, cell: (c) => <span className="wrap-break-word">{c.contact_name ?? "—"}{c.phone && <span className="text-subtle"> · {c.phone}</span>}</span> },
-            {
-              header: "Vị trí check-in", icon: Navigation, cell: (c) => c.lat != null
-                ? <a href={`https://www.google.com/maps?q=${c.lat},${c.lng}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">Bán kính {c.radius_m} m</a>
-                : <span className="text-amber-700">Chưa đặt – không giới hạn</span>,
-            },
             ...(staff ? [{
               header: "Thao tác", cell: (c: Customer) => (
                 <>

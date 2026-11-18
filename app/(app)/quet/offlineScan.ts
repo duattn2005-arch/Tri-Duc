@@ -3,11 +3,6 @@ import { findGrant } from "@/lib/offline/grants";
 import { enqueue } from "@/lib/offline/queue";
 import type { ScanResult } from "./actions";
 
-const dist = (la1: number, ln1: number, la2: number, ln2: number) => {
-  const r = Math.PI / 180;
-  const a = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((ln2 - ln1) * r) / 2) ** 2;
-  return 2 * 6371000 * Math.asin(Math.sqrt(a));
-};
 
 export async function localDevice(token: string) {
   const d = await db.devices.where("qr_token").equals(token).first();
@@ -16,7 +11,7 @@ export async function localDevice(token: string) {
   return { code: d.code as string, name: d.name as string, location: (d.location as string | null) ?? null, qr_token: (d.qr_token as string) ?? token, customers: c ? { name: c.name as string } : null };
 }
 
-// Quét khi mất mạng: kiểm như perform_scan, lưu trên máy + xếp hàng đồng bộ (server kiểm lại tại giờ quét)
+// Quét khi mất mạng (không kiểm GPS): kiểm như perform_scan, lưu trên máy + xếp hàng đồng bộ (server kiểm lại tại giờ quét)
 export async function scanOffline(
   token: string,
   action: "check_in" | "check_out",
@@ -27,7 +22,6 @@ export async function scanOffline(
 ): Promise<ScanResult> {
   const at = new Date().toISOString();
   const dev = await db.devices.where("qr_token").equals(token).first();
-  const cust = dev?.customer_id ? await db.customers.get(dev.customer_id as string) : undefined;
   const me = (await db.grants.toArray())[0]?.technician_id;
   const ticket = p_ticket_id
     ? await db.tickets.get(p_ticket_id)
@@ -40,12 +34,7 @@ export async function scanOffline(
   const grant = dev ? await findGrant({ id: dev.id, customer_id: dev.customer_id }, ticketId, at) : undefined;
 
   let reason: string | null = null;
-  const d = cust && cust.lat != null && lat != null && lng != null ? dist(lat, lng, cust.lat as number, cust.lng as number) : null;
   if (!dev) reason = "Mã QR không hợp lệ hoặc đã bị thay";
-  else if (lat == null || lng == null) reason = "Không lấy được vị trí GPS";
-  else if (d != null && (accuracy ?? 0) > 200) reason = `GPS chưa chính xác (sai số ${Math.round(accuracy!)} m), ra chỗ thoáng và quét lại`;
-  else if (d != null && d > (cust!.radius_m as number))
-    reason = `Cách vị trí khách hàng ${d >= 1000 ? `${(Math.round(d / 100) / 10).toString().replace(".", ",")} km` : `${Math.round(d)} m`} (cho phép ${cust!.radius_m} m)`;
   else if (!grant) reason = "Không có quyền quét còn hạn cho thiết bị này";
   else {
     const last = (await db.scans.where("device_id").equals(dev.id).filter((s) => s.allowed).sortBy("at")).pop();

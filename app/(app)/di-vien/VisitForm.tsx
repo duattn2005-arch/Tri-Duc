@@ -9,9 +9,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
-  Crosshair,
   Loader2,
-  MapPin,
   Package,
   Plus,
   Save,
@@ -21,7 +19,6 @@ import {
   Wrench,
 } from "lucide-react";
 import { toast } from "@/components/Toaster";
-import { getPosition } from "@/lib/native/geo";
 import {
   saveVisit,
   type VisitInput,
@@ -64,7 +61,6 @@ export function VisitForm({
   const router = useRouter();
   const [data, setData] = useState<VisitInput>(defaults);
   const [needs, setNeeds] = useState<VisitNeedInput[]>(initialNeeds);
-  const [gpsLoading, setGpsLoading] = useState(false);
   const [pending, start] = useTransition();
 
   const currentCust = useMemo(
@@ -91,25 +87,6 @@ export function VisitForm({
       met_name: prev.met_name || c?.contact_name || "",
       met_phone: prev.met_phone || c?.phone || "",
     }));
-  };
-
-  // Nút "Đến viện" lấy GPS
-  const handleGetGps = async () => {
-    setGpsLoading(true);
-    try {
-      const pos = await getPosition();
-      setData((prev) => ({
-        ...prev,
-        checkin_lat: pos.lat,
-        checkin_lng: pos.lng,
-        checkin_accuracy: pos.accuracy,
-      }));
-      toast("Đã ghi nhận vị trí GPS đến viện");
-    } catch (err) {
-      toast(err instanceof Error ? err.message : "Không lấy được vị trí GPS", true);
-    } finally {
-      setGpsLoading(false);
-    }
   };
 
   // Thêm dòng nhu cầu
@@ -163,22 +140,13 @@ export function VisitForm({
 
   return (
     <div className="space-y-5 pb-28">
-      {/* Bước 1: Khách hàng & Check-in GPS */}
+      {/* Bước 1: Khách hàng & thời gian */}
       <section className="card p-4 lg:p-6 space-y-4">
         <div className="flex items-center justify-between border-b border-line pb-3">
           <div className="flex items-center gap-2.5">
             <span className="w-7 h-7 rounded-lg bg-primary-soft text-primary font-bold text-xs flex items-center justify-center">1</span>
-            <h2 className="font-bold text-base">Bệnh viện & Tọa độ đến nơi</h2>
+            <h2 className="font-bold text-base">Bệnh viện & thời gian gặp</h2>
           </div>
-          <button
-            type="button"
-            onClick={handleGetGps}
-            disabled={gpsLoading}
-            className="btn-outline text-primary border-primary/30 hover:bg-primary-soft text-xs py-1.5 px-3 flex items-center gap-1.5"
-          >
-            {gpsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Crosshair className="w-3.5 h-3.5" />}
-            <span>Đến viện (Ghi GPS)</span>
-          </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -210,18 +178,6 @@ export function VisitForm({
           </label>
         </div>
 
-        {data.checkin_lat && data.checkin_lng ? (
-          <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
-            <MapPin className="w-4 h-4 shrink-0 text-emerald-600" />
-            <span>
-              Đã check-in tại tọa độ: <b>{data.checkin_lat.toFixed(5)}, {data.checkin_lng.toFixed(5)}</b> (độ chính xác ±{data.checkin_accuracy ?? 0}m)
-            </span>
-          </div>
-        ) : (
-          <p className="text-xs text-muted">
-            Chưa có tọa độ GPS. Hãy bấm nút <b>“Đến viện (Ghi GPS)”</b> khi bạn vừa tới cơ sở y tế.
-          </p>
-        )}
       </section>
 
       {/* Bước 2: Thông tin người gặp */}

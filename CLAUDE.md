@@ -17,7 +17,7 @@ admin, quản lý (manager), kỹ thuật viên (technician). Kiểm quyền 2 l
 - Tổng quan: KPI từ dữ liệu thật.
 - Phiếu sửa chữa: CRUD, phân công, đổi trạng thái, ảnh (Storage), chữ ký khách.
 - Thiết bị & Mã QR: sinh token ngẫu nhiên, in tem (có logo + tên công ty).
-- Quét QR bằng camera: chỉ KTV có quyền còn hạn mới check-in/check-out; ghi giờ + GPS; bị từ chối thì chặn và ghi log.
+- Quét QR bằng camera: chỉ KTV có quyền còn hạn mới check-in/check-out; ghi giờ (GPS đã gỡ toàn bộ 18/11/2026 theo yêu cầu: không lấy vị trí, không bán kính, đi viện không ghi tọa độ; cột lat/lng cũ giữ trong DB); bị từ chối thì chặn và ghi log.
 - Phân quyền quét theo thiết bị / khách hàng / phiếu, có thời hạn.
 - Lịch sử quét (xuất Excel).
 - Kỹ thuật viên, Thông báo. (Lịch làm việc đã bỏ 16/11/2026 theo yêu cầu; thanh dưới điện thoại thay bằng Thiết bị.)

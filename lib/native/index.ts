@@ -13,5 +13,4 @@ export function getPlatform(): "android" | "ios" | "web" {
   return "web";
 }
 
-export * from "./geo";
 

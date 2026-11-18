@@ -21,7 +21,7 @@ const sections: { h: string; p: string[] }[] = [
       "Thông tin tài khoản: họ tên, số điện thoại, email, ảnh đại diện, vai trò.",
       "Khi bạn chọn \"Tiếp tục với Google\": chúng tôi chỉ nhận họ tên, địa chỉ email và ảnh đại diện từ tài khoản Google để tạo và xác minh tài khoản. Chúng tôi không truy cập Gmail, Drive, danh bạ hay dữ liệu Google nào khác.",
       "Dữ liệu công việc: phiếu sửa chữa, thiết bị, lịch làm việc, báo giá, ảnh hiện trường, chữ ký xác nhận.",
-      "Lượt quét QR: thời gian và vị trí GPS tại thời điểm check-in/check-out để xác nhận kỹ thuật viên có mặt tại thiết bị.",
+      "Lượt quét QR: thời gian check-in/check-out để xác nhận kỹ thuật viên có mặt tại thiết bị. Ứng dụng không thu thập vị trí GPS.",
     ],
   },
   {
