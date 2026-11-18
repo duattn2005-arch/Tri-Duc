@@ -6,12 +6,13 @@ import type { Role } from "@/lib/types";
 import type { Levels, ModKey } from "@/lib/records";
 
 export type NavItem = { href: string; label: string; short: string; icon: LucideIcon; group: NavGroup; roles?: Role[]; mod?: ModKey; sub?: true }; // sub: ẩn khỏi menu, mở từ nút trong trang / Ctrl K
-export type NavGroup = "Vận hành" | "Thiết bị & QR" | "Kinh doanh" | "Kho" | "Tài chính" | "XNK & Giao hàng" | "Hệ thống";
-export const navGroups: NavGroup[] = ["Vận hành", "Thiết bị & QR", "Kinh doanh", "Kho", "Tài chính", "XNK & Giao hàng", "Hệ thống"];
+export type NavGroup = "Vận hành" | "Thiết bị & QR" | "Kinh doanh" | "Kho" | "Tài chính" | "XNK" | "Giao hàng" | "Hệ thống";
+export const navGroups: NavGroup[] = ["Vận hành", "Thiết bị & QR", "Kinh doanh", "Kho", "Tài chính", "XNK", "Giao hàng", "Hệ thống"];
 
 const TECH: Role[] = ["admin", "manager", "technician"];
 const SALES: Role[] = ["admin", "sales_manager", "sales"];
-const STOCK: Role[] = ["admin", "manager", "warehouse"];
+// Quản lý kỹ thuật vẫn có quyền kho (lập phiếu xuất từ Đề nghị kỹ thuật) nhưng menu Kho chỉ cho thủ kho
+const STOCK: Role[] = ["admin", "warehouse"];
 
 export const navItems: NavItem[] = [
   { href: "/", label: "Tổng quan", short: "Tổng quan", icon: LayoutDashboard, group: "Vận hành", roles: TECH },
@@ -52,13 +53,13 @@ export const navItems: NavItem[] = [
   { href: "/ke-toan/de-nghi", label: "Đề nghị chuyển khoản", short: "Đề nghị CK", icon: Send, group: "Tài chính", mod: "ke_toan" },
   { href: "/ke-toan/khoan-vay", label: "Khoản vay", short: "Khoản vay", icon: Landmark, group: "Tài chính", mod: "ke_toan" },
   { href: "/ke-toan/han-muc", label: "Hạn mức ngân hàng", short: "Hạn mức", icon: Landmark, group: "Tài chính", mod: "ke_toan" },
-  { href: "/xnk", label: "Tổng quan xuất nhập khẩu", short: "XNK", icon: Ship, group: "XNK & Giao hàng", mod: "xnk" },
-  { href: "/xnk/po", label: "Đơn hàng nhập (PO)", short: "PO", icon: FileText, group: "XNK & Giao hàng", mod: "xnk" },
-  { href: "/xnk/ke-hoach", label: "Kế hoạch nhập hàng", short: "KH nhập", icon: CalendarRange, group: "XNK & Giao hàng", mod: "xnk" },
-  { href: "/xnk/san-pham-moi", label: "Sản phẩm mới", short: "SP mới", icon: PackagePlus, group: "XNK & Giao hàng", mod: "xnk" },
-  { href: "/giao-hang", label: "Danh sách gửi hàng", short: "Gửi hàng", icon: Truck, group: "XNK & Giao hàng", mod: "giao_hang" },
-  { href: "/giao-hang/nha-xe", label: "Nhà xe", short: "Nhà xe", icon: Bus, group: "XNK & Giao hàng", mod: "giao_hang" },
-  { href: "/giao-hang/bao-cao", label: "Báo cáo gửi hàng", short: "BC gửi", icon: ChartColumn, group: "XNK & Giao hàng", mod: "giao_hang" },
+  { href: "/xnk", label: "Tổng quan xuất nhập khẩu", short: "XNK", icon: Ship, group: "XNK", mod: "xnk" },
+  { href: "/xnk/po", label: "Đơn hàng nhập (PO)", short: "PO", icon: FileText, group: "XNK", mod: "xnk" },
+  { href: "/xnk/ke-hoach", label: "Kế hoạch nhập hàng", short: "KH nhập", icon: CalendarRange, group: "XNK", mod: "xnk" },
+  { href: "/xnk/san-pham-moi", label: "Sản phẩm mới", short: "SP mới", icon: PackagePlus, group: "XNK", mod: "xnk" },
+  { href: "/giao-hang", label: "Danh sách gửi hàng", short: "Gửi hàng", icon: Truck, group: "Giao hàng", mod: "giao_hang" },
+  { href: "/giao-hang/nha-xe", label: "Nhà xe", short: "Nhà xe", icon: Bus, group: "Giao hàng", mod: "giao_hang" },
+  { href: "/giao-hang/bao-cao", label: "Báo cáo gửi hàng", short: "BC gửi", icon: ChartColumn, group: "Giao hàng", mod: "giao_hang" },
   { href: "/ky-thuat-vien", label: "Nhân viên", short: "Nhân viên", icon: Users, group: "Hệ thống", roles: ["admin", "manager"] },
   { href: "/tai-lieu", label: "Tài liệu bộ phận", short: "Tài liệu", icon: FolderOpen, group: "Hệ thống" },
   { href: "/thong-bao", label: "Thông báo", short: "Thông báo", icon: Bell, group: "Hệ thống" },
@@ -103,7 +104,8 @@ export const navGroupMeta: Record<NavGroup, { icon: LucideIcon; tone: string }> 
   "Kinh doanh": { icon: BriefcaseBusiness, tone: T.indigo },
   "Kho": { icon: Warehouse, tone: T.orange },
   "Tài chính": { icon: Landmark, tone: T.emerald },
-  "XNK & Giao hàng": { icon: Ship, tone: T.cyan },
+  "XNK": { icon: Ship, tone: T.cyan },
+  "Giao hàng": { icon: Truck, tone: T.orange },
   "Hệ thống": { icon: Settings2, tone: T.slate },
 };
 
