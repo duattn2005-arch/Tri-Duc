@@ -4,31 +4,15 @@ import { ActionButton } from "@/components/forms";
 import { Card, DataTable } from "@/components/ui";
 import { RecordPage } from "@/components/records/RecordPage";
 import { requireModule } from "@/lib/auth";
-import { dayKey } from "@/lib/format";
-import { fmtQty, loadStock, loadSuppliers } from "@/lib/stock";
-import { createClient } from "@/lib/supabase/server";
+import { fmtQty, loadSuppliers } from "@/lib/stock";
 import { addToPlan, createPoFromPlans } from "../actions";
-
-type Plan = { id: string; product_id: string; quantity: number; po_id: string | null; purchase_orders: { status: string } | null };
-const incomingStatus = ["nhap", "da_dat", "dang_ve", "thong_quan"];
+import { loadImportSuggest } from "../suggest";
 
 // Kế hoạch nhập hàng: Đề xuất = (tồn tối thiểu × 2) − tồn kho − hàng đang về (dòng đã có PO chưa nhận) − đã đưa vào KH
 export default async function ImportPlanPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const params = await searchParams;
   const { level } = await requireModule("xnk");
-  const supabase = await createClient();
-  const [stock, suppliers, { data: pl }] = await Promise.all([
-    loadStock(dayKey(new Date())).catch(() => []),
-    loadSuppliers().catch(() => []),
-    supabase.from("import_plans").select("id, product_id, quantity, po_id, purchase_orders(status)").limit(5000),
-  ]);
-  const plans = (pl ?? []) as unknown as Plan[];
-  const sum = (f: (p: Plan) => boolean) => plans.filter(f).reduce((m, p) => m.set(p.product_id, (m.get(p.product_id) ?? 0) + Number(p.quantity)), new Map<string, number>());
-  const incoming = sum((p) => !!p.po_id && incomingStatus.includes(p.purchase_orders?.status ?? ""));
-  const planned = sum((p) => !p.po_id);
-  const suggest = stock.filter((i) => i.min_stock > 0 && i.kind !== "dich_vu")
-    .map((i) => ({ ...i, incoming: incoming.get(i.id) ?? 0, planned: planned.get(i.id) ?? 0, suggest: Math.max(0, i.min_stock * 2 - i.qty - (incoming.get(i.id) ?? 0) - (planned.get(i.id) ?? 0)) }))
-    .filter((i) => i.suggest > 0);
+  const [{ stock, plans, suggest }, suppliers] = await Promise.all([loadImportSuggest(), loadSuppliers().catch(() => [])]);
   const supName = new Map(suppliers.map((s) => [s.id, s.name]));
   const itemSup = new Map(stock.map((i) => [i.id, i.supplier_id]));
   const open = plans.filter((p) => !p.po_id);
@@ -58,7 +42,7 @@ export default async function ImportPlanPage({ searchParams }: { searchParams: P
             ))}
           </ul>
         )}
-        <p className="text-xs text-muted mt-3"><Link href="/xnk" className="text-primary">Xem đơn hàng nhập (PO)</Link></p>
+        <p className="text-xs text-muted mt-3"><Link href="/xnk/po" className="text-primary">Xem đơn hàng nhập (PO)</Link></p>
       </Card>
     </div>
   );

@@ -13,7 +13,7 @@ export default async function BackupPage() {
   const imports = [
     ["/cong-no", "Sổ công nợ (Mã KH, Tên, Địa chỉ, MST, Đại diện, Dư đầu kỳ, Phát sinh, Thanh toán)"],
     ["/bang-gia", "Bảng giá & thưởng"], ["/du-an", "Dự án"], ["/ke-hoach-cong-tac", "Kế hoạch công tác"],
-    ["/ke-toan/phai-thu", "Hóa đơn phải thu"], ["/ke-toan/phai-tra", "Hóa đơn phải trả"], ["/xnk", "Đơn hàng nhập (PO)"],
+    ["/ke-toan/phai-thu", "Hóa đơn phải thu"], ["/ke-toan/phai-tra", "Hóa đơn phải trả"], ["/xnk/po", "Đơn hàng nhập (PO)"],
     ["/giao-hang", "Phiếu gửi hàng"], ["/giao-hang/nha-xe", "Nhà xe"],
   ];
   return (

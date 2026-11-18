@@ -15,7 +15,7 @@ const login = async (page: Page, email: string) => {
 const adminPages: [string, string][] = [
   ["/cong-no", "Công nợ & đối chiếu"], ["/ke-toan", "Tổng quan kế toán"], ["/ke-toan/phai-thu", "Hóa đơn phải thu"], ["/ke-toan/phai-tra", "Hóa đơn phải trả"],
   ["/ke-toan/thu-chi", "Phiếu thu / chi"], ["/ke-toan/so-quy", "Sổ quỹ"], ["/ke-toan/de-nghi", "Đề nghị chuyển khoản / giải ngân"], ["/ke-toan/khoan-vay", "Khoản vay"],
-  ["/ke-toan/han-muc", "Hạn mức ngân hàng"], ["/xnk", "Đơn hàng nhập (PO)"], ["/xnk/ke-hoach", "Kế hoạch nhập hàng"], ["/xnk/san-pham-moi", "Sản phẩm mới"],
+  ["/ke-toan/han-muc", "Hạn mức ngân hàng"], ["/xnk", "Tổng quan xuất nhập khẩu"], ["/xnk/po", "Đơn hàng nhập (PO)"], ["/xnk/ke-hoach", "Kế hoạch nhập hàng"], ["/xnk/san-pham-moi", "Sản phẩm mới"],
   ["/giao-hang", "Danh sách gửi hàng"], ["/giao-hang/nha-xe", "Nhà xe"], ["/giao-hang/bao-cao", "Báo cáo gửi hàng"], ["/de-nghi-ky-thuat", "Đề nghị kỹ thuật"],
   ["/bao-cao-ky-thuat", "Báo cáo kỹ thuật"], ["/ke-hoach-cong-tac", "Kế hoạch công tác"], ["/du-an", "Dự án"], ["/bang-gia", "Bảng giá & thưởng"],
   ["/bang-thuong", "Bảng thưởng tháng"], ["/phan-quyen-phan-he", "Phân quyền phân hệ"], ["/nhat-ky", "Nhật ký thao tác"], ["/sao-luu", "Nhập / xuất dữ liệu"],

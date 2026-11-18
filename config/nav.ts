@@ -50,7 +50,8 @@ export const navItems: NavItem[] = [
   { href: "/ke-toan/de-nghi", label: "Đề nghị chuyển khoản", short: "Đề nghị CK", icon: Send, group: "Tài chính", mod: "ke_toan" },
   { href: "/ke-toan/khoan-vay", label: "Khoản vay", short: "Khoản vay", icon: Landmark, group: "Tài chính", mod: "ke_toan" },
   { href: "/ke-toan/han-muc", label: "Hạn mức ngân hàng", short: "Hạn mức", icon: Landmark, group: "Tài chính", mod: "ke_toan" },
-  { href: "/xnk", label: "Đơn hàng nhập (PO)", short: "PO", icon: Ship, group: "XNK & Giao hàng", mod: "xnk" },
+  { href: "/xnk", label: "Tổng quan xuất nhập khẩu", short: "XNK", icon: Ship, group: "XNK & Giao hàng", mod: "xnk" },
+  { href: "/xnk/po", label: "Đơn hàng nhập (PO)", short: "PO", icon: FileText, group: "XNK & Giao hàng", mod: "xnk" },
   { href: "/xnk/ke-hoach", label: "Kế hoạch nhập hàng", short: "KH nhập", icon: CalendarRange, group: "XNK & Giao hàng", mod: "xnk" },
   { href: "/xnk/san-pham-moi", label: "Sản phẩm mới", short: "SP mới", icon: PackagePlus, group: "XNK & Giao hàng", mod: "xnk" },
   { href: "/giao-hang", label: "Danh sách gửi hàng", short: "Gửi hàng", icon: Truck, group: "XNK & Giao hàng", mod: "giao_hang" },
@@ -88,7 +89,7 @@ export const navTone: Record<string, string> = {
   "/de-nghi-ky-thuat": T.orange, "/bao-cao-ky-thuat": T.indigo, "/ke-hoach-cong-tac": T.teal, "/du-an": T.violet, "/bang-gia": T.amber, "/bang-thuong": T.pink,
   "/cong-no": T.rose, "/ke-toan": T.emerald, "/ke-toan/phai-thu": T.sky, "/ke-toan/phai-tra": T.orange, "/ke-toan/thu-chi": T.teal, "/ke-toan/so-quy": T.indigo,
   "/ke-toan/de-nghi": T.amber, "/ke-toan/khoan-vay": T.violet, "/ke-toan/han-muc": T.slate,
-  "/xnk": T.cyan, "/xnk/ke-hoach": T.indigo, "/xnk/san-pham-moi": T.pink, "/giao-hang": T.orange, "/giao-hang/nha-xe": T.teal, "/giao-hang/bao-cao": T.indigo,
+  "/xnk": T.cyan, "/xnk/po": T.sky, "/xnk/ke-hoach": T.indigo, "/xnk/san-pham-moi": T.pink, "/giao-hang": T.orange, "/giao-hang/nha-xe": T.teal, "/giao-hang/bao-cao": T.indigo,
   "/phan-quyen-phan-he": T.amber, "/nhat-ky": T.slate, "/sao-luu": T.slate,
   "/ky-thuat-vien": T.violet, "/thong-bao": T.amber, "/dong-bo": T.slate,
 };
@@ -109,7 +110,7 @@ export const bottomNav = ["/", "/phieu", "/quet", "/thiet-bi", "/thong-bao"];
 const salesBottomNav = ["/kinh-doanh", "/di-vien", "/bao-gia", "/khach-hang", "/thong-bao"];
 const stockBottomNav = ["/kho", "/kho/ton-kho", "/kho/lap-phieu", "/kho/dat-hang", "/thong-bao"];
 const accBottomNav = ["/ke-toan", "/ke-toan/phai-thu", "/ke-toan/thu-chi", "/cong-no", "/thong-bao"];
-const xnkBottomNav = ["/xnk", "/xnk/ke-hoach", "/xnk/san-pham-moi", "/thong-bao"];
+const xnkBottomNav = ["/xnk", "/xnk/po", "/xnk/ke-hoach", "/xnk/san-pham-moi", "/thong-bao"];
 export const getBottomNav = (role?: Role) =>
   role === "sales" || role === "sales_manager" ? salesBottomNav : role === "warehouse" ? stockBottomNav
   : role === "accountant" ? accBottomNav : role === "import_export" ? xnkBottomNav : bottomNav;
