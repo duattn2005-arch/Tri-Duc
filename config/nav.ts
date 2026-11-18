@@ -30,7 +30,7 @@ export const navItems: NavItem[] = [
   { href: "/ke-hoach-cong-tac", label: "Kế hoạch công tác", short: "Kế hoạch", icon: Route, group: "Kinh doanh", mod: "kinh_doanh", sub: true },
   { href: "/du-an", label: "Dự án", short: "Dự án", icon: FolderKanban, group: "Kinh doanh", mod: "kinh_doanh", sub: true },
   { href: "/khach-hang", label: "Khách hàng", short: "Khách hàng", icon: Building2, group: "Kinh doanh", roles: SALES },
-  { href: "/hang-hoa", label: "Hàng hóa & dịch vụ", short: "Hàng hóa", icon: Package, group: "Kinh doanh", roles: [...SALES, "warehouse"] },
+  { href: "/hang-hoa", label: "Hàng hóa & dịch vụ", short: "Hàng hóa", icon: Package, group: "Kinh doanh", roles: SALES },
   { href: "/bang-gia", label: "Bảng giá & thưởng", short: "Bảng giá", icon: Tag, group: "Kinh doanh", mod: "kinh_doanh" },
   { href: "/bang-thuong", label: "Bảng thưởng tháng", short: "Thưởng", icon: Gift, group: "Kinh doanh", mod: "kinh_doanh", sub: true },
   { href: "/bao-cao-kinh-doanh", label: "Báo cáo kinh doanh", short: "Báo cáo", icon: BarChart3, group: "Kinh doanh", roles: SALES, sub: true },
@@ -40,6 +40,8 @@ export const navItems: NavItem[] = [
   { href: "/kho/lap-phieu", label: "Lập phiếu nhập/xuất", short: "Lập phiếu", icon: FilePlus2, group: "Kho", roles: STOCK },
   { href: "/kho/phieu", label: "Phiếu kho", short: "Phiếu kho", icon: Files, group: "Kho", roles: STOCK },
   { href: "/kho/dat-hang", label: "Cảnh báo & đặt hàng", short: "Đặt hàng", icon: ShoppingCart, group: "Kho", roles: STOCK },
+  // Thủ kho sửa danh mục hàng (định mức, lô/serial) nhưng không thuộc bộ phận kinh doanh -> hiện trong nhóm Kho
+  { href: "/hang-hoa", label: "Hàng hóa & dịch vụ", short: "Hàng hóa", icon: Package, group: "Kho", roles: ["warehouse"] },
   { href: "/kho/nha-cung-cap", label: "Nhà cung cấp", short: "NCC", icon: Truck, group: "Kho", roles: STOCK },
   { href: "/cong-no", label: "Công nợ & đối chiếu", short: "Công nợ", icon: HandCoins, group: "Tài chính", mod: "cong_no" },
   { href: "/ke-toan", label: "Tổng quan kế toán", short: "Kế toán", icon: Landmark, group: "Tài chính", mod: "ke_toan" },
