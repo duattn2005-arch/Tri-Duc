@@ -117,7 +117,7 @@ Hôm nay: ${today} (giờ Việt Nam).`;
   let href: string | null = null;
   try {
     for (let turn = 0; turn < 8; turn++) {
-      const res = await client.messages.create({ model: "claude-opus-5-5", max_tokens: 8000, output_config: { effort: "low" }, system, tools, messages });
+      const res = await client.messages.create({ model: "claude-haiku-5-5", max_tokens: 8000, output_config: { effort: "medium" }, system, tools, messages });
       if (res.stop_reason === "refusal") return NextResponse.json({ error: "AI từ chối trả lời câu này" }, { status: 422 });
       const uses = res.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
       if (res.stop_reason !== "tool_use" || !uses.length) {
