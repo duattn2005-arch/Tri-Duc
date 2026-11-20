@@ -16,6 +16,7 @@ export function CommandPalette({ items }: { items: NavItem[] }) {
   const [q, setQ] = useState("");
   const [i, setI] = useState(0);
   const [ai, setAi] = useState<"" | "busy" | string>("");
+  const [reply, setReply] = useState<{ answer: string; href: string | null } | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -25,7 +26,7 @@ export function CommandPalette({ items }: { items: NavItem[] }) {
     window.addEventListener("open-command", onOpen);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("open-command", onOpen); };
   }, []);
-  useEffect(() => { if (open) { setQ(""); setI(0); setAi(""); setTimeout(() => input.current?.focus(), 10); } }, [open]);
+  useEffect(() => { if (open) { setQ(""); setI(0); setAi(""); setReply(null); setTimeout(() => input.current?.focus(), 10); } }, [open]);
 
   const term = q.trim();
   const pages = items.filter((n) => !term || fold(n.label).includes(fold(term)));
@@ -35,13 +36,13 @@ export function CommandPalette({ items }: { items: NavItem[] }) {
     ...(term ? [{ label: `Tìm phiếu “${term}”`, hint: "Theo mã hoặc tiêu đề", href: `/phieu?q=${encodeURIComponent(term)}`, icon: Search }] : []),
   ];
   // Câu dài (≥ 2 từ) hoặc không trang nào khớp: đưa "Hỏi AI" lên đầu
-  if (term) actions.splice(term.includes(" ") || !pages.length ? 0 : actions.length, 0, { label: `Hỏi AI: “${term}”`, hint: ai === "busy" ? "Đang hỏi…" : ai || "Gõ câu tự nhiên, AI mở đúng trang", href: "#ai", icon: ai === "busy" ? Loader2 : Sparkles });
+  if (term) actions.splice(term.includes(" ") || !pages.length ? 0 : actions.length, 0, { label: `Hỏi AI: “${term}”`, hint: ai === "busy" ? "AI đang tra dữ liệu…" : ai || "Hỏi số liệu (doanh thu, tồn kho…) hoặc tìm trang", href: "#ai", icon: ai === "busy" ? Loader2 : Sparkles });
   const askAi = async () => {
     if (ai === "busy") return;
     setAi("busy");
-    const res = await fetch("/api/ai/tim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q: term, pages: items.map((n) => ({ label: n.label, href: n.href })) }) }).catch(() => null);
+    const res = await fetch("/api/ai/hoi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q: term, pages: items.map((n) => ({ label: n.label, href: n.href })) }) }).catch(() => null);
     const data = res ? await res.json().catch(() => null) : null;
-    if (res?.ok && data?.href) { setOpen(false); router.push(data.href); }
+    if (res?.ok && data?.answer) { setAi(""); setReply(data); }
     else setAi(data?.error || "Không gọi được AI (kiểm tra mạng)");
   };
   const go = (href: string) => { if (href === "#ai") return void askAi(); setOpen(false); router.push(href); };
@@ -55,17 +56,27 @@ export function CommandPalette({ items }: { items: NavItem[] }) {
             initial={{ opacity: 0, y: -12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}>
             <div className="flex items-center gap-3 px-4 border-b border-line">
               <Search className="w-5 h-5 text-primary shrink-0" />
-              <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setI(0); setAi(""); }} placeholder="Gõ mã phiếu, tên trang hoặc hỏi AI…" aria-label="Từ khóa"
+              <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setI(0); setAi(""); setReply(null); }} placeholder="Gõ mã phiếu, tên trang hoặc hỏi AI…" aria-label="Từ khóa"
                 className="flex-1 h-14 bg-transparent text-base focus:outline-none placeholder:text-subtle"
                 onKeyDown={(e) => {
                   if (e.key === "Escape") setOpen(false);
                   else if (e.key === "ArrowDown") { e.preventDefault(); setI((i + 1) % Math.max(1, actions.length)); }
                   else if (e.key === "ArrowUp") { e.preventDefault(); setI((i - 1 + actions.length) % Math.max(1, actions.length)); }
-                  else if (e.key === "Enter" && actions[i]) go(actions[i].href);
+                  else if (e.key === "Enter" && !reply && actions[i]) go(actions[i].href);
                 }} />
               <kbd className="text-xs text-muted bg-soft border border-line rounded-md px-1.5 py-0.5 font-sans">Esc</kbd>
             </div>
-            <ul className="max-h-[50vh] overflow-y-auto p-2" role="listbox">
+            {reply && (
+              <div className="m-2 p-4 rounded-xl bg-primary-soft/60 border border-line max-h-[50vh] overflow-y-auto" aria-live="polite">
+                <div className="flex items-center gap-2 text-xs font-semibold text-primary mb-2"><Sparkles className="w-4 h-4" />Trả lời của AI</div>
+                <p className="text-sm whitespace-pre-wrap text-fg">{reply.answer.replace(/\*\*/g, "")}</p>
+                <div className="flex gap-2 mt-3">
+                  {reply.href && <button type="button" className="btn-primary" onClick={() => go(reply.href!)}>Mở trang chi tiết</button>}
+                  <button type="button" className="btn-outline" onClick={() => { setReply(null); input.current?.focus(); }}>Hỏi tiếp</button>
+                </div>
+              </div>
+            )}
+            <ul className={`max-h-[50vh] overflow-y-auto p-2 ${reply ? "hidden" : ""}`} role="listbox">
               {actions.map((a, k) => (
                 <li key={a.href} role="option" aria-selected={k === i}>
                   <button type="button" onMouseEnter={() => setI(k)} onClick={() => go(a.href)}
