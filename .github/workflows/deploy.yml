@@ -3,7 +3,7 @@ name: Deploy medicallad.vn
 # Mỗi lần push main: kiểm thử DB, áp supabase/schema.sql lên DB thật, build Next.js (standalone)
 # rồi đưa lên hosting AZDIGI qua SSH và khởi động lại app Node.js trên cPanel.
 # Secrets cần đặt (GitHub → Settings → Secrets and variables → Actions):
-#   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, POSTGRES_URL
+#   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, POSTGRES_URL, ANTHROPIC_API_KEY (Hỏi AI ở Ctrl K)
 #   SSH_HOST, SSH_PORT, SSH_USER, SSH_KEY (khóa riêng, dạng OpenSSH), SSH_PASSPHRASE (nếu khóa có mật khẩu),
 #   APP_DIR (thư mục app trên hosting, vd /home/user/medicallad)
 on:
@@ -23,6 +23,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       SITE_URL: https://medicallad.vn
       NEXT_OUTPUT: standalone
       SSH_HOST: ${{ secrets.SSH_HOST }}
@@ -48,7 +49,7 @@ jobs:
           # Biến môi trường cho app trên hosting (server.js tự đọc .env), khỏi phải thêm tay trong cPanel
           umask 077
           : > .next/standalone/.env
-          for k in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY; do
+          for k in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY ANTHROPIC_API_KEY; do
             if [ -n "${!k}" ]; then printf '%s=%s\n' "$k" "${!k}" >> .next/standalone/.env; fi
           done
           echo "Đã ghi $(wc -l < .next/standalone/.env) biến vào .env"
