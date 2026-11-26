@@ -315,4 +315,13 @@ html, body { overscroll-behavior-y: none; }
   [data-density="compact"] .btn-primary, [data-density="compact"] .btn-outline { min-height: 2rem; padding: 0.25rem 0.75rem; border-radius: 4px; box-shadow: none; }
   [data-density="compact"] .input { min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: 4px; }
   [data-density="compact"] .label { margin-bottom: 2px; }
+  /* Chữ hệ thống gọn, đậm nét như phần mềm bệnh viện (Be Vietnam Pro rộng, mảnh) */
+  [data-density="compact"] body { font-family: "Segoe UI", Arial, Tahoma, sans-serif; font-size: 14px; color: var(--c-fg); }
+  [data-density="compact"] main h1 { font-size: 1.25rem; line-height: 1.75rem; }
+  [data-density="compact"] main h2, [data-density="compact"] main h3 { font-size: 1rem; }
+  [data-density="compact"] .text-muted { color: color-mix(in srgb, var(--c-muted) 70%, var(--c-fg)); }
+  /* Form: nhãn bên trái ô, xếp hàng ngang như phần mềm LIS */
+  [data-density="compact"] label:has(> .label + .input) { display: grid; grid-template-columns: minmax(84px, 32%) 1fr; align-items: center; column-gap: 8px; }
+  [data-density="compact"] label:has(> .label + textarea.input) { align-items: start; }
+  [data-density="compact"] label:has(> .label + .input) > .label { margin: 0; font-size: 13px; font-weight: 600; color: var(--c-fg); }
 }
