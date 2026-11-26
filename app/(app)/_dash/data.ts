@@ -21,7 +21,6 @@ export type Row = {
 export type DashData = {
   kpi: { open: Kpi; overdue: Kpi; done: Kpi; devicesOk: Kpi; month: number };
   summary: { overdue: number; urgent: number; today: number };
-  hero: { onTime: number | null; avgHours: number | null; plans30: number };
   months: { m: string; label: string; created: number; done: number }[];
   devices: { total: number; by: { k: DeviceState; n: number }[] };
   plans: { id: string; title: string; place: string; due: string; days: number }[];
@@ -81,9 +80,6 @@ export function buildDashboard(
   });
 
   // Đúng hạn + thời gian xử lý trung bình của 90 ngày gần nhất
-  const recentDone = doneDays.filter((x) => ms(x.t.completed_at!) > now - 90 * DAY).map((x) => x.t);
-  const timed = recentDone.filter((t) => t.scheduled_end);
-  const in30 = addDay(today, 30);
   const activePlans = [...plans].sort((a, b) => a.next_due.localeCompare(b.next_due));
 
   // Thiết bị cần chú ý: phiếu quá hạn/khẩn cấp đang mở, hoặc sửa nhiều lần trong 90 ngày
@@ -136,11 +132,6 @@ export function buildDashboard(
       month: +month.slice(5),
     },
     summary: { overdue: overdueN, urgent: open.filter((t) => t.priority === "urgent").length, today: scheduledToday.filter((t) => t.status !== "done").length },
-    hero: {
-      onTime: timed.length ? Math.round((timed.filter((t) => ms(t.completed_at!) <= ms(t.scheduled_end!)).length / timed.length) * 100) : null,
-      avgHours: recentDone.length ? recentDone.reduce((s, t) => s + (ms(t.completed_at!) - ms(t.created_at)), 0) / recentDone.length / 36e5 : null,
-      plans30: activePlans.filter((p) => p.next_due <= in30).length,
-    },
     months,
     devices: { total: devices.length, by },
     plans: activePlans.slice(0, 5).map((p) => ({

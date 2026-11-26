@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckCircle2, ClipboardList, FilePlus2, Hourglass, PackageX, Phone, PieChart, ShoppingCart, Tags, Timer, Truck, UserX } from "lucide-react";
-import { brand } from "@/config/brand";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { PrintPreview } from "@/components/PrintPreview";
-import { HeroBanner, MiniStat, StatTile } from "@/components/StatTiles";
+import { MiniStat, StatTile } from "@/components/StatTiles";
 import { Card, DataTable, Empty, Pill } from "@/components/ui";
 import { canStock, getProfile } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
@@ -57,17 +56,6 @@ export default async function ReorderPage({ searchParams }: { searchParams: Prom
           <PrintPreview title="Đề nghị đặt hàng" subtitle={`Ngày ${today.split("-").reverse().join("/")}`} header={header} rows={table} fileName={`De-nghi-dat-hang-${today}`} />
           <ExportExcel fileName={`De-nghi-dat-hang-${today}.xlsx`} header={header} rows={table} />
         </>}
-      />
-      <HeroBanner
-        title={brand.companyName}
-        badge="ĐẶT HÀNG"
-        tone="from-orange-500 via-orange-500 to-rose-500 shadow-orange-500/20"
-        sub={all.length ? <><b className="text-white">{all.length} mã</b> dưới tồn tối thiểu · {nccCount} nhà cung cấp · đặt hết cần khoảng <b className="text-white">{fmtVND(cost)}</b> (giá vốn)</> : "Không có mã nào dưới tồn tối thiểu: kho đang đủ hàng"}
-        statLabel="Tiền đặt hàng ước tính"
-        statValue={fmtVND(cost)}
-        statNote={`${all.filter((i) => i.qty <= 0).length} mã đã hết`}
-        percent={all.length ? Math.round((withNcc / all.length) * 100) : 100}
-        percentLabel="có NCC"
       />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4">
         <StatTile label="Mã cần đặt" value={all.length} note={all.length ? "Dưới tồn tối thiểu" : "Kho đang đủ hàng"} icon={ClipboardList} tone="from-cyan-600 to-sky-500" href={link({ tinh_trang: undefined, ncc: undefined })} />

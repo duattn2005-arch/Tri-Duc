@@ -27,13 +27,13 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
   const [{ data: photos }, { data: parts }, { data: logs }, o] = await Promise.all([
     supabase.from("ticket_photos").select("id, path, created_by").eq("ticket_id", id).order("created_at"),
     supabase.from("ticket_parts").select("id, name, quantity, note, created_by").eq("ticket_id", id).order("created_at"),
-    supabase.from("scan_logs").select("id, action, allowed, reason, created_at, lat, lng, technician:profiles!technician_id(full_name)").eq("ticket_id", id).order("created_at", { ascending: false }),
+    supabase.from("scan_logs").select("id, action, allowed, reason, created_at, technician:profiles!technician_id(full_name)").eq("ticket_id", id).order("created_at", { ascending: false }),
     staff ? getOptions() : null,
   ]);
   const sigs = [
     { kind: "customer" as const, title: "Đại diện khách hàng", path: t.signature_path, name: t.signed_by, at: t.signed_at, canSign: true, who: "" },
-    { kind: "technician" as const, title: "Kỹ thuật viên", path: t.tech_signature_path, name: t.technician?.full_name, at: t.tech_signed_at, canSign: !!t.technician_id && t.technician_id === profile.id, who: "Kỹ thuật viên được giao tự ký trên tài khoản của mình" },
-    { kind: "company" as const, title: "Đại diện Trí Đức (duyệt)", path: t.company_signature_path, name: t.company_signed_name, at: t.company_signed_at, canSign: staff, who: "Quản lý/admin ký duyệt" },
+    { kind: "technician" as const, title: "Kỹ thuật viên", path: t.tech_signature_path, name: t.technician?.full_name, at: t.tech_signed_at, canSign: !!t.technician_id && t.technician_id === profile.id, who: "Chỉ KTV được giao ký" },
+    { kind: "company" as const, title: "Đại diện Trí Đức (duyệt)", path: t.company_signature_path, name: t.company_signed_name, at: t.company_signed_at, canSign: staff, who: "Quản lý/admin ký" },
   ];
   const paths = [...(photos ?? []).map((p) => p.path), ...sigs.flatMap((s) => (s.path ? [s.path] : []))];
   const { data: signed } = paths.length ? await supabase.storage.from("ticket-files").createSignedUrls(paths, 3600) : { data: [] };
@@ -111,7 +111,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
                   </div>
                 ))}
               </div>
-            ) : <p className="text-[15px] lg:text-sm text-muted">Chưa có ảnh. Bấm nút tải ảnh để thêm ảnh hiện trường.</p>}
+            ) : <p className="text-[15px] lg:text-sm text-muted">Chưa có ảnh.</p>}
           </section>
 
           <section className="card p-4 sm:p-5 order-3">
@@ -143,8 +143,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
           </section>
 
           <section className="card p-4 sm:p-5 order-4">
-            <h2 className="font-semibold mb-1">Chữ ký điện tử</h2>
-            <p className="text-[13px] text-muted mb-4">Chữ ký được in vào biên bản sửa chữa kèm tên và thời điểm ký.</p>
+            <h2 className="font-semibold mb-4">Chữ ký điện tử</h2>
             <div className="space-y-5 divide-y divide-line">
               {sigs.map((s) => (
                 <div key={s.kind} className="pt-4 first:pt-0">
@@ -152,7 +151,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
                     <h3 className="text-[15px] lg:text-sm font-semibold">{s.title}</h3>
                     {s.path
                       ? <Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Đã ký</Pill>
-                      : <Pill className="bg-amber-50 text-amber-800 border-amber-200">Chưa ký</Pill>}
+                      : <Pill className="bg-soft text-muted border-line">Chưa ký</Pill>}
                   </div>
                   {s.path && (
                     <div className="mb-3">
@@ -199,7 +198,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-[15px] lg:text-sm text-muted">Chưa có lượt quét QR cho phiếu này.</p>}
+            ) : <p className="text-[15px] lg:text-sm text-muted">Chưa có lượt quét.</p>}
           </section>
         </div>
       </div>

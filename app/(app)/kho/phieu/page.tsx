@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowDownToLine, ArrowUpFromLine, CalendarDays, ChartColumn, FilePlus2, Files, FileWarning, PieChart, Printer, Scale, Trash2, UserRound, Users } from "lucide-react";
-import { brand } from "@/config/brand";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { PrintPreview } from "@/components/PrintPreview";
-import { HeroBanner, MiniStat, StatTile } from "@/components/StatTiles";
+import { MiniStat, StatTile } from "@/components/StatTiles";
 import { ActionButton } from "@/components/forms";
 import { Card, DataTable, Pill } from "@/components/ui";
 import { canStock, getProfile, isStockKeeper } from "@/lib/auth";
@@ -82,16 +81,6 @@ export default async function StockDocsPage({ searchParams }: { searchParams: Pr
           <ExportExcel fileName={`MISA-kho-${ym}.xlsx`} header={misaHeader} rows={misaRows} label="Xuất file cho MISA" />
           <Link href="/kho/lap-phieu" className="btn-primary"><FilePlus2 className="w-4 h-4" />Lập phiếu</Link>
         </>}
-      />
-      <HeroBanner
-        title={brand.companyName}
-        badge="PHIẾU KHO"
-        sub={<>Tháng <b className="text-white">{mm}</b> · {all.length} phiếu · {ins.length} nhập, {outs.length} xuất</>}
-        statLabel="Chênh lệch nhập − xuất"
-        statValue={fmtVND(sum(ins) - sum(outs))}
-        statNote={`Nhập ${fmtShortVND(sum(ins))} · Xuất ${fmtShortVND(sum(outs))}`}
-        percent={ins.length ? Math.round(((ins.length - missing) / ins.length) * 100) : undefined}
-        percentLabel="có hóa đơn"
       />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4">
         <StatTile label="Tổng phiếu" value={all.length} note={`Tháng ${mm}`} icon={Files} tone="from-cyan-600 to-sky-500" href={link({ loai: undefined, hoa_don: undefined })} />

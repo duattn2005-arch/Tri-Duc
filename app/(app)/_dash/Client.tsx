@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Bell, ChevronDown, ChevronLeft, ChevronRight, Moon, Plus, Search, Sun, Sunset } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { CountUp } from "@/components/CountUp";
 import { DeviceImage, Empty, PriorityBadge, StatusBadge, UserAvatar } from "@/components/ui";
 import type { Product } from "@/lib/catalog";
@@ -14,56 +14,21 @@ import { deviceStateLabel, type DashData, type DeviceState, type Kpi, type Row }
 const tz = "Asia/Ho_Chi_Minh";
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 
-// Header: lời chào theo giờ VN + ngày, tìm kiếm toàn hệ thống (Ctrl K), chuông, tài khoản
-export function Topbar({ name, avatar, unread, summary }: { name: string; avatar?: string | null; unread: number; summary: DashData["summary"] }) {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
-  const h = +now.toLocaleString("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" });
-  const [hello, Icon, iconCls] = h < 11 ? ["Chào buổi sáng", Sun, "text-amber-500"] : h < 18 ? ["Chào buổi chiều", Sunset, "text-orange-500"] : ["Chào buổi tối", Moon, "text-primary"];
-  const date = now.toLocaleDateString("vi-VN", { timeZone: tz, weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const first = name.trim().split(" ").pop() || "bạn";
-
-  // Chuông rung nhẹ khi có thông báo mới
-  const prev = useRef(-1);
-  const [ring, setRing] = useState(0);
-  useEffect(() => {
-    if (unread > 0 && unread > prev.current) setRing((r) => r + 1);
-    prev.current = unread;
-  }, [unread]);
-
+// Tiêu đề: ngày + việc cần chú ý (quá hạn, khẩn, lịch hôm nay)
+export function Topbar({ summary }: { summary: DashData["summary"] }) {
+  const date = new Date().toLocaleDateString("vi-VN", { timeZone: tz, weekday: "long", day: "numeric", month: "numeric", year: "numeric" });
   const parts = [
     summary.overdue > 0 && <b key="o" className="text-danger font-semibold">{summary.overdue} phiếu quá hạn</b>,
     summary.urgent > 0 && <b key="u" className="text-danger font-semibold">{summary.urgent} phiếu khẩn cấp</b>,
     summary.today > 0 && <b key="t" className="text-fg font-semibold">{summary.today} lịch hẹn hôm nay</b>,
   ].filter(Boolean);
-
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 mb-5">
-      <div className="min-w-0">
-        <h1 className="text-[22px] lg:text-[28px] font-bold tracking-tight leading-tight flex items-center gap-2" suppressHydrationWarning>
-          {hello}, {first}<Icon className={`w-6 h-6 lg:w-7 lg:h-7 shrink-0 ${iconCls}`} />
-        </h1>
-        <p className="text-sm text-muted mt-1 text-pretty" suppressHydrationWarning>
-          <span className="first-letter:uppercase inline-block">{date}</span>
-          <span className="hidden sm:inline"> · </span>
-          <span className="block sm:inline">{parts.length ? <>Có {parts.map((p, i) => <span key={i}>{i ? (i === parts.length - 1 ? " và " : ", ") : ""}{p}</span>)}.</> : "Không có phiếu quá hạn hay khẩn cấp."}</span>
-        </p>
-      </div>
-      <div className="hidden lg:flex items-center gap-2.5">
-        <button type="button" onClick={() => window.dispatchEvent(new Event("open-command"))} className="flex items-center gap-2.5 w-[300px] xl:w-[400px] h-11 pl-3.5 pr-2 rounded-xl bg-surface border border-line text-sm text-subtle hover:border-primary-line transition" aria-label="Tìm kiếm (Ctrl K)">
-          <Search className="w-4 h-4" /><span className="flex-1 text-left">Tìm phiếu sửa chữa, trang, thao tác…</span>
-          <kbd className="text-xs text-muted bg-soft border border-line rounded-md px-1.5 py-0.5 font-sans">Ctrl K</kbd>
-        </button>
-        <Link href="/thong-bao" aria-label={unread ? `Thông báo, ${unread} chưa đọc` : "Thông báo"} className="relative w-11 h-11 rounded-xl bg-surface border border-line flex items-center justify-center text-muted hover:text-primary hover:border-primary-line transition">
-          <Bell key={ring} className={`w-5 h-5 ${ring ? "animate-bell" : ""}`} />
-          {unread > 0 && <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-accent text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-bg tabular-nums">{unread > 99 ? "99+" : unread}</span>}
-        </Link>
-        <button type="button" onClick={() => window.dispatchEvent(new Event("open-account-menu"))} className="flex items-center gap-2 h-11 pl-1.5 pr-3 rounded-xl bg-surface border border-line hover:border-primary-line transition" aria-label="Tài khoản">
-          <UserAvatar name={name} path={avatar} size={32} className="bg-primary text-white" />
-          <span className="text-sm font-semibold">{first}</span>
-          <ChevronDown className="w-4 h-4 text-muted" />
-        </button>
-      </div>
+    <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-4">
+      <h1 className="text-xl lg:text-2xl font-bold tracking-tight">Tổng quan</h1>
+      <p className="text-sm text-muted" suppressHydrationWarning>
+        <span className="first-letter:uppercase inline-block">{date}</span>
+        {parts.length > 0 && <> · {parts.map((p, i) => <span key={i}>{i ? ", " : ""}{p}</span>)}</>}
+      </p>
     </header>
   );
 }
@@ -89,7 +54,6 @@ export function KpiCard({ label, kpi, icon, tone, href, goodUp, alert = false }:
         </p>
         <p className="text-xs text-muted mt-1.5 leading-snug">{d === 0 ? `Không đổi ${kpi.sub}` : kpi.sub}</p>
       </div>
-      <ArrowRight className="absolute top-4 right-4 w-4 h-4 text-primary opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition" />
     </Link>
   );
 }

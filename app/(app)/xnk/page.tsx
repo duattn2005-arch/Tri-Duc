@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { AlarmClock, CalendarClock, ClipboardList, Lightbulb, Ship, Sparkles } from "lucide-react";
-import { brand } from "@/config/brand";
 import { hrefWith } from "@/components/FilterChips";
 import { PageHeader } from "@/components/PageHeader";
-import { HeroBanner, MiniStat } from "@/components/StatTiles";
+import { MiniStat } from "@/components/StatTiles";
 import { Card, DataTable, Pill } from "@/components/ui";
 import { requireModule } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
@@ -61,10 +60,6 @@ export default async function XnkDashboard({ searchParams }: { searchParams: Pro
           <Link href="/xnk/ke-hoach" className="btn-outline">Kế hoạch nhập hàng</Link>
           <Link href="/xnk/san-pham-moi?tao=1" className="btn-outline">＋ Sản phẩm mới</Link>
         </>} />
-      <HeroBanner title={brand.companyName} badge="XUẤT NHẬP KHẨU" tone="from-cyan-600 via-sky-600 to-indigo-600 shadow-sky-600/20"
-        sub={<><b className="text-white">{open.length}</b> PO đang xử lý · {transit.length} lô đang về · {lateList.length} lô trễ hạn</>}
-        statLabel="Giá trị PO đang xử lý" statValue={byCurrency(open)} statNote={`${soon.length} lô về trong 14 ngày`}
-        percent={orders.length ? Math.round((done.length / orders.length) * 100) : 0} percentLabel="đã nhận" />
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
         <MiniStat label="PO đang xử lý" value={open.length} note={byCurrency(open)} icon={ClipboardList} tone="primary" href={hrefWith("/xnk", params, { tab: undefined })} />
         <MiniStat label="Hàng đang về" value={transit.length} note="Đang về + thông quan" icon={Ship} tone="sky" href={hrefWith("/xnk", params, { tab: "ve" })} />

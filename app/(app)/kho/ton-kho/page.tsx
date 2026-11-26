@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowDownToLine, ArrowUpFromLine, Boxes, CalendarClock, CalendarX2, ChartColumn, FilePlus2, Hourglass, PackageCheck, PackageX, PieChart, Settings2, ShieldCheck, Tag, TriangleAlert, Wallet, Warehouse } from "lucide-react";
-import { brand } from "@/config/brand";
 import { PrintPreview } from "@/components/PrintPreview";
-import { HeroBanner, MiniStat, StatTile } from "@/components/StatTiles";
+import { MiniStat, StatTile } from "@/components/StatTiles";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
 import { BarList, GroupDonut, InOutChart } from "../Charts";
 import { createClient } from "@/lib/supabase/server";
@@ -86,16 +85,6 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
           <ExportExcel fileName={`Ton-kho-${ym}.xlsx`} header={header} rows={table} />
           <Link href="/kho/lap-phieu" className="btn-primary"><FilePlus2 className="w-4 h-4" />Lập phiếu</Link>
         </>}
-      />
-      <HeroBanner
-        title={brand.companyName}
-        badge="KHO"
-        sub={<>Tồn kho tháng <b className="text-white">{mm}</b> · {base.length} mã hàng · {warehouses.length || 1} kho</>}
-        statLabel="Giá trị tồn"
-        statValue={fmtVND(totalValue)}
-        statNote={`${below + out} mã cần đặt thêm`}
-        percent={base.length ? Math.round((enough / base.length) * 100) : 0}
-        percentLabel="đủ hàng"
       />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4">
         <StatTile label="Tổng mã hàng" value={base.length} note={`Tháng ${mm}`} icon={Boxes} tone="from-cyan-600 to-sky-500" href={link({ duoi: undefined, tinh_trang: undefined })} />
@@ -236,16 +225,6 @@ function LotView({ all, lots, warehouses, params, today }: { all: StockItem[]; l
           <ExportExcel fileName={`Ton-kho-theo-lo-${today}.xlsx`} header={lotHeader} rows={lotRows} />
           <Link href="/kho/lap-phieu" className="btn-primary"><FilePlus2 className="w-4 h-4" />Lập phiếu</Link>
         </>}
-      />
-      <HeroBanner
-        title={brand.companyName}
-        badge="KHO · LÔ"
-        sub={<>Tồn theo kho / lô đến ngày <b className="text-white">{fmtDay(today)}</b> · {base.length} lô/serial · {byWh.filter((w) => w.value).length} kho có hàng</>}
-        statLabel="Giá trị tồn theo lô"
-        statValue={fmtVND(base.reduce((s, r) => s + r.value, 0))}
-        statNote={`${n("het")} lô đã hết hạn`}
-        percent={base.length ? Math.round((good / base.length) * 100) : 0}
-        percentLabel="còn hạn"
       />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4">
         <StatTile label="Tổng lô / serial" value={base.length} note={`${warehouses.length} kho`} icon={Boxes} tone="from-cyan-600 to-sky-500" href={link({ han: undefined })} />

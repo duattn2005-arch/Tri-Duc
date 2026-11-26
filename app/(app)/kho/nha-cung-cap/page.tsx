@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation";
 import { ArrowDownToLine, Ban, Building2, CircleCheck, Files, MapPin, Package, PackageSearch, Pencil, Phone, PieChart, Plus, ShoppingCart, Tags, UserRound } from "lucide-react";
-import { brand } from "@/config/brand";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { PrintPreview } from "@/components/PrintPreview";
-import { HeroBanner, MiniStat, StatTile } from "@/components/StatTiles";
+import { MiniStat, StatTile } from "@/components/StatTiles";
 import { ActionForm, Modal } from "@/components/forms";
 import { Card, DataTable, Pill } from "@/components/ui";
 import { canStock, getProfile, isStockKeeper } from "@/lib/auth";
@@ -88,16 +87,6 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
             </Modal>
           )}
         </>}
-      />
-      <HeroBanner
-        title={brand.companyName}
-        badge="NHÀ CUNG CẤP"
-        sub={<><b className="text-white">{all.length}</b> nhà cung cấp · {active} đang giao dịch · {assigned}/{stock.length} mặt hàng đã gán nơi mua</>}
-        statLabel="Giá trị nhập 12 tháng"
-        statValue={fmtVND(totalIn)}
-        statNote={`${[...docs.values()].reduce((a, b) => a + b, 0)} phiếu nhập`}
-        percent={stock.length ? Math.round((assigned / stock.length) * 100) : 0}
-        percentLabel="đã gán"
       />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4">
         <StatTile label="Tổng nhà cung cấp" value={all.length} note="Đã khai báo" icon={Building2} tone="from-cyan-600 to-sky-500" href={link({ trang_thai: undefined })} />

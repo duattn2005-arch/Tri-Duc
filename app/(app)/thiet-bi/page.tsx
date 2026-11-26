@@ -190,7 +190,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
         <ListToolbar key="kh" search="Tìm tên, địa chỉ, người liên hệ..." />
         <DataTable
           rows={allCustomers as Customer[]}
-          empty={term ? "Không có khách hàng khớp từ khóa. Thử từ khác hoặc xóa ô tìm." : "Chưa có khách hàng. Bấm Thêm khách hàng để tạo mới."}
+          empty={term ? "Không có khách hàng khớp từ khóa." : "Chưa có khách hàng."}
           columns={[
             { header: "Khách hàng", cell: (c) => <span className="font-semibold wrap-break-word">{c.name}</span> },
             { header: "Địa chỉ", icon: MapPin, cell: (c) => <span className="wrap-break-word">{c.address ?? "—"}</span> },
@@ -215,7 +215,6 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title="Thiết bị & Mã QR"
-        subtitle="Thiết bị tại bệnh viện, phòng khám và tem QR để quét"
         actions={staff && (
           <>
             <button form="print-form" className="btn-outline hidden lg:inline-flex"><Printer className="w-4 h-4" />In tem đã chọn</button>
@@ -231,7 +230,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
       <ListToolbar key="tb" search="Tìm mã, tên, serial..." />
       <DataTable
         rows={(devices ?? []) as Device[]}
-        empty={term ? "Không có thiết bị khớp từ khóa. Thử từ khác hoặc xóa ô tìm." : "Chưa có thiết bị. Bấm Thêm thiết bị để tạo mới và in tem QR."}
+        empty={term ? "Không có thiết bị khớp từ khóa." : "Chưa có thiết bị."}
         columns={[
           {
             header: "Thiết bị", cell: (d) => (

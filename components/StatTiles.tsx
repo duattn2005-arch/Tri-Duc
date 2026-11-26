@@ -23,52 +23,6 @@ export function StatTile({ label, value, note, icon: Icon, tone, href }: { label
   return href ? <Link href={href} className="block h-full rounded-2xl">{body}</Link> : body;
 }
 
-// Băng chào gradient đầu trang: chữ cái đầu, tiêu đề, dòng phụ, số nổi bật bên phải và vòng % (giống Tổng quan MedEQ)
-export function HeroBanner({ title, badge, sub, statLabel, statValue, statNote, percent, percentLabel, tone = "from-sky-600 via-sky-500 to-indigo-600 shadow-sky-600/20" }: {
-  title: string; badge?: string; sub: React.ReactNode; statLabel?: string; statValue?: string; statNote?: string; percent?: number; percentLabel?: string; tone?: string;
-}) {
-  const R = 32, C = 2 * Math.PI * R;
-  return (
-    <div className={`relative mb-4 overflow-hidden rounded-3xl bg-gradient-to-br ${tone} p-5 text-white shadow-lg sm:p-6`}>
-      <span aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10" />
-      <span aria-hidden className="pointer-events-none absolute -bottom-24 right-40 h-56 w-56 rounded-full bg-indigo-400/20" />
-      <div className="relative flex flex-wrap items-center justify-between gap-5">
-        <div className="flex min-w-0 items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-2xl font-extrabold ring-1 ring-white/30">{title.charAt(0)}</span>
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2">
-              <span className="text-lg font-extrabold tracking-tight sm:text-xl">{title}</span>
-              {badge && <span className="rounded-md bg-white/20 px-2 py-0.5 text-[11px] font-bold ring-1 ring-white/25">{badge}</span>}
-            </p>
-            <p className="mt-1 text-xs text-white/85 sm:text-sm">{sub}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-6">
-          {statLabel && (
-            <div className="hidden text-right sm:block">
-              <p className="text-xs font-semibold text-white/80">{statLabel}</p>
-              <p className="text-lg font-extrabold tabular-nums">{statValue}</p>
-              {statNote && <p className="text-[11px] text-white/75">{statNote}</p>}
-            </div>
-          )}
-          {percent != null && (
-            <div className="relative h-20 w-20 shrink-0">
-              <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90" aria-hidden>
-                <circle cx="40" cy="40" r={R} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="8" />
-                <circle cx="40" cy="40" r={R} fill="none" stroke="white" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${(percent / 100) * C} ${C}`} />
-              </svg>
-              <span className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-lg font-extrabold leading-none tabular-nums">{percent}%</span>
-                {percentLabel && <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/80">{percentLabel}</span>}
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // Bảng màu đầy đủ tên class (Tailwind không nhận class ghép chuỗi)
 const tones = {
   primary: { bar: "before:bg-primary", icon: "bg-primary-soft text-primary-strong", num: "text-primary-strong" },

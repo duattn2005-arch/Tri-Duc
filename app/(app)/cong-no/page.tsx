@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { FileText, HandCoins, Pencil, Plus, Printer, Upload, Users, Wallet } from "lucide-react";
-import { brand } from "@/config/brand";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
-import { HeroBanner, MiniStat } from "@/components/StatTiles";
+import { MiniStat } from "@/components/StatTiles";
 import { ActionForm, Modal } from "@/components/forms";
 import { DataTable, Pill } from "@/components/ui";
 import { requireModule } from "@/lib/auth";
@@ -64,16 +63,6 @@ export default async function DebtPage({ searchParams }: { searchParams: Promise
           <Link href="/khach-hang" className="btn-outline"><Plus className="w-4 h-4" />Thêm khách hàng</Link>
           {write && <Link href="/ke-toan/phai-thu?tao=1" className="btn-primary"><FileText className="w-4 h-4" />Tạo hóa đơn phải thu</Link>}
         </>}
-      />
-      <HeroBanner
-        title={brand.companyName}
-        badge="CÔNG NỢ"
-        sub={<><b className="text-white">{owing.length}</b> khách còn nợ · {range.label}</>}
-        statLabel="Tổng phải thu"
-        statValue={fmtVND(total)}
-        statNote={`Phát sinh trong kỳ ${fmtVND(active.reduce((a, r) => a + r.increase, 0))}`}
-        percent={active.length ? Math.round((owing.length / active.length) * 100) : 0}
-        percentLabel="còn nợ"
       />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <MiniStat label="Tổng phải thu" value={fmtVND(total)} note="Dư cuối kỳ > 0" icon={HandCoins} tone="rose" href={link({ trang_thai: "con_no" })} />

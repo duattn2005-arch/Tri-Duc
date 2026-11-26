@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, BadgeAlert, Landmark, Send, Wallet } from "lucide-react";
-import { brand } from "@/config/brand";
 import { hrefWith } from "@/components/FilterChips";
 import { PageHeader } from "@/components/PageHeader";
-import { HeroBanner, MiniStat } from "@/components/StatTiles";
+import { MiniStat } from "@/components/StatTiles";
 import { Card, DataTable, Pill } from "@/components/ui";
 import { requireModule } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
@@ -59,7 +58,6 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const loanSoon = loans.filter((l) => l.due_date <= addDays(today, 30));
   const pending = (pr ?? []).filter((p) => p.status === "pending");
   const fund = (f: string) => (vo ?? []).filter((v) => v.fund === f).reduce((a, v) => a + (v.kind === "thu" ? 1 : -1) * Number(v.amount), 0);
-  const limitTotal = (banks ?? []).reduce((a, b) => a + Number(b.limit_amount), 0);
 
   // Dòng tiền dự kiến 8 tuần: thu = phải thu đến hạn (quá hạn tính vào tuần đầu), chi = phải trả + gốc vay đến hạn + đề nghị đã duyệt
   const weeks = Array.from({ length: 8 }, (_, w) => {
@@ -92,10 +90,6 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
           <Link href="/ke-toan/thu-chi?tao=1" className="btn-outline">Phiếu thu / chi</Link>
           <Link href="/ke-toan/khoan-vay" className="btn-outline">Khoản vay</Link>
         </>} />
-      <HeroBanner title={brand.companyName} badge="KẾ TOÁN" tone="from-emerald-600 via-teal-500 to-cyan-600 shadow-emerald-600/20"
-        sub={<>Phải thu <b className="text-white">{fmtVND(sumR(recv))}</b> · phải trả {fmtVND(sumR(pay))} · dư nợ vay {fmtVND(loanTotal)}</>}
-        statLabel="Số dư quỹ" statValue={fmtVND(fund("tien_mat") + fund("ngan_hang"))} statNote={`Tiền mặt ${fmtVND(fund("tien_mat"))}`}
-        percent={limitTotal ? Math.round((loanTotal / limitTotal) * 100) : 0} percentLabel="hạn mức" />
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
         <MiniStat label="Phải thu còn lại" value={fmtVND(sumR(recv))} note={`${recv.length} hóa đơn`} icon={ArrowDownLeft} tone="emerald" href="/ke-toan/phai-thu" />
         <MiniStat label="Phải trả còn lại" value={fmtVND(sumR(pay))} note={`${pay.length} hóa đơn`} icon={ArrowUpRight} tone="amber" href="/ke-toan/phai-tra" />

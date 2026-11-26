@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ChevronDown, ChevronLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronDown, ChevronLeft, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import type { Levels } from "@/lib/records";
 import { getVisibleNav, getVisibleSecondaryNav, getBottomNav, navItems, navGroups, navGroupMeta, navTone } from "@/config/nav";
 import { brand } from "@/config/brand";
@@ -73,13 +73,6 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
     try { localStorage.setItem("sidebar", collapsed ? "mo" : "thu-gon"); } catch {}
   };
 
-  // Nút avatar trên header trang (Tổng quan, máy tính) mở cùng menu tài khoản
-  useEffect(() => {
-    const open = () => setMenu(true);
-    window.addEventListener("open-account-menu", open);
-    return () => window.removeEventListener("open-account-menu", open);
-  }, []);
-
   // Sidebar đầy đủ (chỉ máy tính, chưa thu gọn); còn lại là rail chỉ icon + tooltip
   const showWide = collapsed ? "hidden" : "hidden lg:block";
   const showRail = collapsed ? "" : "lg:hidden";
@@ -91,12 +84,18 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
           <Image src="/icon-192.png" alt={brand.shortName} width={36} height={36} className={`rounded-lg ${showRail}`} />
           <span className={showWide}><BrandLogo height={48} /></span>
         </Link>
+        <div className="px-3 pt-3">
+          <button type="button" onClick={() => window.dispatchEvent(new Event("open-command"))} aria-label="Tìm kiếm (Ctrl K)" title="Tìm kiếm (Ctrl K)"
+            className={`flex w-full items-center justify-center gap-2 h-10 rounded-xl border border-line text-sm text-subtle hover:border-primary-line hover:text-fg transition ${collapsed ? "" : "lg:justify-start lg:px-3"}`}>
+            <Search className="w-4 h-4 shrink-0" /><span className={`flex-1 text-left ${showWide}`}>Tìm…</span><kbd className={`text-[11px] font-sans text-muted ${showWide}`}>Ctrl K</kbd>
+          </button>
+        </div>
         <nav className={`flex-1 overflow-y-auto no-scrollbar px-3 py-2 ${collapsed ? "" : "lg:px-3"}`} aria-label="Điều hướng chính">
           {navGroups.map((g) => {
             const all = visibleNav.filter((n) => n.group === g);
             const items = all.filter((n) => !n.sub);
             if (!items.length) return null;
-            const { icon: GIcon, tone } = navGroupMeta[g];
+            const { icon: GIcon } = navGroupMeta[g];
             const groupOn = all.some((n) => isActive(path, n.href));
             const open = (openGroup === undefined ? activeGroup : openGroup) === g;
             const groupBadge = items.reduce((s, n) => s + (badges[n.href] ?? 0), 0);
@@ -105,22 +104,21 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
                 {/* Máy tính: nhóm mở/đóng, mục con có chấm + đường kẻ dọc */}
                 <div className={showWide}>
                   <button type="button" onClick={() => setOpenGroup(open ? null : g)} aria-expanded={open}
-                    className={`group flex w-full items-center gap-3 h-11 px-2 rounded-xl text-[15px] font-semibold transition ${groupOn ? "bg-primary-soft text-primary-strong" : "text-fg hover:bg-soft"}`}>
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition group-hover:scale-105 ${tone}`}><GIcon className="w-[18px] h-[18px]" /></span>
+                    className={`flex w-full items-center gap-3 h-10 px-3 rounded-xl text-[15px] font-semibold transition ${groupOn ? "text-primary-strong" : "text-fg hover:bg-soft"}`}>
+                    <GIcon className={`w-[18px] h-[18px] shrink-0 ${groupOn ? "text-primary" : "text-muted"}`} />
                     <span className="flex-1 text-left">{g}</span>
                     {!open && groupBadge > 0 && <span className="min-w-5 h-5 px-1.5 rounded-full bg-accent text-white text-[11px] font-bold flex items-center justify-center tabular-nums">{count(groupBadge)}</span>}
                     <ChevronDown className={`w-4 h-4 shrink-0 transition-transform duration-300 ${open ? "rotate-180 text-primary" : "text-subtle"}`} />
                   </button>
                   {open && (
-                    <ul className="ml-[1.65rem] mt-0.5 mb-1 space-y-0.5 border-l-2 border-line pl-3 animate-page-in">
+                    <ul className="mt-0.5 mb-1 space-y-0.5">
                       {items.map(({ href, label }) => {
                         const on = isActive(path, href);
                         const n = badges[href] ?? 0;
                         return (
                           <li key={href}>
                             <Link href={href} aria-current={on ? "page" : undefined}
-                              className={`group/c -ml-[0.95rem] flex w-[calc(100%+0.95rem)] items-center gap-2.5 rounded-lg border-l-2 px-3 py-2 text-[14px] font-semibold transition ${on ? "border-primary bg-primary-soft text-primary-strong" : "border-transparent text-muted hover:bg-soft hover:text-fg"}`}>
-                              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${on ? "bg-primary" : "bg-line-strong group-hover/c:bg-primary"}`} />
+                              className={`flex items-center gap-2.5 rounded-lg pl-[2.6rem] pr-3 py-2 text-[14px] font-medium transition ${on ? "bg-primary-soft text-primary-strong font-semibold" : "text-muted hover:bg-soft hover:text-fg"}`}>
                               <span className="flex-1">{label}</span>
                               {n > 0 && <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center tabular-nums ${href === "/phieu" ? "bg-primary-soft text-primary-strong" : "bg-accent text-white"}`}>{count(n)}</span>}
                             </Link>
@@ -141,10 +139,9 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
                           href={href}
                           aria-label={label}
                           aria-current={on ? "page" : undefined}
-                          className={`group relative flex items-center justify-center ${collapsed ? "" : "lg:justify-start"} gap-3 h-11 px-2 rounded-xl text-[15px] font-semibold transition active:scale-[0.97] ${on ? "text-white" : "text-fg hover:bg-soft"}`}
+                          className={`group relative flex items-center justify-center ${collapsed ? "" : "lg:justify-start"} gap-3 h-11 px-2 rounded-xl text-[15px] font-semibold transition active:scale-[0.97] ${on ? "bg-primary-soft text-primary-strong" : "text-muted hover:bg-soft hover:text-fg"}`}
                         >
-                          {on && <motion.span layoutId="nav-active" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 shadow-md shadow-sky-600/25" />}
-                          <span className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${on ? "bg-white/20 text-white ring-1 ring-white/30" : `${navTone[href] ?? "bg-soft text-muted"} group-hover:scale-105`}`}><Icon className="w-[18px] h-[18px]" /></span>
+                          <Icon className="relative w-5 h-5 shrink-0" />
                           <span className={`relative flex-1 ${showWide}`}>{label}</span>
                           {n > 0 && <span className={`relative min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold items-center justify-center tabular-nums ${href === "/phieu" ? "bg-primary-soft text-primary-strong" : "bg-accent text-white"} ${collapsed ? "hidden" : "hidden lg:flex"}`}>{count(n)}</span>}
                           {n > 0 && <span className={`absolute top-1.5 right-1/2 translate-x-4 w-2 h-2 rounded-full ring-2 ring-surface ${href === "/phieu" ? "bg-primary" : "bg-accent"} ${showRail}`} />}
@@ -159,8 +156,6 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
             );
           })}
         </nav>
-        {/* Banner cài app chỉ khi màn hình đủ cao, để menu không phải cuộn */}
-        <div className={`px-3 pb-2 space-y-2 hidden ${collapsed ? "" : "[@media(min-width:1024px)_and_(min-height:980px)]:block"}`}><InstallApp banner /></div>
         <div className={`border-t border-line p-2.5 flex flex-col items-center gap-2 ${collapsed ? "" : "lg:flex-row lg:gap-1"}`}>
           <button type="button" onClick={() => setMenu(true)} className={`flex items-center gap-2.5 rounded-2xl p-1.5 hover:bg-soft transition text-left min-w-0 ${collapsed ? "" : "lg:flex-1"}`} aria-label="Tài khoản">
             <UserBadge user={user} size={34} />

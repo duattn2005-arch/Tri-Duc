@@ -126,8 +126,8 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           rows={tickets}
           href={(t) => `/phieu/${t.id}`}
           empty={q || trang_thai || ktv || uu_tien
-            ? "Không có phiếu nào khớp bộ lọc. Thử đổi từ khóa hoặc bỏ bớt điều kiện lọc."
-            : staff ? "Chưa có phiếu nào. Bấm “Tạo phiếu” để bắt đầu." : "Chưa có phiếu nào được giao cho bạn."}
+            ? "Không có phiếu khớp bộ lọc."
+            : staff ? "Chưa có phiếu." : "Chưa có phiếu được giao cho bạn."}
           columns={[
             { header: "Phiếu", cell: (t) => (<div className="min-w-0"><span className="font-mono text-[13px] text-primary">{t.code}</span><p className="font-semibold break-words">{t.title}</p></div>) },
             { header: "Trạng thái", mobile: "badge", cell: (t) => <StatusBadge s={t.status} /> },
