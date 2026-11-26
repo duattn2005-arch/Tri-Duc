@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 // Thanh trạng thái trắng liền với header trắng (giống app thật)
 export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
 
-// Áp chế độ sáng/tối trước khi vẽ trang để không nháy màu (localStorage "theme": light | dark | system)
-const themeScript = `try{var t=localStorage.getItem("theme")||"light";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"}catch(e){}`;
+// Áp chế độ sáng/tối trước khi vẽ trang để không nháy màu (localStorage "theme": light | dark | system) + chế độ Gọn ("density")
+const themeScript = `try{var t=localStorage.getItem("theme")||"light";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";if(localStorage.getItem("density")==="compact")document.documentElement.dataset.density="compact"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

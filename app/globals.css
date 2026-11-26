@@ -297,3 +297,22 @@ html, body { overscroll-behavior-y: none; }
 .btn-3d:active { transform: translateY(3px); box-shadow: 0 1px 0 #066A82, 0 6px 12px -8px rgba(8, 145, 178, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 .btn-3d:disabled { opacity: 0.6; transform: none; }
 .btn-3d:focus-visible { outline: 3px solid rgba(8, 145, 178, 0.4); outline-offset: 2px; }
+
+/* Chế độ Gọn (kiểu phần mềm bệnh viện: dày thông tin, bảng kẻ ô, nút vuông) – chỉ máy tính; bật ở nút thanh bên, lưu localStorage "density" */
+@media (min-width: 1024px) {
+  [data-density="compact"] main { padding-top: 0.75rem; padding-left: 1rem; padding-right: 1rem; }
+  [data-density="compact"] main .space-y-6 > * + *, [data-density="compact"] main .space-y-5 > * + * { margin-top: 0.75rem; }
+  [data-density="compact"] main .gap-6, [data-density="compact"] main .gap-5 { gap: 0.75rem; }
+  [data-density="compact"] main .gap-4 { gap: 0.625rem; }
+  [data-density="compact"] .card { border-radius: 6px; box-shadow: none; border-color: var(--c-line-strong, #cbd5e1); }
+  [data-density="compact"] main .p-6, [data-density="compact"] main .p-5 { padding: 0.75rem; }
+  [data-density="compact"] main .p-4 { padding: 0.625rem; }
+  [data-density="compact"] table { border-collapse: collapse; font-size: 14px; }
+  [data-density="compact"] thead { background: var(--c-soft, #eef3f7); }
+  [data-density="compact"] th { padding: 6px 10px; font-weight: 700; color: var(--c-fg, #102a43); border: 1px solid var(--c-line-strong, #cbd5e1); }
+  [data-density="compact"] td { padding: 5px 10px; border: 1px solid var(--c-line, #e2e8f0); vertical-align: middle; }
+  [data-density="compact"] tbody tr:nth-child(even) { background: color-mix(in srgb, var(--c-soft, #eef3f7) 55%, transparent); }
+  [data-density="compact"] .btn-primary, [data-density="compact"] .btn-outline { min-height: 2rem; padding: 0.25rem 0.75rem; border-radius: 4px; box-shadow: none; }
+  [data-density="compact"] .input { min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: 4px; }
+  [data-density="compact"] .label { margin-bottom: 2px; }
+}

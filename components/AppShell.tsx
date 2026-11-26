@@ -15,7 +15,7 @@ import { InstallApp } from "./InstallApp";
 import { Toaster } from "./Toaster";
 import { Offline } from "./Offline";
 import { Sheet } from "./Sheet";
-import { ThemeButton, ThemeToggle } from "./ThemeToggle";
+import { DensityButton, ThemeButton, ThemeToggle } from "./ThemeToggle";
 import { Realtime } from "./Realtime";
 import { SyncStatus, useSyncState } from "./SyncStatus";
 import { OfflineBoot } from "./OfflineBoot";
@@ -170,6 +170,7 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
             </span>
           </button>
           <ThemeButton className="w-9 h-9 hover:bg-soft" />
+          <DensityButton className="hidden lg:inline-flex w-9 h-9 hover:bg-soft" />
           <button type="button" onClick={toggleCollapsed} className="hidden lg:inline-flex w-9 h-9 items-center justify-center rounded-2xl text-muted hover:text-primary hover:bg-soft transition" aria-label={collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"} title={collapsed ? "Mở rộng" : "Thu gọn"}>
             {collapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
           </button>

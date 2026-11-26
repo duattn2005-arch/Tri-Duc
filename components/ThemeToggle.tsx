@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Rows3, Rows4, Sun } from "lucide-react";
 
 type Mode = "light" | "dark" | "system";
 
@@ -69,6 +69,26 @@ export function ThemeButton({ className = "" }: { className?: string }) {
     <button type="button" onClick={toggle} aria-label={dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"} title={dark ? "Giao diện sáng" : "Giao diện tối"}
       className={`inline-flex items-center justify-center rounded-2xl text-muted hover:text-primary transition active:scale-90 ${className}`}>
       <Icon key={String(dark)} className={`w-5 h-5 animate-fade ${dark ? "text-amber-300" : ""}`} />
+    </button>
+  );
+}
+
+// Nút Gọn / Thoáng (máy tính): Gọn = dày thông tin, bảng kẻ ô kiểu phần mềm bệnh viện
+export function DensityButton({ className = "" }: { className?: string }) {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => setCompact(document.documentElement.dataset.density === "compact"), []);
+  const toggle = () => {
+    const on = !compact;
+    setCompact(on);
+    try { localStorage.setItem("density", on ? "compact" : ""); } catch {}
+    if (on) document.documentElement.dataset.density = "compact";
+    else delete document.documentElement.dataset.density;
+  };
+  const Icon = compact ? Rows3 : Rows4;
+  return (
+    <button type="button" onClick={toggle} aria-pressed={compact} aria-label="Chế độ gọn" title={compact ? "Đang Gọn – bấm để Thoáng" : "Chế độ Gọn (dày thông tin)"}
+      className={`inline-flex items-center justify-center rounded-2xl transition active:scale-90 ${compact ? "text-primary" : "text-muted hover:text-primary"} ${className}`}>
+      <Icon className="w-5 h-5" />
     </button>
   );
 }
