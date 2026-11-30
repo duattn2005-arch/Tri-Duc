@@ -63,7 +63,7 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
 
   const [{ data: photos }, { data: logs }] = await Promise.all([
     supabase.from("ticket_photos").select("path").eq("ticket_id", id).order("created_at").limit(6),
-    supabase.from("scan_logs").select("action, created_at, lat, lng").eq("ticket_id", id).eq("allowed", true).order("created_at"),
+    supabase.from("scan_logs").select("action, created_at").eq("ticket_id", id).eq("allowed", true).order("created_at"),
   ]);
   const signers = [
     { role: "Đại diện khách hàng", name: t.signed_by, path: t.signature_path, at: t.signed_at },

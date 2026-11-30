@@ -36,9 +36,8 @@
         </provider>
     </application>
 
-    <!-- Permissions: mạng, camera quét QR, vị trí check-in / đi viện -->
+    <!-- Permissions: mạng, camera quét QR (không dùng vị trí) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>

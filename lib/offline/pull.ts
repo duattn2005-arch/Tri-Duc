@@ -32,7 +32,7 @@ export async function pullAll(): Promise<void> {
     if (t.error) throw t.error;
     const [d, c, p, tp] = await Promise.all([
       sb.from("devices").select("id,code,name,model,serial,location,qr_token,customer_id"),
-      sb.from("customers").select("id,name,address,lat,lng,radius_m"),
+      sb.from("customers").select("id,name,address"),
       sb.from("profiles").select("id,full_name,role,active"),
       sb.from("ticket_parts").select("*"),
     ]);

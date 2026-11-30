@@ -59,7 +59,7 @@ export function Landing() {
         <Step n={2}>Kéo xuống, chọn <b>Thêm vào MH chính</b> <SquarePlus className="inline w-5 h-5 text-primary align-text-bottom" />.</Step>
         <Step n={3}>Bấm <b>Thêm</b> → mở biểu tượng <b>Trí Đức</b> trên màn hình chính và đăng nhập.</Step>
       </ol>
-      <p className="mt-4 text-xs text-muted">Lần đầu quét QR / lấy vị trí, iPhone sẽ hỏi quyền: bấm <b>Cho phép</b>.</p>
+      <p className="mt-4 text-xs text-muted">Lần đầu quét QR, iPhone sẽ hỏi quyền camera: bấm <b>Cho phép</b>.</p>
     </section>
   );
 
