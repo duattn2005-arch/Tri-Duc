@@ -20,7 +20,7 @@ const money = (n: number) => (n ? Math.round(n).toLocaleString("vi-VN") : "");
 const Section = ({ n, title, children, aside }: { n: string; title: string; children: React.ReactNode; aside?: React.ReactNode }) => (
   <section className="card p-4 lg:p-5">
     <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-      <h2 className="text-base font-bold flex items-center gap-2"><span className="w-7 h-7 rounded-lg bg-primary-soft text-primary text-[13px] font-bold flex items-center justify-center">{n}</span>{title}</h2>
+      <h2 className="text-base font-bold">{n}. {title}</h2>
       {aside}
     </div>
     {children}

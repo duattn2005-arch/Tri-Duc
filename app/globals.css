@@ -315,8 +315,8 @@ html, body { overscroll-behavior-y: none; }
   [data-density="compact"] th { padding: 8px 10px; font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--c-fg); border-bottom: 2px solid var(--c-line-strong); }
   [data-density="compact"] td { padding: 7px 10px; color: var(--c-fg); border-bottom: 1px solid var(--c-line); vertical-align: middle; }
   [data-density="compact"] tbody tr:hover { background: var(--c-primary-soft); }
-  [data-density="compact"] .btn-primary, [data-density="compact"] .btn-outline { min-height: 2rem; padding: 0.25rem 0.75rem; border-radius: 4px; box-shadow: none; }
-  [data-density="compact"] .input { min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: 4px; }
+  [data-density="compact"] .btn-primary, [data-density="compact"] .btn-outline { min-height: 2rem; padding-top: 0.25rem; padding-bottom: 0.25rem; border-radius: 4px; box-shadow: none; }
+  [data-density="compact"] .input { min-height: 2rem; padding-top: 0.25rem; padding-bottom: 0.25rem; border-radius: 4px; }
   [data-density="compact"] .label { margin-bottom: 2px; }
   /* Chữ hệ thống gọn, đậm nét như phần mềm bệnh viện (Be Vietnam Pro rộng, mảnh) */
   [data-density="compact"] body { font-family: "Segoe UI", Arial, Tahoma, sans-serif; font-size: 14px; color: var(--c-fg); }

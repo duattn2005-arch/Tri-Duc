@@ -55,13 +55,13 @@ export const Empty = ({ children = "Chưa có dữ liệu", icon: Icon = Inbox, 
 );
 export const EmptyState = Empty;
 
-// Thẻ có tiêu đề: icon trong ô gradient nhạt, nút/thao tác bên phải
+// Thẻ có tiêu đề: icon nhỏ cạnh tiêu đề, nút/thao tác bên phải
 export function Card({ title, icon: Icon, action, className = "", children }: { title?: React.ReactNode; icon?: LucideIcon; action?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
     <section className={`card p-4 lg:p-5 ${className}`}>
       {(title || action) && (
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-          <h2 className="text-[17px] font-semibold flex items-center gap-2.5">{Icon && <span className="icon-tile w-8 h-8 text-primary"><Icon className="w-[18px] h-[18px]" /></span>}{title}</h2>
+          <h2 className="text-[17px] font-semibold flex items-center gap-2.5">{Icon && <Icon className="w-[18px] h-[18px] text-primary shrink-0" />}{title}</h2>
           {action}
         </div>
       )}
@@ -74,7 +74,7 @@ export function Card({ title, icon: Icon, action, className = "", children }: { 
 export function StatCard({ label, value, icon: Icon, tone = "text-primary", hint, href }: { label: string; value: number; icon: LucideIcon; tone?: string; hint?: React.ReactNode; href?: string }) {
   const body = (
     <>
-      <span className={`icon-tile w-10 h-10 ${tone}`}><Icon className="w-5 h-5" /></span>
+      <Icon className={`w-6 h-6 shrink-0 ${tone}`} />
       <div className="min-w-0">
         <p className="text-2xl font-bold leading-none tabular-nums"><CountUp value={value} /></p>
         <p className="text-[13px] text-muted mt-1 leading-snug">{label}</p>
