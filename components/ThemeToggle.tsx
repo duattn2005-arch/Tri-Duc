@@ -80,7 +80,7 @@ export function DensityButton({ className = "" }: { className?: string }) {
   const toggle = () => {
     const on = !compact;
     setCompact(on);
-    try { localStorage.setItem("density", on ? "compact" : ""); } catch {}
+    try { localStorage.setItem("density", on ? "compact" : "airy"); } catch {}
     if (on) document.documentElement.dataset.density = "compact";
     else delete document.documentElement.dataset.density;
   };

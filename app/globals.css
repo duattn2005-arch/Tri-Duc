@@ -21,8 +21,8 @@
   --c-line: #e2e8f0;
   --c-line-strong: #cbd5e1;
   --c-fg: #102a43;
-  --c-muted: #486581;
-  --c-subtle: #5f7792; /* ≥4.5:1 trên nền trắng (WCAG AA) */
+  --c-muted: #334e68;
+  --c-subtle: #486581; /* ≥7:1 trên nền trắng (WCAG AA) */
   --c-brand: #283891;
   --c-accent: #e31e24; /* đỏ logo Trí Đức: điểm nhấn (badge, chấm báo) */
   --bg-mesh: #f4f8fb;
