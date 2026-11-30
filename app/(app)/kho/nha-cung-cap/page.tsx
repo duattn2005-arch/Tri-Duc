@@ -1,19 +1,18 @@
 import { redirect } from "next/navigation";
-import { ArrowDownToLine, Ban, Building2, CircleCheck, Files, MapPin, Package, PackageSearch, Pencil, Phone, PieChart, Plus, ShoppingCart, Tags, UserRound } from "lucide-react";
+import { ArrowDownToLine, Ban, Building2, CircleCheck, Files, MapPin, Package, PackageSearch, Pencil, Phone, Plus, ShoppingCart, UserRound } from "lucide-react";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { PrintPreview } from "@/components/PrintPreview";
 import { MiniStat, StatTile } from "@/components/StatTiles";
 import { ActionForm, Modal } from "@/components/forms";
-import { Card, DataTable, Pill } from "@/components/ui";
+import { DataTable, Pill } from "@/components/ui";
 import { canStock, getProfile, isStockKeeper } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
 import { fmtShortVND, fmtVND } from "@/lib/sales";
 import { loadStock, loadSuppliers, type Supplier } from "@/lib/stock";
 import { createClient } from "@/lib/supabase/server";
 import { ExportExcel } from "../../bao-cao-kinh-doanh/ExportExcel";
-import { GroupDonut } from "../Charts";
 import { saveSupplier } from "../actions";
 
 type Params = { q?: string; trang_thai?: string };
@@ -66,8 +65,6 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
   const needOrder = all.filter((s) => (low.get(s.id) ?? 0) > 0).length;
   const assigned = stock.filter((i) => i.supplier_id && all.some((s) => s.id === i.supplier_id)).length;
   const totalIn = [...value.values()].reduce((a, b) => a + b, 0);
-  const byValue = all.map((s) => ({ label: s.name, value: value.get(s.id) ?? 0 })).filter((g) => g.value).sort((a, b) => b.value - a.value);
-  const byItems = all.map((s) => ({ label: s.name, value: items.get(s.id) ?? 0 })).filter((g) => g.value).sort((a, b) => b.value - a.value);
   const link = (patch: Partial<Params>) => hrefWith("/kho/nha-cung-cap", params, patch);
 
   const header = ["Mã NCC", "Nhà cung cấp", "Mã số thuế", "Người liên hệ", "Điện thoại", "Email", "Địa chỉ", "Số mặt hàng", "Mã cần đặt", "Giá trị nhập 12 tháng", "Trạng thái"];
@@ -99,10 +96,6 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
         <MiniStat label="Phiếu nhập 12 tháng" value={[...docs.values()].reduce((a, b) => a + b, 0)} note="Từ các nhà cung cấp" icon={Files} tone="violet" href="/kho/phieu?loai=in" />
         <MiniStat label="Mặt hàng đã gán" value={assigned} note="Có nơi mua thường xuyên" icon={Package} tone="emerald" href="/kho/ton-kho" />
         <MiniStat label="Mặt hàng chưa gán" value={stock.length - assigned} note="Gán ở nút Định mức (Tồn kho)" icon={PackageSearch} tone="amber" href="/kho/ton-kho" alert={stock.length - assigned > 0} />
-      </div>
-      <div className="grid lg:grid-cols-2 gap-4 mb-4">
-        <Card title="Giá trị nhập 12 tháng theo nhà cung cấp" icon={PieChart}><GroupDonut groups={byValue} caption="giá trị nhập" empty="Chưa có phiếu nhập trong 12 tháng" /></Card>
-        <Card title="Số mặt hàng theo nhà cung cấp" icon={Tags}><GroupDonut groups={byItems} count caption="mặt hàng" empty="Chưa gán mặt hàng cho nhà cung cấp nào" /></Card>
       </div>
       <ListToolbar
         search="Tìm tên, mã, người liên hệ, điện thoại, MST…"

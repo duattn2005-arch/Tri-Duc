@@ -361,6 +361,8 @@ const qs = (await db.query(`select status, approved_by from quotations where id 
 assert.deepEqual([qs.status, qs.approved_by], ["approved", TKD]);
 await as(KD1, `select quotation_action($1, 'send')`, [q1.id]);
 await as(KD1, `select quotation_action($1, 'accept')`, [q1.id]);
+// Liên kết: báo giá được chấp nhận → hóa đơn phải thu (công nợ khách)
+assert.equal((await db.query(`select count(*)::int n from invoices i join quotations q on q.id = i.quotation_id where q.id = $1 and i.kind = 'thu' and i.amount = q.total and i.customer_id = q.customer_id`, [q1.id])).rows[0].n, 1);
 assert.deepEqual((await db.query(`select action from quotation_approval_history where quotation_id = $1`, [q1.id])).rows.map((r) => r.action).sort(), ["accept", "approve", "create", "send", "submit"]);
 // Trưởng bộ phận không tự duyệt báo giá mình lập; admin thì được
 const q3 = (await as(TKD, `insert into quotations (customer_id, subject, owner_id) values ($1, 'Của trưởng KD', $2) returning id`, [cus.id, TKD])).rows[0];
@@ -481,15 +483,23 @@ assert.equal(await qty(), 4);
 const pn = (await mk(KHO, { kind: "in", supplier_id: "80000000-0000-0000-0000-000000000001", items: [{ item_id: LAMP, quantity: 6, unit_price: 720000 }] })).rows[0];
 assert.match(pn.code, /^PN-\d{4}-\d{4}$/);
 assert.equal(Number(pn.total), 4320000);
+// Liên kết: phiếu nhập mua hàng → hóa đơn phải trả; số HĐ ghi ở kế toán quay về phiếu kho
+const pnInv = (await db.query(`select id, kind, amount from invoices where stock_doc_id = $1`, [pn.id])).rows[0];
+assert.deepEqual([pnInv.kind, Number(pnInv.amount)], ["tra", 4320000]);
+await db.query(`update invoices set invoice_no = 'HD-NCC-01' where id = $1`, [pnInv.id]);
+assert.equal((await db.query(`select invoice_no from stock_docs where id = $1`, [pn.id])).rows[0].invoice_no, "HD-NCC-01");
 assert.equal(await qty(), 10);
 await assert.rejects(mk(KHO, { kind: "out", items: [{ item_id: LAMP, quantity: 11 }] }), /Không đủ tồn kho/);
 await assert.rejects(mk(KHO, { kind: "in", items: [{ item_id: LAMP, quantity: 1 }] }), /nhà cung cấp/);
 await assert.rejects(mk(KHO, { kind: "out", items: [{ item_id: "50000000-0000-0000-0000-000000000001", quantity: 1 }] }), /dịch vụ/);
 const px = (await mk(QL, { kind: "out", customer_id: "10000000-0000-0000-0000-000000000001", items: [{ item_id: LAMP, quantity: 7, unit_price: 700000 }] })).rows[0];
 assert.equal(await qty(), 3);
+// Liên kết: phiếu xuất cho khách → phiếu gửi hàng có sẵn địa chỉ; xóa phiếu xuất thì phiếu gửi chưa gửi cũng xóa
+assert.equal((await db.query(`select count(*)::int n from shipments where stock_doc_id = $1 and customer_id is not null`, [px.id])).rows[0].n, 1);
 await assert.rejects(as(KHO, `select stock_doc_delete($1)`, [pn.id]), /âm/); // xóa phiếu nhập làm tồn âm
 await assert.rejects(as(QL, `select stock_doc_delete($1)`, [px.id]), /thủ kho/);
 await as(KHO, `select stock_doc_delete($1)`, [px.id]);
+assert.equal((await db.query(`select count(*)::int n from shipments where stock_doc_id = $1`, [px.id])).rows[0].n, 0);
 assert.equal(await qty(), 10);
 await assert.rejects(mk(KTV1, { kind: "out", items: [{ item_id: LAMP, quantity: 1 }] }), /quyền/);
 assert.equal((await as(KTV1, `select id from stock_docs`)).rows.length, 0);
@@ -573,8 +583,7 @@ console.log("lots ok");
   await as(QL, `update tech_requests set status = 'approved' where id = $1`, [tr.id]);
   assert.equal((await as(KD1, `select id from tech_requests`)).rows.length, 0);
   // Giao hàng: thủ kho tạo từ phiếu xuất; KD chỉ xem
-  const n = (await as(KHO1, `select shipments_from_stock() n`)).rows[0].n;
-  assert.ok(n >= 1);
+  const n = (await as(KHO1, `select shipments_from_stock() n`)).rows[0].n; // phiếu xuất mới đã tự sinh phiếu gửi
   assert.equal((await as(KHO1, `select shipments_from_stock() n`)).rows[0].n, 0);
   assert.ok((await as(ADMIN, `select id from shipments`)).rows.length >= n);
   assert.equal((await as(KD1, `select id from shipments`)).rows.length, 0);
@@ -583,6 +592,28 @@ console.log("lots ok");
   await as(KHO1, `insert into storage.objects (bucket_id, name, owner) values ('ho-so', 'shipments/x/a.pdf', $1)`, [KHO1]);
   await assert.rejects(as(KD1, `insert into storage.objects (bucket_id, name, owner) values ('ho-so', 'shipments/x/b.pdf', $1)`, [KD1]));
   await as(ADMIN, `delete from user_perms where user_id = $1`, [KTV1]);
+  // Tự điền theo trường liên quan: phiếu thu/chi gắn HĐ, đề nghị chi → phiếu chi, phiếu gửi, đề nghị kỹ thuật
+  {
+    const sup = "80000000-0000-0000-0000-000000000001";
+    const inv2 = (await as(ADMIN, `insert into invoices (kind, supplier_id, amount) values ('tra', $1, 900000) returning id`, [sup])).rows[0].id;
+    const cv = (await as(ADMIN, `insert into cash_vouchers (kind, invoice_id) values ('thu', $1) returning kind, amount, supplier_id`, [inv2])).rows[0];
+    assert.deepEqual([cv.kind, Number(cv.amount), cv.supplier_id], ["chi", 900000, sup]);
+    const inv3 = (await as(ADMIN, `insert into invoices (kind, supplier_id, amount) values ('tra', $1, 400000) returning id`, [sup])).rows[0].id;
+    const pr2 = (await as(ADMIN, `insert into payment_requests (invoice_id) values ($1) returning id, amount, beneficiary`, [inv3])).rows[0];
+    assert.equal(Number(pr2.amount), 400000);
+    assert.ok(pr2.beneficiary.length > 0);
+    await as(ADMIN, `update payment_requests set status = 'paid' where id = $1`, [pr2.id]);
+    await as(ADMIN, `update payment_requests set status = 'paid' where id = $1`, [pr2.id]);
+    assert.equal(Number((await as(ADMIN, `select remaining from invoice_balances where id = $1`, [inv3])).rows[0].remaining), 0);
+    assert.equal((await db.query(`select count(*)::int n from cash_vouchers where payment_request_id = $1 and kind = 'chi'`, [pr2.id])).rows[0].n, 1);
+    const sh = (await as(ADMIN, `insert into shipments (customer_id) values ($1) returning receiver, address`, [cus])).rows[0];
+    assert.ok(sh.receiver);
+    const tk = (await db.query(`select id, device_id, customer_id from tickets where device_id is not null and customer_id is not null limit 1`)).rows[0];
+    if (tk) {
+      const t2 = (await as(ADMIN, `insert into tech_requests (kind, content, ticket_id) values ('xuat_lk', 'x', $1) returning device_id, customer_id`, [tk.id])).rows[0];
+      assert.deepEqual([t2.device_id, t2.customer_id], [tk.device_id, tk.customer_id]);
+    }
+  }
   console.log("one ok");
 }
 

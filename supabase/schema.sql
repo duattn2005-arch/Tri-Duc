@@ -2039,7 +2039,19 @@ create table if not exists cash_vouchers (
 create index if not exists vouchers_customer_idx on cash_vouchers (customer_id, voucher_date);
 create or replace function cash_vouchers_code() returns trigger
 language plpgsql as $$
+declare v_inv invoices; v_left numeric;
 begin
+  -- Gắn hóa đơn: loại phiếu theo hóa đơn (phải thu → thu, phải trả → chi), số tiền để trống = số còn nợ
+  if new.invoice_id is not null then
+    select * into v_inv from invoices where id = new.invoice_id;
+    if found then
+      new.kind := case v_inv.kind when 'thu' then 'thu' else 'chi' end;
+      if new.amount is null then
+        select v_inv.amount - coalesce(sum(amount), 0) into v_left from cash_vouchers where invoice_id = new.invoice_id and id <> new.id;
+        new.amount := nullif(greatest(v_left, 0), 0);
+      end if;
+    end if;
+  end if;
   if new.code is null or new.code = '' then
     new.code := (case new.kind when 'thu' then 'PT-' else 'PC-' end) || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-'
       || lpad((case new.kind when 'thu' then nextval('voucher_in_seq') else nextval('voucher_out_seq') end)::text, 4, '0');
@@ -2427,3 +2439,140 @@ do $$ begin
   if exists (select from pg_roles where rolname = 'authenticated') then revoke execute on function delete_auth_user(uuid) from authenticated; end if;
   if exists (select from pg_roles where rolname = 'service_role') then grant execute on function delete_auth_user(uuid) to service_role; end if;
 end $$;
+
+-- ===== Liên kết tự động giữa các phân hệ: nhập 1 nơi, nơi khác tự có (cùng trường dữ liệu) =====
+-- Phiếu chi tự sinh khi đề nghị chuyển khoản chuyển sang "Đã chi"
+alter table cash_vouchers add column if not exists payment_request_id uuid unique references payment_requests on delete set null;
+
+-- Phiếu kho lưu xong (stock_doc_create cập nhật total ở cuối):
+--   nhập mua hàng có NCC → hóa đơn phải trả (Kế toán/Công nợ); xuất cho khách (trừ nội bộ/kiểm kê) → phiếu gửi hàng (Giao hàng)
+create or replace function stock_docs_link() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.kind = 'in' and new.supplier_id is not null and new.total > 0 and coalesce(new.reason, 'Nhập mua hàng') = 'Nhập mua hàng' then
+    insert into invoices (kind, supplier_id, invoice_no, issue_date, due_date, amount, content, stock_doc_id, created_by)
+    values ('tra', new.supplier_id, new.invoice_no, new.doc_date, new.doc_date + 30, new.total, 'Nhập kho ' || new.code, new.id, auth.uid())
+    on conflict (stock_doc_id) do update set invoice_no = coalesce(excluded.invoice_no, invoices.invoice_no)
+      where invoices.invoice_no is distinct from coalesce(excluded.invoice_no, invoices.invoice_no);
+  elsif new.kind = 'out' and new.customer_id is not null and coalesce(new.reason, '') not in ('Xuất sử dụng nội bộ', 'Xuất điều chỉnh kiểm kê') then
+    insert into shipments (ship_date, stock_doc_id, customer_id, receiver, phone, address, created_by)
+    select new.doc_date, new.id, new.customer_id, coalesce(new.partner_name, c.contact_name), c.phone, coalesce(c.shipping_address, c.address), auth.uid()
+    from customers c where c.id = new.customer_id
+    on conflict (stock_doc_id) do nothing;
+  end if;
+  return new;
+end $$;
+drop trigger if exists stock_docs_link on stock_docs;
+create trigger stock_docs_link after update of total, invoice_no on stock_docs for each row execute function stock_docs_link();
+
+-- Xóa phiếu kho lập sai: bỏ luôn hóa đơn phải trả chưa trả đồng nào và phiếu gửi chưa gửi đã tự sinh từ nó
+create or replace function stock_docs_unlink() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from invoices i where i.stock_doc_id = old.id and not exists (select 1 from cash_vouchers v where v.invoice_id = i.id);
+  delete from shipments where stock_doc_id = old.id and status = 'cho_gui';
+  return old;
+end $$;
+drop trigger if exists stock_docs_unlink on stock_docs;
+create trigger stock_docs_unlink before delete on stock_docs for each row execute function stock_docs_unlink();
+
+-- Báo giá khách chấp nhận → hóa đơn phải thu (vào Công nợ khách hàng), hạn 30 ngày
+create or replace function quotations_to_invoice() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'accepted' and old.status is distinct from 'accepted' and new.total > 0
+    and not exists (select 1 from invoices where quotation_id = new.id) then
+    insert into invoices (kind, customer_id, issue_date, due_date, amount, content, quotation_id, created_by)
+    values ('thu', new.customer_id, (now() at time zone 'Asia/Ho_Chi_Minh')::date, (now() at time zone 'Asia/Ho_Chi_Minh')::date + 30,
+      new.total, 'Báo giá ' || new.code || ': ' || new.subject, new.id, auth.uid());
+  end if;
+  return new;
+end $$;
+drop trigger if exists quotations_to_invoice on quotations;
+create trigger quotations_to_invoice after update of status on quotations for each row execute function quotations_to_invoice();
+
+-- Hóa đơn: chọn báo giá / phiếu kho thì tự điền khách hoặc NCC + số tiền
+create or replace function invoices_fill() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.quotation_id is not null then
+    select coalesce(new.customer_id, q.customer_id), coalesce(new.amount, q.total) into new.customer_id, new.amount from quotations q where q.id = new.quotation_id;
+  end if;
+  if new.stock_doc_id is not null then
+    select coalesce(new.supplier_id, d.supplier_id), coalesce(new.amount, d.total) into new.supplier_id, new.amount from stock_docs d where d.id = new.stock_doc_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists invoices_fill on invoices;
+create trigger invoices_fill before insert or update on invoices for each row execute function invoices_fill();
+
+-- Số hóa đơn NCC ghi ở hóa đơn phải trả → cập nhật lại phiếu nhập kho (cùng trường invoice_no)
+create or replace function invoices_to_stock() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.stock_doc_id is not null and new.invoice_no is not null then
+    update stock_docs set invoice_no = new.invoice_no where id = new.stock_doc_id and invoice_no is distinct from new.invoice_no;
+  end if;
+  return new;
+end $$;
+drop trigger if exists invoices_to_stock on invoices;
+create trigger invoices_to_stock after insert or update of invoice_no on invoices for each row execute function invoices_to_stock();
+
+-- Đề nghị chuyển khoản: chọn hóa đơn thì tự điền người thụ hưởng (NCC/khách) + số còn nợ
+create or replace function payment_requests_fill() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.invoice_id is not null and (new.amount is null or coalesce(trim(new.beneficiary), '') = '') then
+    select coalesce(nullif(trim(new.beneficiary), ''), s.name, c.name), coalesce(new.amount, nullif(b.remaining, 0))
+      into new.beneficiary, new.amount
+    from invoice_balances b left join suppliers s on s.id = b.supplier_id left join customers c on c.id = b.customer_id
+    where b.id = new.invoice_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists payment_requests_fill on payment_requests;
+create trigger payment_requests_fill before insert or update on payment_requests for each row execute function payment_requests_fill();
+
+-- Đề nghị chuyển sang "Đã chi" → phiếu chi (Sổ quỹ) gắn hóa đơn, trừ công nợ phải trả
+create or replace function payment_requests_paid() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'paid' and old.status is distinct from 'paid' then
+    insert into cash_vouchers (kind, fund, voucher_date, amount, supplier_id, customer_id, invoice_id, partner_name, reason, payment_request_id, created_by)
+    select 'chi', 'ngan_hang', coalesce(new.pay_date, (now() at time zone 'Asia/Ho_Chi_Minh')::date), new.amount, i.supplier_id, i.customer_id, new.invoice_id,
+      new.beneficiary, coalesce(new.content, 'Chi theo đề nghị ' || new.code), new.id, auth.uid()
+    from (select 1) x left join invoices i on i.id = new.invoice_id
+    on conflict (payment_request_id) do nothing;
+  end if;
+  return new;
+end $$;
+drop trigger if exists payment_requests_paid on payment_requests;
+create trigger payment_requests_paid after update of status on payment_requests for each row execute function payment_requests_paid();
+
+-- Phiếu gửi hàng: chọn khách thì tự điền người nhận, điện thoại, địa chỉ giao
+create or replace function shipments_fill() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.customer_id is not null and (new.receiver is null or new.phone is null or new.address is null) then
+    select coalesce(new.receiver, c.contact_name, c.name), coalesce(new.phone, c.phone), coalesce(new.address, c.shipping_address, c.address)
+      into new.receiver, new.phone, new.address from customers c where c.id = new.customer_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists shipments_fill on shipments;
+create trigger shipments_fill before insert or update on shipments for each row execute function shipments_fill();
+
+-- Đề nghị kỹ thuật: chọn phiếu sửa chữa thì tự điền thiết bị + khách hàng
+create or replace function tech_requests_fill() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.ticket_id is not null then
+    select coalesce(new.device_id, t.device_id), coalesce(new.customer_id, t.customer_id) into new.device_id, new.customer_id from tickets t where t.id = new.ticket_id;
+  end if;
+  if new.device_id is not null and new.customer_id is null then
+    select customer_id into new.customer_id from devices where id = new.device_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists tech_requests_fill on tech_requests;
+create trigger tech_requests_fill before insert or update on tech_requests for each row execute function tech_requests_fill();

@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowDownToLine, ArrowUpFromLine, Boxes, CalendarClock, CalendarX2, ChartColumn, FilePlus2, Hourglass, PackageCheck, PackageX, PieChart, Settings2, ShieldCheck, Tag, TriangleAlert, Wallet, Warehouse } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Boxes, CalendarClock, CalendarX2, FilePlus2, Hourglass, PackageCheck, PackageX, Settings2, ShieldCheck, Tag, TriangleAlert, Wallet } from "lucide-react";
 import { PrintPreview } from "@/components/PrintPreview";
 import { MiniStat, StatTile } from "@/components/StatTiles";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
-import { BarList, GroupDonut, InOutChart } from "../Charts";
 import { createClient } from "@/lib/supabase/server";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionForm, Modal } from "@/components/forms";
-import { Card, DataTable, Pill } from "@/components/ui";
+import { DataTable, Pill } from "@/components/ui";
 import { canStock, getProfile, isStockKeeper } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
 import { fmtVND, productKindLabel } from "@/lib/sales";
@@ -53,8 +52,6 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   const out = base.filter((i) => i.qty <= 0).length;
   const mv = new Map(((monthly ?? []) as { month: string; in_value: number; out_value: number }[]).map((r) => [r.month, r]));
   const mon = mv.get(ym);
-  const chart = months.map((x) => ({ label: x.label, in: Number(mv.get(x.key)?.in_value ?? 0), out: Number(mv.get(x.key)?.out_value ?? 0) }));
-  const groups = ["thiet_bi", "linh_kien", "vat_tu"].map((k) => ({ label: productKindLabel[k], value: base.filter((i) => i.kind === k).reduce((s, i) => s + i.value, 0) }));
   const totalValue = base.reduce((s, i) => s + i.value, 0);
   const soon = new Date(Date.parse(today) + 90 * 864e5).toISOString().slice(0, 10);
   const dated = lots.filter((l) => l.expiry_date);
@@ -97,23 +94,6 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
         {mon && <MiniStat label="Tổng nhập tháng" value={fmtVND(Number(mon.in_value))} note={`${base.filter((i) => i.qty_in > 0).length} mã có nhập`} icon={ArrowDownToLine} tone="emerald" href="/kho/phieu" />}
         {mon && <MiniStat label="Tổng xuất tháng" value={fmtVND(Number(mon.out_value))} note={`${base.filter((i) => i.qty_out > 0).length} mã có xuất`} icon={ArrowUpFromLine} tone="sky" href="/kho/phieu" />}
         {dated.length > 0 && <MiniStat label="Lô sắp hết hạn" value={expiring} note={expired ? `Dưới 90 ngày · ${expired} lô đã hết hạn` : "Còn dưới 90 ngày"} icon={CalendarClock} tone="rose" href="/kho/ton-kho?xem=lo" alert={expiring + expired > 0} />}
-      </div>
-      <div className="grid lg:grid-cols-3 gap-4 mb-4">
-        <Card title="Giá trị nhập – xuất 12 tháng" icon={ChartColumn} className="lg:col-span-2"><InOutChart months={chart} /></Card>
-        <Card title="Tồn kho theo nhóm hàng" icon={PieChart}><GroupDonut groups={groups} /></Card>
-      </div>
-      <div className="grid lg:grid-cols-3 gap-4 mb-4">
-        <Card title="Tình trạng tồn kho" icon={PackageCheck}>
-          <GroupDonut count caption="mã hàng" groups={[
-            { label: "Còn đủ hàng", value: enough, color: "#10b981" },
-            { label: "Dưới tồn tối thiểu", value: below - base.filter((i) => i.below && i.qty <= 0).length, color: "#f59e0b" },
-            { label: "Đã hết", value: out, color: "#f43f5e" },
-          ]} />
-        </Card>
-        <Card title="Top 8 giá trị tồn lớn nhất" icon={Wallet} className="lg:col-span-2">
-          <BarList empty="Chưa có hàng còn tồn" data={[...base].filter((i) => i.value > 0).sort((a, b) => b.value - a.value).slice(0, 8)
-            .map((i) => ({ label: `${i.code} · ${i.name}`, value: i.value, sub: `${fmtQty(i.qty)} ${i.unit} · ${productKindLabel[i.kind] ?? i.kind}` }))} />
-        </Card>
       </div>
       <ViewTabs lot={false} />
       <ListToolbar
@@ -190,7 +170,6 @@ function ViewTabs({ lot }: { lot: boolean }) {
 
 // Nhóm hạn dùng của lô (theo mốc 3 / 6 / 12 tháng trong hướng dẫn kho)
 const hanLabel: Record<string, string> = { het: "Đã hết hạn", "3": "Dưới 3 tháng", "6": "3 – 6 tháng", "12": "6 – 12 tháng", tot: "Trên 12 tháng", none: "Không quản lý HSD", sap: "Sắp hết hạn (< 6 tháng)", con: "Còn hạn từ 6 tháng" };
-const hanColor: Record<string, string> = { het: "#e11d48", "3": "#f97316", "6": "#f59e0b", "12": "#0ea5e9", tot: "#10b981", none: "#94a3b8" };
 
 // Tồn từng lô / serial theo kho, kèm cảnh báo hạn dùng
 function LotView({ all, lots, warehouses, params, today }: { all: StockItem[]; lots: Lot[]; warehouses: Awaited<ReturnType<typeof loadWarehouses>>; params: Params; today: string }) {
@@ -210,8 +189,6 @@ function LotView({ all, lots, warehouses, params, today }: { all: StockItem[]; l
   const n = (...bs: string[]) => base.filter((r) => bs.includes(r.b)).length;
   const good = n("12", "tot", "none");
   const link = (patch: Partial<Params>) => hrefWith("/kho/ton-kho", params, patch);
-  const byWh = warehouses.map((w) => ({ label: w.name, value: base.filter((r) => r.warehouse_id === w.id).reduce((s, r) => s + r.value, 0) }));
-  const byHan = ["het", "3", "6", "12", "tot", "none"].map((k) => ({ label: hanLabel[k], value: n(k), color: hanColor[k] }));
   const fmtDay = (d: string) => d.split("-").reverse().join("/");
   const lotHeader = ["Kho", "Mã hàng", "Tên hàng", "ĐVT", "Số lô", "Hạn sử dụng", "Serial", "Tồn", "Giá trị tồn", "Tình trạng HSD"];
   const lotRows = rows.map((r) => [r.wh?.name ?? "", r.it.code, r.it.name, r.it.unit, r.lot_no, r.expiry_date ? fmtDay(r.expiry_date) : "", r.serial, r.qty, Math.round(r.value), hanLabel[r.b]]);
@@ -237,10 +214,6 @@ function LotView({ all, lots, warehouses, params, today }: { all: StockItem[]; l
         <MiniStat label="3 – 6 tháng" value={n("6")} note="Theo dõi, xuất trước" icon={CalendarClock} tone="amber" href={link({ han: "6" })} />
         <MiniStat label="6 – 12 tháng" value={n("12")} note="Còn hạn" icon={CalendarClock} tone="sky" href={link({ han: "12" })} />
         <MiniStat label="Không quản lý HSD" value={n("none")} note="Linh kiện, máy theo serial" icon={Tag} tone="slate" href={link({ han: "none" })} />
-      </div>
-      <div className="grid lg:grid-cols-2 gap-4 mb-4">
-        <Card title="Giá trị tồn theo kho" icon={Warehouse}><GroupDonut groups={byWh} /></Card>
-        <Card title="Số lô theo hạn sử dụng" icon={PieChart}><GroupDonut groups={byHan} count caption="lô / serial" empty="Chưa có lô nào còn tồn" /></Card>
       </div>
       <ViewTabs lot />
       <ListToolbar

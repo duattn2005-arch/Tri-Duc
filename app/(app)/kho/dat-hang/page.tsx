@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CheckCircle2, ClipboardList, FilePlus2, Hourglass, PackageX, Phone, PieChart, ShoppingCart, Tags, Timer, Truck, UserX } from "lucide-react";
+import { CheckCircle2, ClipboardList, FilePlus2, Hourglass, PackageX, Phone, ShoppingCart, Timer, Truck, UserX } from "lucide-react";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
@@ -9,10 +9,9 @@ import { MiniStat, StatTile } from "@/components/StatTiles";
 import { Card, DataTable, Empty, Pill } from "@/components/ui";
 import { canStock, getProfile } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
-import { fmtShortVND, fmtVND, productKindLabel } from "@/lib/sales";
+import { fmtShortVND, fmtVND } from "@/lib/sales";
 import { daysLeftLabel, daysLeftStyle, fmtQty, loadStock, loadSuppliers, type StockItem } from "@/lib/stock";
 import { ExportExcel } from "../../bao-cao-kinh-doanh/ExportExcel";
-import { GroupDonut } from "../Charts";
 
 type Params = { q?: string; tinh_trang?: string; ncc?: string };
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
@@ -39,8 +38,6 @@ export default async function ReorderPage({ searchParams }: { searchParams: Prom
   const cost = all.reduce((s, i) => s + i.need * i.cost, 0);
   const withNcc = all.filter(hasNcc).length;
   const nccCount = new Set(all.filter(hasNcc).map((i) => i.supplier_id)).size;
-  const byNcc = [...suppliers.map((s) => ({ label: s.name, value: all.filter((i) => i.supplier_id === s.id).reduce((t, i) => t + i.need * i.cost, 0) })), { label: "Chưa gán nhà cung cấp", value: all.filter((i) => !hasNcc(i)).reduce((t, i) => t + i.need * i.cost, 0), color: "#94a3b8" }].filter((g) => g.value);
-  const byKind = ["thiet_bi", "linh_kien", "vat_tu"].map((k) => ({ label: productKindLabel[k], value: all.filter((i) => i.kind === k).length }));
   const link = (patch: Partial<Params>) => hrefWith("/kho/dat-hang", params, patch);
   const nccName = (id?: string | null) => suppliers.find((s) => s.id === id)?.name ?? "Chưa gán nhà cung cấp";
 
@@ -69,12 +66,6 @@ export default async function ReorderPage({ searchParams }: { searchParams: Prom
         <MiniStat label="Chưa gán nhà cung cấp" value={all.length - withNcc} note="Gán ở trang Tồn kho" icon={UserX} tone="amber" href={link({ ncc: "none", tinh_trang: undefined })} alert={all.length - withNcc > 0} />
         <MiniStat label="Hết sớm nhất" value={all[0] ? daysLeftLabel(all[0]) : "—"} note={all[0] ? `${all[0].code} · ${all[0].name}` : "Không có"} icon={Timer} tone="rose" />
       </div>
-      {all.length > 0 && (
-        <div className="grid lg:grid-cols-2 gap-4 mb-4">
-          <Card title="Tiền cần đặt theo nhà cung cấp" icon={PieChart}><GroupDonut groups={byNcc} caption="cần đặt" /></Card>
-          <Card title="Số mã cần đặt theo nhóm hàng" icon={Tags}><GroupDonut groups={byKind} count caption="mã hàng" /></Card>
-        </div>
-      )}
       {all.length > 0 && <>
         <ListToolbar
           search="Gõ mã hoặc tên hàng…"
