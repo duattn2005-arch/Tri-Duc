@@ -251,7 +251,7 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
       <Toaster />
       <CommandPalette items={visibleNav} />
       <Realtime userId={user.id} />
-      <OfflineBoot />
+      {["admin", "manager", "technician"].includes(user.rawRole ?? "") && <OfflineBoot />}
       <Suspense><Offline /></Suspense>
     </div>
   );

@@ -31,6 +31,8 @@ export default async function StockDocsPage({ searchParams }: { searchParams: Pr
   const ym = thang && /^\d{4}-\d{2}$/.test(thang) ? thang : today.slice(0, 7);
   const supabase = await createClient();
   // shortcut: tối đa 1000 phiếu/tháng; vượt mức thì phân trang phía DB
+  const linesQ = supabase.from("stock_doc_items").select("quantity, unit_price, amount, lot_no, expiry_date, warehouses(code), product_services(code, name, unit), stock_docs!inner(code, kind, doc_date, reason, suppliers(code, name), customers(code, name))")
+    .gte("stock_docs.doc_date", monthStart(ym)).lte("stock_docs.doc_date", monthEnd(ym)).limit(10000).then((r) => r); // .then để chạy ngay, song song với truy vấn dưới
   const { data } = await supabase.from("stock_docs").select("id, code, kind, doc_date, reason, partner_name, invoice_no, total, suppliers(name), customers(name), creator:profiles!created_by(full_name)")
     .gte("doc_date", monthStart(ym)).lte("doc_date", monthEnd(ym)).order("doc_date", { ascending: false }).order("created_at", { ascending: false }).limit(1000);
   const all = (data ?? []) as unknown as D[];
@@ -46,8 +48,7 @@ export default async function StockDocsPage({ searchParams }: { searchParams: Pr
   const link = (patch: Partial<Params>) => hrefWith("/kho/phieu", params, patch);
 
   // File cho MISA (nhập chứng từ kho): mỗi dòng hàng 1 dòng, khớp các cột của mẫu nhập khẩu nhập/xuất kho MISA SME
-  const { data: lines } = await supabase.from("stock_doc_items").select("quantity, unit_price, amount, lot_no, expiry_date, warehouses(code), product_services(code, name, unit), stock_docs!inner(code, kind, doc_date, reason, suppliers(code, name), customers(code, name))")
-    .gte("stock_docs.doc_date", monthStart(ym)).lte("stock_docs.doc_date", monthEnd(ym)).limit(10000);
+  const { data: lines } = await linesQ;
   type ML = { quantity: number; unit_price: number; amount: number; lot_no: string; expiry_date: string | null; warehouses: { code: string } | null; product_services: { code: string; name: string; unit: string } | null;
     stock_docs: { code: string; kind: "in" | "out"; doc_date: string; reason: string | null; suppliers: { code: string; name: string } | null; customers: { code: string; name: string } | null } };
   const misaHeader = ["Loại chứng từ", "Ngày hạch toán", "Ngày chứng từ", "Số chứng từ", "Mã đối tượng", "Tên đối tượng", "Diễn giải", "Mã hàng", "Tên hàng", "Mã kho", "ĐVT", "Số lượng", "Đơn giá", "Thành tiền", "Số lô", "Hạn sử dụng"];

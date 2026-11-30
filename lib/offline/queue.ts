@@ -89,11 +89,11 @@ export async function discard(id: string) {
 }
 
 // Đẩy hàng đợi mỗi 30 giây (rẻ khi trống); tải lại dữ liệu + quyền quét tối đa 5 phút/lần vì nặng trên điện thoại
-let lastPull = 0;
 async function cycle(force = false) {
   await flush();
-  if (!navigator.onLine || (!force && Date.now() - lastPull < 300000)) return;
-  lastPull = Date.now();
+  const last = Number(localStorage.getItem("pull-at") ?? 0); // nhớ qua lần tải lại trang: trước đây mỗi F5 lại tải toàn bộ
+  if (!navigator.onLine || (!force && Date.now() - last < 300000)) return;
+  localStorage.setItem("pull-at", String(Date.now()));
   await pullAll().catch(() => {});
   await refreshGrants().catch(() => {});
   emit();
