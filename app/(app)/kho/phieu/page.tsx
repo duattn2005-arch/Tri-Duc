@@ -1,21 +1,19 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowDownToLine, ArrowUpFromLine, CalendarDays, ChartColumn, FilePlus2, Files, FileWarning, PieChart, Printer, Scale, Trash2, UserRound, Users } from "lucide-react";
+import { CalendarDays, FilePlus2, Printer, Trash2, UserRound } from "lucide-react";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { PrintPreview } from "@/components/PrintPreview";
-import { MiniStat, StatTile } from "@/components/StatTiles";
 import { ActionButton } from "@/components/forms";
-import { Card, DataTable, Pill } from "@/components/ui";
+import { DataTable, Pill } from "@/components/ui";
 import { canStock, getProfile, isStockKeeper } from "@/lib/auth";
 import { dayKey, fmtDate } from "@/lib/format";
-import { fmtShortVND, fmtVND } from "@/lib/sales";
+import { fmtVND } from "@/lib/sales";
 import { stockKindLabel } from "@/lib/stock-labels";
 import { monthEnd, monthStart } from "@/lib/stock";
 import { createClient } from "@/lib/supabase/server";
 import { ExportExcel } from "../../bao-cao-kinh-doanh/ExportExcel";
-import { GroupDonut, InOutChart } from "../Charts";
 import { deleteStockDoc } from "../actions";
 
 type D = { id: string; code: string; kind: "in" | "out"; doc_date: string; reason: string | null; partner_name: string | null; invoice_no: string | null; total: number; suppliers: { name: string } | null; customers: { name: string } | null; creator: { full_name: string } | null };
@@ -41,18 +39,9 @@ export default async function StockDocsPage({ searchParams }: { searchParams: Pr
   const rows = all.filter((r) => ((loai !== "in" && loai !== "out") || r.kind === loai) && (hoa_don !== "thieu" || noInvoice(r))
     && (!term || fold(`${r.code} ${r.partner_name ?? ""} ${r.reason ?? ""} ${r.suppliers?.name ?? ""} ${r.customers?.name ?? ""}`).includes(term)));
 
-  // Số trên thẻ: cả tháng, không theo bộ lọc
-  const ins = all.filter((r) => r.kind === "in"), outs = all.filter((r) => r.kind === "out");
+  const ins = all.filter((r) => r.kind === "in");
   const sum = (list: D[]) => list.reduce((s, r) => s + Number(r.total), 0);
   const missing = ins.filter((r) => !r.invoice_no).length;
-  const creators = new Set(all.map((r) => r.creator?.full_name).filter(Boolean)).size;
-  const [y, m] = ym.split("-").map(Number);
-  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const byDay = Array.from({ length: days }, (_, i) => {
-    const d = `${ym}-${String(i + 1).padStart(2, "0")}`;
-    return { label: String(i + 1), in: sum(ins.filter((r) => r.doc_date === d)), out: sum(outs.filter((r) => r.doc_date === d)) };
-  });
-  const reasons = [...new Set(all.map((r) => r.reason ?? "Khác"))].map((label) => ({ label, value: sum(all.filter((r) => (r.reason ?? "Khác") === label)) })).sort((a, b) => b.value - a.value);
   const mm = `${ym.slice(5)}/${ym.slice(0, 4)}`;
   const link = (patch: Partial<Params>) => hrefWith("/kho/phieu", params, patch);
 
@@ -82,22 +71,6 @@ export default async function StockDocsPage({ searchParams }: { searchParams: Pr
           <Link href="/kho/lap-phieu" className="btn-primary"><FilePlus2 className="w-4 h-4" />Lập phiếu</Link>
         </>}
       />
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4">
-        <StatTile label="Tổng phiếu" value={all.length} note={`Tháng ${mm}`} icon={Files} tone="from-cyan-600 to-sky-500" href={link({ loai: undefined, hoa_don: undefined })} />
-        <StatTile label="Phiếu nhập" value={ins.length} note={fmtVND(sum(ins))} icon={ArrowDownToLine} tone="from-emerald-600 to-teal-500" href={link({ loai: "in", hoa_don: undefined })} />
-        <StatTile label="Phiếu xuất" value={outs.length} note={fmtVND(sum(outs))} icon={ArrowUpFromLine} tone="from-amber-500 to-orange-500" href={link({ loai: "out", hoa_don: undefined })} />
-        <StatTile label="Nhập chưa có số hóa đơn" value={missing} note={missing ? "Bổ sung để khớp sổ kế toán" : "Phiếu nhập đều có hóa đơn"} icon={FileWarning} tone="from-rose-600 to-pink-500" href={link({ hoa_don: "thieu", loai: undefined })} />
-      </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <MiniStat label="Giá trị nhập" value={fmtShortVND(sum(ins))} note={`${ins.length} phiếu`} icon={ArrowDownToLine} tone="emerald" href={link({ loai: "in", hoa_don: undefined })} />
-        <MiniStat label="Giá trị xuất" value={fmtShortVND(sum(outs))} note={`${outs.length} phiếu`} icon={ArrowUpFromLine} tone="sky" href={link({ loai: "out", hoa_don: undefined })} />
-        <MiniStat label="Chênh lệch" value={fmtShortVND(sum(ins) - sum(outs))} note="Nhập − xuất" icon={Scale} tone="violet" />
-        <MiniStat label="Người lập phiếu" value={creators} note="Trong tháng" icon={Users} tone="slate" />
-      </div>
-      <div className="grid lg:grid-cols-3 gap-4 mb-4">
-        <Card title={`Nhập – xuất theo ngày tháng ${mm}`} icon={ChartColumn} className="lg:col-span-2"><InOutChart months={byDay} empty="Chưa có phiếu trong tháng" /></Card>
-        <Card title="Giá trị theo lý do" icon={PieChart}><GroupDonut groups={reasons} caption="giá trị phiếu" empty="Chưa có phiếu trong tháng" /></Card>
-      </div>
       <ListToolbar
         search="Tìm số phiếu, người giao/nhận, lý do…"
         active={(loai ? 1 : 0) + (thang ? 1 : 0) + (hoa_don ? 1 : 0)}
@@ -117,19 +90,19 @@ export default async function StockDocsPage({ searchParams }: { searchParams: Pr
         (loai === "in" || loai === "out") && { label: stockKindLabel[loai], href: link({ loai: undefined }) },
         hoa_don === "thieu" && { label: "Chưa có số hóa đơn", href: link({ hoa_don: undefined }) },
       ]} />
-      <p className="text-xs text-muted mb-2">Hiển thị <b className="text-fg">{rows.length}</b> / {all.length} phiếu · Nhập <b className="text-fg">{fmtVND(sum(rows.filter((r) => r.kind === "in")))}</b> · Xuất <b className="text-fg">{fmtVND(sum(rows.filter((r) => r.kind === "out")))}</b></p>
-      <DataTable
+            <DataTable
         rows={rows}
         href={(r) => `/in/kho/${r.id}`}
         tone={(r) => (noInvoice(r) ? "warn" : null)}
         empty={all.length ? "Không có phiếu phù hợp" : "Chưa có phiếu trong tháng này"}
         emptyAction={<Link href="/kho/lap-phieu" className="btn-primary"><FilePlus2 className="w-4 h-4" />Lập phiếu</Link>}
         columns={[
-          { header: "Số phiếu", cell: (r) => <span><span className="block font-mono font-semibold text-primary-strong">{r.code}</span><span className="text-xs text-muted">{r.reason}</span></span> },
+          { header: "Số phiếu", cell: (r) => <span className="font-mono font-semibold text-primary-strong">{r.code}</span> },
           { header: "Loại", mobile: "badge", cell: (r) => <>
             <Pill className={r.kind === "in" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}>{stockKindLabel[r.kind]}</Pill>
-            {noInvoice(r) && <Pill className="bg-danger-soft text-danger border-danger/30">Chưa có số HĐ</Pill>}
           </> },
+          { header: "Lý do", mobile: "hide", cell: (r) => r.reason ?? "" },
+          { header: "Số HĐ", cell: (r) => r.invoice_no ?? (r.kind === "in" ? <span className="text-danger font-semibold">Chưa có</span> : "") },
           { header: "Ngày", icon: CalendarDays, cell: (r) => fmtDate(r.doc_date) },
           { header: "Nhà cung cấp / khách hàng", cell: (r) => r.suppliers?.name ?? r.customers?.name ?? <span className="text-subtle">—</span> },
           { header: "Người giao / nhận", icon: UserRound, cell: (r) => r.partner_name ?? <span className="text-subtle">—</span> },
@@ -143,6 +116,8 @@ export default async function StockDocsPage({ searchParams }: { searchParams: Pr
           ) },
         ]}
       />
+<p className="text-sm text-muted mt-2">Hiển thị <b className="text-fg">{rows.length}</b> / {all.length} phiếu · Tổng nhập <b className="text-fg">{fmtVND(sum(rows.filter((r) => r.kind === "in")))}</b> · Tổng xuất <b className="text-fg">{fmtVND(sum(rows.filter((r) => r.kind === "out")))}</b>{missing > 0 && <> · <Link href={link({ hoa_don: "thieu", loai: undefined })} className="text-danger font-semibold hover:underline">{missing} phiếu nhập chưa có số HĐ</Link></>}</p>
+
     </>
   );
 }
