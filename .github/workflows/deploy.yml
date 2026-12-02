@@ -1,18 +1,17 @@
-name: Deploy medicallad.vn + pm.ytetriduc.vn
+name: Deploy pm.ytetriduc.vn
 
 # Mỗi lần push main: kiểm thử DB, áp supabase/schema.sql lên DB thật, build Next.js (standalone)
-# rồi đưa lên hosting AZDIGI qua SSH và khởi động lại app Node.js trên cPanel.
-# Secrets cần đặt (GitHub → Settings → Secrets and variables → Actions):
-#   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, POSTGRES_URL, ANTHROPIC_API_KEY (Hỏi AI ở Ctrl K)
-#   SSH_HOST, SSH_PORT, SSH_USER, SSH_KEY (khóa riêng, dạng OpenSSH), SSH_PASSPHRASE (nếu khóa có mật khẩu),
-#   APP_DIR (thư mục app trên hosting, vd /home/user/medicallad)
+# rồi đưa lên hosting iNET (pm.ytetriduc.vn) qua SSH và khởi động lại app (Passenger, tmp/restart.txt).
+# medicallad.vn (AZDIGI) không còn được cập nhật tự động.
+# Secrets: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, POSTGRES_URL, ANTHROPIC_API_KEY,
+# INET_SSH_HOST, INET_SSH_PORT (65333), INET_SSH_USER, INET_SSH_KEY, INET_APP_DIR
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: deploy-medicallad
+  group: deploy-pm-ytetriduc
   cancel-in-progress: false
 
 jobs:
@@ -24,12 +23,8 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      SITE_URL: https://medicallad.vn
+      SITE_URL: https://pm.ytetriduc.vn
       NEXT_OUTPUT: standalone
-      SSH_HOST: ${{ secrets.SSH_HOST }}
-      SSH_PORT: ${{ secrets.SSH_PORT || '2210' }}
-      SSH_USER: ${{ secrets.SSH_USER }}
-      APP_DIR: ${{ secrets.APP_DIR }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,33 +48,6 @@ jobs:
             if [ -n "${!k}" ]; then printf '%s=%s\n' "$k" "${!k}" >> .next/standalone/.env; fi
           done
           echo "Đã ghi $(wc -l < .next/standalone/.env) biến vào .env"
-      - name: Chuẩn bị SSH
-        env:
-          SSH_KEY: ${{ secrets.SSH_KEY }}
-          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
-        run: |
-          test -n "$SSH_HOST" -a -n "$SSH_USER" -a -n "$APP_DIR" || { echo "Thiếu secrets SSH_HOST / SSH_USER / APP_DIR"; exit 1; }
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
-          if [ -n "$SSH_PASSPHRASE" ]; then
-            ssh-keygen -p -P "$SSH_PASSPHRASE" -N "" -f ~/.ssh/id_deploy >/dev/null || { echo "SSH_PASSPHRASE sai hoặc SSH_KEY không hợp lệ"; exit 1; }
-          fi
-          echo "Thử kết nối cổng $SSH_PORT ..."
-          ssh-keyscan -T 15 -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || echo "ssh-keyscan không lấy được host key (sai cổng hoặc bị firewall chặn)"
-          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$SSH_USER@$SSH_HOST" "echo SSH OK" \
-            || { echo "KHÔNG SSH được vào hosting: kiểm tra SSH_PORT, SSH_HOST, SSH_USER, hoặc nhờ AZDIGI mở firewall cho GitHub Actions"; exit 1; }
-      - name: Đưa lên hosting
-        # Code nằm trong $APP_DIR/current (có node_modules riêng); file .env trên hosting không bị đụng tới
-        run: |
-          rsync -az --delete -e "ssh -i ~/.ssh/id_deploy -p $SSH_PORT -o StrictHostKeyChecking=accept-new" .next/standalone/ "$SSH_USER@$SSH_HOST:$APP_DIR/current/"
-      - name: Khởi động lại app
-        run: |
-          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" "mkdir -p '$APP_DIR/tmp' && touch '$APP_DIR/tmp/restart.txt'"
-      - name: Kiểm tra trang
-        run: |
-          sleep 20
-          curl -fsS -o /dev/null -w "medicallad.vn/dang-nhap -> %{http_code}\n" https://medicallad.vn/dang-nhap
       # ---- Hosting iNET (pm.ytetriduc.vn): dùng lại bản build ở trên ----
       # Secrets: INET_SSH_HOST, INET_SSH_PORT (65333), INET_SSH_USER, INET_SSH_KEY, INET_APP_DIR
       - name: Đưa lên hosting iNET (pm.ytetriduc.vn)
