@@ -1,4 +1,4 @@
-name: Deploy medicallad.vn
+name: Deploy medicallad.vn + pm.ytetriduc.vn
 
 # Mỗi lần push main: kiểm thử DB, áp supabase/schema.sql lên DB thật, build Next.js (standalone)
 # rồi đưa lên hosting AZDIGI qua SSH và khởi động lại app Node.js trên cPanel.
@@ -80,3 +80,26 @@ jobs:
         run: |
           sleep 20
           curl -fsS -o /dev/null -w "medicallad.vn/dang-nhap -> %{http_code}\n" https://medicallad.vn/dang-nhap
+      # ---- Hosting iNET (pm.ytetriduc.vn): dùng lại bản build ở trên ----
+      # Secrets: INET_SSH_HOST, INET_SSH_PORT (65333), INET_SSH_USER, INET_SSH_KEY, INET_APP_DIR
+      - name: Đưa lên hosting iNET (pm.ytetriduc.vn)
+        env:
+          INET_SSH_KEY: ${{ secrets.INET_SSH_KEY }}
+          IH: ${{ secrets.INET_SSH_HOST }}
+          IP: ${{ secrets.INET_SSH_PORT || '65333' }}
+          IU: ${{ secrets.INET_SSH_USER }}
+          ID: ${{ secrets.INET_APP_DIR }}
+        run: |
+          test -n "$INET_SSH_KEY" -a -n "$IH" -a -n "$IU" -a -n "$ID" || { echo "Thiếu secrets INET_SSH_KEY / INET_SSH_HOST / INET_SSH_USER / INET_APP_DIR"; exit 1; }
+          mkdir -p ~/.ssh
+          printf '%s\n' "$INET_SSH_KEY" | tr -d '\r' > ~/.ssh/id_inet
+          chmod 600 ~/.ssh/id_inet
+          SSH="ssh -i $HOME/.ssh/id_inet -p $IP -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20"
+          $SSH "$IU@$IH" "echo SSH iNET OK" || { echo "KHÔNG SSH được vào iNET (cổng $IP): nhờ iNET mở firewall cho GitHub Actions"; exit 1; }
+          rsync -az --delete -e "$SSH" .next/standalone/ "$IU@$IH:$ID/current/"
+          $SSH "$IU@$IH" "mkdir -p '$ID/tmp' && touch '$ID/tmp/restart.txt'"
+      - name: Kiểm tra pm.ytetriduc.vn
+        run: |
+          sleep 20
+          curl -fsS -o /dev/null -w "pm.ytetriduc.vn/dang-nhap -> %{http_code}\n" https://pm.ytetriduc.vn/dang-nhap
+
