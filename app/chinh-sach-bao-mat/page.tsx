@@ -11,7 +11,7 @@ const sections: { h: string; p: string[] }[] = [
   {
     h: "1. Phạm vi áp dụng",
     p: [
-      `Chính sách này áp dụng cho ứng dụng ${brand.appName} tại https://medicallad.vn và ứng dụng di động đi kèm do ${brand.companyName} ("chúng tôi") vận hành để quản lý công việc sửa chữa, bảo trì và kinh doanh thiết bị y tế.`,
+      `Chính sách này áp dụng cho ứng dụng ${brand.appName} tại https://pm.ytetriduc.vn và ứng dụng di động đi kèm do ${brand.companyName} ("chúng tôi") vận hành để quản lý công việc sửa chữa, bảo trì và kinh doanh thiết bị y tế.`,
       "Ứng dụng dành cho nhân viên, kỹ thuật viên và đối tác được công ty cấp quyền.",
     ],
   },

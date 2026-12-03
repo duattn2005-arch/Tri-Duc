@@ -1,5 +1,5 @@
 ---
-description: Đẩy thay đổi lên web medicallad.vn (kiểm tra, build, commit, push main để GitHub Actions tự deploy)
+description: Đẩy thay đổi lên web pm.ytetriduc.vn (kiểm tra, build, commit, push main để GitHub Actions tự deploy)
 argument-hint: "[mô tả ngắn thay đổi, để trống thì tự viết theo nội dung sửa]"
 ---
 
@@ -14,4 +14,4 @@ argument-hint: "[mô tả ngắn thay đổi, để trống thì tự viết the
 3. Có thay đổi tính năng → thêm/cập nhật 1 dòng trong mục Tiến độ của `CLAUDE.md`.
 4. Commit bằng tiếng Việt, liệt kê đúng đường dẫn đã chọn: `git add -- <file>` rồi `git commit -m "..." -- <file>` (để không kéo theo file đang staged khác). Đang không ở nhánh `main` thì hỏi trước.
 5. `git push origin main`. Push bị từ chối thì `git pull --rebase origin main` rồi push lại; xung đột thì dừng và báo.
-6. Báo lại ≤ 5 dòng: commit gì, kết quả kiểm tra, GitHub Actions "Deploy medicallad.vn" sẽ đưa lên medicallad.vn trong vài phút (xem `gh run list --workflow deploy.yml --limit 1`; nếu hỏng thì đọc `gh run view --log-failed` và báo), và việc người dùng cần làm.
+6. Báo lại ≤ 5 dòng: commit gì, kết quả kiểm tra, GitHub Actions "Deploy pm.ytetriduc.vn" sẽ đưa lên pm.ytetriduc.vn trong vài phút (xem `gh run list --workflow deploy.yml --limit 1`; nếu hỏng thì đọc `gh run view --log-failed` và báo), và việc người dùng cần làm.

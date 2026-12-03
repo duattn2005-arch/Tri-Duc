@@ -20,7 +20,7 @@ const config: CapacitorConfig = {
   appName: "Trí Đức",
   webDir: "public",
   server: {
-    url: "https://medicallad.vn",
+    url: "https://pm.ytetriduc.vn",
     cleartext: false,
     androidScheme: "https",
   },

@@ -80,7 +80,7 @@ Các tài khoản này chỉ có khi `seed.sql` chạy trên database **còn tr�
 
 Đổi mật khẩu các tài khoản mẫu trước khi dùng thật (Supabase → Authentication → Users).
 
-### 4. Triển khai lên medicallad.vn (hosting AZDIGI)
+### 4. Triển khai lên pm.ytetriduc.vn (hosting AZDIGI)
 
 Mỗi lần push lên `main`, GitHub Actions (`.github/workflows/deploy.yml`) kiểm thử DB, build bản standalone rồi đưa lên hosting qua SSH vào `<APP_DIR>/current` và khởi động lại app.
 
@@ -88,7 +88,7 @@ Mỗi lần push lên `main`, GitHub Actions (`.github/workflows/deploy.yml`) ki
 2. GitHub → repo → **Settings → Secrets and variables → Actions** thêm: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `POSTGRES_URL`, `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_KEY`, `APP_DIR` (và `CRON_SECRET`).
 3. Bảo trì định kỳ: `.github/workflows/cron-bao-tri.yml` gọi `/api/cron/bao-tri` lúc 06:00 giờ VN.
 
-Trong Supabase → **Authentication → URL Configuration**, đặt *Site URL* là `https://medicallad.vn`.
+Trong Supabase → **Authentication → URL Configuration**, đặt *Site URL* là `https://pm.ytetriduc.vn`.
 
 **Lưu ý:** mỗi lần build, GitHub Actions chạy `scripts/db-setup.mjs` để áp `supabase/schema.sql` lên database thật (và `seed.sql` nếu database trống). Vì vậy `schema.sql` phải chạy lại được trên database đã có dữ liệu: đổi tham số một hàm thì phải `drop function if exists <chữ ký cũ>` trước. Nếu không, lệnh `grant` báo "not unique", build hỏng và trang web đứng ở bản cũ.
 

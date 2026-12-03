@@ -70,5 +70,5 @@ Ví dụ `/kho/ton-kho`: thẻ 1 = Tổng mã hàng · Còn đủ hàng · Dư�
 
 1. Chụp trước/sau bằng `node scripts/shot.mjs truoc|sau <trang>` nếu đăng nhập được (như lệnh `/dep`); không được thì nói rõ.
 2. `npm run lint` sạch, `npm run build` đạt.
-3. Commit + push `main` (GitHub Actions tự deploy lên medicallad.vn).
+3. Commit + push `main` (GitHub Actions tự deploy lên pm.ytetriduc.vn).
 4. Báo ≤ 6 dòng tiếng Việt: trang đã làm, thẻ 1/thẻ 2 hiện gì, bấm thẻ nào lọc gì, xem trước/in đã thử chưa, mã commit.
