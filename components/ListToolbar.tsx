@@ -39,22 +39,27 @@ export function SearchInput({ placeholder = "Tìm kiếm...", name = "q" }: { pl
   );
 }
 
-// Nút lọc: mở bảng trượt chứa các ô lọc (children là các <select name=...>), áp dụng vào địa chỉ trang
-export function FilterSheet({ active = 0, children }: { active?: number; children: React.ReactNode }) {
+// Đưa giá trị các ô lọc trong form lên địa chỉ trang (giữ các tham số khác)
+function useApplyFilters() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const [open, setOpen] = useState(false);
-
-  const apply = (form: HTMLFormElement | null) => {
+  return (form: HTMLFormElement | null, clear = false) => {
     const next = new URLSearchParams(params.toString());
     if (form) for (const el of Array.from(form.elements) as HTMLInputElement[]) {
-      if (!el.name) continue;
+      if (!el.name || el.type === "search") continue;
+      if (clear && el.type !== "hidden") el.value = "";
       if (el.value) next.set(el.name, el.value); else next.delete(el.name);
     }
     router.push(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
-    setOpen(false);
   };
+}
+
+// Nút lọc: mở bảng trượt chứa các ô lọc (children là các <select name=...>), áp dụng vào địa chỉ trang
+export function FilterSheet({ active = 0, children }: { active?: number; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const applyFilters = useApplyFilters();
+  const apply = (form: HTMLFormElement | null) => { applyFilters(form); setOpen(false); };
 
   return (
     <>
@@ -82,12 +87,38 @@ export function FilterSheet({ active = 0, children }: { active?: number; childre
   );
 }
 
-// Thanh công cụ danh sách: ô tìm + nút lọc
+// Khung "Tra cứu" bên trái bảng (màn rộng, kiểu VNPT): ô tìm + các ô lọc xếp dọc.
+// Nội dung đứng sau khung tự lùi sang phải nhờ CSS .tra-cuu trong globals.css.
+function TraCuuPanel({ search, filters, active = 0 }: { search?: string; filters?: React.ReactNode; active?: number }) {
+  const apply = useApplyFilters();
+  return (
+    <aside className="tra-cuu hidden xl:block">
+      <div className="card overflow-hidden p-0">
+        <div className="bg-primary text-white text-sm font-semibold px-3 py-2">Tra cứu</div>
+        <form className="p-3 space-y-2.5" onSubmit={(e) => { e.preventDefault(); apply(e.currentTarget); }}>
+          {search && <SearchInput placeholder={search} />}
+          {filters}
+          {filters && (
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" className="btn-outline" disabled={!active} onClick={(e) => apply(e.currentTarget.form, true)}>Xóa lọc</button>
+              <button className="btn-primary">Lọc</button>
+            </div>
+          )}
+        </form>
+      </div>
+    </aside>
+  );
+}
+
+// Thanh công cụ danh sách: màn nhỏ = ô tìm + nút lọc; màn rộng (≥1280px) = khung Tra cứu bên trái
 export function ListToolbar({ search, filters, active }: { search?: string; filters?: React.ReactNode; active?: number }) {
   return (
-    <div className="flex gap-2 mb-3">
-      {search ? <SearchInput placeholder={search} /> : <div className="flex-1" />}
-      {filters && <FilterSheet active={active}>{filters}</FilterSheet>}
-    </div>
+    <>
+      <div className="flex gap-2 mb-3 xl:hidden">
+        {search ? <SearchInput placeholder={search} /> : <div className="flex-1" />}
+        {filters && <FilterSheet active={active}>{filters}</FilterSheet>}
+      </div>
+      <TraCuuPanel search={search} filters={filters} active={active} />
+    </>
   );
 }

@@ -12,7 +12,7 @@ import {
   TrendingUp,
   UserRound,
 } from "lucide-react";
-import { ListToolbar, FilterSheet } from "@/components/ListToolbar";
+import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { DataTable, Pill } from "@/components/ui";
 import { canSell, getProfile, isSalesLead } from "@/lib/auth";
@@ -110,7 +110,7 @@ export default async function VisitsPage({
         search="Tìm mã, nội dung, người gặp..."
         active={activeFilters}
         filters={
-          <FilterSheet active={activeFilters}>
+          <>
             <div className="space-y-3">
               <label className="block">
                 <span className="label">Khách hàng / Viện</span>
@@ -155,7 +155,7 @@ export default async function VisitsPage({
                 </label>
               </div>
             </div>
-          </FilterSheet>
+          </>
         }
       />
 

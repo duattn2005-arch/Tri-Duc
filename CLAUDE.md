@@ -28,6 +28,31 @@ admin, quản lý (manager), kỹ thuật viên (technician). Kiểm quyền 2 l
 - Chỉ đọc file liên quan phần đang làm; sửa từng đoạn; không in lại code; không thêm tính năng ngoài yêu cầu.
 - Báo cáo mỗi phần ≤ 5 dòng: đã làm gì, file nào, người dùng cần làm gì.
 
+## Giới hạn processes trên hosting (BẮT BUỘC)
+Hosting CloudLinux + Passenger giới hạn 100 "processes" và tính MỖI LUỒNG là 1 process; máy có 256 nhân nên Node mặc định sinh rất nhiều luồng → lỗi `uv_thread_create`, app sập. App ở `/home/zfsaojhkhosting/triduc-app` (code ở `current/`, khởi động `current/server.js`).
+- KHÔNG xoá hoặc ghi đè `~/triduc-app/node-lite`. Nội dung chuẩn:
+  ```sh
+  #!/bin/sh
+  export UV_THREADPOOL_SIZE=1
+  exec /opt/alt/alt-nodejs22/root/usr/bin/node --v8-pool-size=1 "$@"
+  ```
+- `/home/zfsaojhkhosting/domains/pm.ytetriduc.vn/.htaccess` luôn có đủ đúng các dòng:
+  ```
+  PassengerAppRoot "/home/zfsaojhkhosting/triduc-app"
+  PassengerBaseURI "/"
+  PassengerNodejs "/home/zfsaojhkhosting/triduc-app/node-lite"
+  PassengerAppType node
+  PassengerStartupFile current/server.js
+  PassengerMaxInstancesPerApp 1
+  PassengerMinInstances 1
+  ```
+  deploy.yml tự ghi lại node-lite và thêm/sửa các dòng này (không ghi đè cả .htaccess bằng file trong repo).
+- `next.config.ts` luôn giữ `experimental.cpus = 1`, `experimental.workerThreads = false`, `images.unoptimized = true`. Không thêm `sharp`.
+- Code app không dùng `worker_threads`, `child_process`, `cluster`, `pm2`, không tạo thêm server phụ.
+- Không chạy `npm run build` hay `npm install` trên hosting. Chỉ build trong GitHub Actions rồi upload bản standalone.
+- Restart app CHỈ bằng `touch ~/triduc-app/tmp/restart.txt`. Không chạy `node server.js` bằng nohup, `&` hay screen.
+- Chạy thử trên server: bắt buộc `timeout 20 ~/triduc-app/node-lite server.js` với `PORT` khác 3000, và phải chắc chắn tiến trình đã tắt sau khi thử xong.
+
 ## Tiến độ
 - [x] (1) Khung dự án + giao diện + logo — Next 16, `app/(app)/*` (trang placeholder: /, phieu, thiet-bi, quet, phan-quyen, lich-su-quet, ky-thuat-vien, lich, thong-bao), `app/dang-nhap`, `components/AppShell.tsx` (sidebar + header/drawer mobile + bottom nav), `BrandLogo`, `PageHeader`, `config/{brand,nav}.ts`, class dùng chung `.card .btn-primary .btn-outline .input .label` trong `app/globals.css`, favicon `app/icon.png`. Mã Vite cũ ở `design-ref/` (bị loại khỏi tsconfig).
 - [x] (2) Database + RLS + đăng nhập — supabase/schema.sql (RLS, trigger, perform_scan), seed.sql, test.mjs (npm run test:db), lib/auth.ts, proxy.ts, app/dang-nhap
@@ -82,3 +107,4 @@ admin, quản lý (manager), kỹ thuật viên (technician). Kiểm quyền 2 l
 - Liên kết tự động giữa phân hệ (trigger cuối schema.sql, 30/11/2026): phiếu nhập "Nhập mua hàng" có NCC → hóa đơn phải trả (số HĐ 2 chiều với phiếu kho); phiếu xuất cho khách (trừ nội bộ/kiểm kê) → phiếu gửi hàng; xóa phiếu kho → xóa HĐ chưa trả + phiếu gửi chưa gửi; báo giá "accepted" → hóa đơn phải thu (công nợ); đề nghị chuyển khoản "paid" → phiếu chi (cash_vouchers.payment_request_id); tự điền: phiếu thu/chi theo hóa đơn (loại, khách/NCC, số còn nợ), đề nghị CK theo hóa đơn, HĐ theo báo giá, phiếu gửi theo khách, đề nghị KT theo phiếu SC. Nút "lấy từ kho" giữ cho dữ liệu cũ. test.mjs có kiểm tra.
 - Ô số (StatTile/MiniStat) phẳng kiểu VNPT: thẻ trắng, số đậm, không gradient/ô icon/số chạy; chỉ alert tô đỏ. Trang danh sách Kho (phiếu, tồn kho, đặt hàng, NCC) bỏ biểu đồ; biểu đồ chỉ ở /kho.
 - Tốc độ 30/11/2026: mỗi lần gọi Supabase ~0,1 s (qua HKG) nên layout gọi song song (hồ sơ, quyền, badge); Realtime chỉ router.refresh ở trang có phiếu (/, /phieu, /lich, /thong-bao, /thiet-bi, /bao-tri); OfflineBoot (pullAll + lưu sẵn trang) chỉ admin/manager/technician, mốc "pull-at" lưu localStorage; giao diện sáng tắt .app-bg (3 đốm blur chạy liên tục) và backdrop-filter của .glass.
+- Khung "Tra cứu" kiểu VNPT/FPT (03/12/2026): người dùng chọn GIỮ thanh bên trái, chỉ đổi bộ lọc. ListToolbar (components/ListToolbar.tsx) trên màn ≥1280px hiện khung Tra cứu nổi bên trái bảng (tiêu đề nền primary, ô tìm + ô lọc xếp dọc, nút Xóa lọc/Lọc); nội dung đứng sau khung lùi phải nhờ CSS `.tra-cuu` cuối globals.css. Màn nhỏ giữ ô tìm + nút Lọc (Sheet). `filters` của ListToolbar chỉ truyền ô lọc thường, không bọc FilterSheet.

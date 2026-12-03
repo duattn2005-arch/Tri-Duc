@@ -26,6 +26,10 @@ jobs:
       SITE_URL: https://pm.ytetriduc.vn
       NEXT_PUBLIC_SITE_URL: https://pm.ytetriduc.vn
       NEXT_OUTPUT: standalone
+      IH: ${{ secrets.INET_SSH_HOST }}
+      IP: ${{ secrets.INET_SSH_PORT || '65333' }}
+      IU: ${{ secrets.INET_SSH_USER }}
+      ID: ${{ secrets.INET_APP_DIR }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,10 +61,6 @@ jobs:
       - name: Đưa lên hosting iNET (pm.ytetriduc.vn)
         env:
           INET_SSH_KEY: ${{ secrets.INET_SSH_KEY }}
-          IH: ${{ secrets.INET_SSH_HOST }}
-          IP: ${{ secrets.INET_SSH_PORT || '65333' }}
-          IU: ${{ secrets.INET_SSH_USER }}
-          ID: ${{ secrets.INET_APP_DIR }}
         run: |
           test -n "$INET_SSH_KEY" -a -n "$IH" -a -n "$IU" -a -n "$ID" || { echo "Thiếu secrets INET_SSH_KEY / INET_SSH_HOST / INET_SSH_USER / INET_APP_DIR"; exit 1; }
           mkdir -p ~/.ssh
@@ -69,9 +69,75 @@ jobs:
           SSH="ssh -i $HOME/.ssh/id_inet -p $IP -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20"
           $SSH "$IU@$IH" "echo SSH iNET OK" || { echo "KHÔNG SSH được vào iNET (cổng $IP): nhờ iNET mở firewall cho GitHub Actions"; exit 1; }
           rsync -az --delete -e "$SSH" .next/standalone/ "$IU@$IH:$ID/current/"
-          $SSH "$IU@$IH" "mkdir -p '$ID/tmp' && touch '$ID/tmp/restart.txt'"
-      - name: Kiểm tra pm.ytetriduc.vn
+      - name: Giữ giới hạn luồng (node-lite + .htaccess)
+        # Hosting tính mỗi luồng là 1 process (hạn mức 100, máy 256 nhân). Chạy lại bao nhiêu lần cũng được.
+        # Chỉ thêm/sửa đúng các dòng Passenger cần thiết, không ghi đè cả .htaccess.
         run: |
-          sleep 20
-          curl -fsS -o /dev/null -w "pm.ytetriduc.vn/dang-nhap -> %{http_code}\n" https://pm.ytetriduc.vn/dang-nhap
+          SSH="ssh -i $HOME/.ssh/id_inet -p $IP -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20"
+          $SSH "$IU@$IH" 'bash -s' <<'REMOTE'
+          set -eu
+          APP=/home/zfsaojhkhosting/triduc-app
+          HT=/home/zfsaojhkhosting/domains/pm.ytetriduc.vn/.htaccess
 
+          # 1) node-lite: ghi lại đúng nội dung chuẩn
+          cat > "$APP/node-lite.tmp" <<'EOF'
+          #!/bin/sh
+          export UV_THREADPOOL_SIZE=1
+          exec /opt/alt/alt-nodejs22/root/usr/bin/node --v8-pool-size=1 "$@"
+          EOF
+          sed -i 's/^[ \t]*//' "$APP/node-lite.tmp"
+          chmod 755 "$APP/node-lite.tmp"
+          mv -f "$APP/node-lite.tmp" "$APP/node-lite"
+          echo "node-lite:"; cat "$APP/node-lite"
+
+          # 2) .htaccess: thêm dòng thiếu hoặc sửa dòng sai, giữ nguyên các dòng khác
+          touch "$HT"
+          cp -p "$HT" "$HT.bak-deploy"
+          while IFS='|' read -r key line; do
+            [ -n "$key" ] || continue
+            if grep -qxF "$line" "$HT"; then
+              echo "OK    $line"
+            elif grep -qE "^[[:space:]]*$key[[:space:]]" "$HT"; then
+              esc=$(printf '%s' "$line" | sed 's/[&|\\]/\\&/g')
+              sed -i -E "s|^[[:space:]]*$key[[:space:]].*$|$esc|" "$HT"
+              echo "SỬA   $line"
+            elif grep -q "CLOUDLINUX PASSENGER CONFIGURATION END" "$HT"; then
+              esc=$(printf '%s' "$line" | sed 's/[\\]/\\\\/g')
+              sed -i "/CLOUDLINUX PASSENGER CONFIGURATION END/i $esc" "$HT"
+              echo "THÊM  $line"
+            else
+              printf '%s\n' "$line" >> "$HT"
+              echo "THÊM  $line"
+            fi
+          done <<'LIST'
+          PassengerAppRoot|PassengerAppRoot "/home/zfsaojhkhosting/triduc-app"
+          PassengerBaseURI|PassengerBaseURI "/"
+          PassengerNodejs|PassengerNodejs "/home/zfsaojhkhosting/triduc-app/node-lite"
+          PassengerAppType|PassengerAppType node
+          PassengerStartupFile|PassengerStartupFile current/server.js
+          PassengerMaxInstancesPerApp|PassengerMaxInstancesPerApp 1
+          PassengerMinInstances|PassengerMinInstances 1
+          LIST
+          REMOTE
+      - name: Khởi động lại app
+        run: |
+          ssh -i ~/.ssh/id_inet -p "$IP" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$IU@$IH" "mkdir -p '$ID/tmp' && touch '$ID/tmp/restart.txt'"
+      - name: Kiểm tra trang + hạn mức processes
+        run: |
+          ssh -i ~/.ssh/id_inet -p "$IP" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$IU@$IH" 'bash -s' <<'REMOTE'
+          set -u
+          sleep 8
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 --resolve pm.ytetriduc.vn:443:127.0.0.1 https://pm.ytetriduc.vn/dang-nhap || true)
+          echo "pm.ytetriduc.vn/dang-nhap -> $code"
+          fail=0
+          if tail -n 50 /home/zfsaojhkhosting/triduc-app/stderr.log 2>/dev/null | grep -q "uv_thread_create"; then
+            echo "::error::Hết hạn mức processes (uv_thread_create trong stderr.log)"
+            tail -n 50 /home/zfsaojhkhosting/triduc-app/stderr.log | grep "uv_thread_create" | tail -n 5
+            fail=1
+          fi
+          if [ "$code" != "200" ]; then
+            echo "::error::/dang-nhap trả về $code (cần 200)"
+            fail=1
+          fi
+          exit $fail
+          REMOTE

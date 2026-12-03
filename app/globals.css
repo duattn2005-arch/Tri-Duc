@@ -328,3 +328,12 @@ html, body { overscroll-behavior-y: none; }
   [data-density="compact"] label:has(> .label + textarea.input) { align-items: start; }
   [data-density="compact"] label:has(> .label + .input) > .label { margin: 0; font-size: 13px; font-weight: 600; color: var(--c-fg); }
 }
+
+/* Khung "Tra cứu" bên trái bảng ở trang danh sách (kiểu VNPT/FPT, ListToolbar): chỉ màn ≥1280px.
+   Khung nổi trái; mọi thứ đứng sau nó lùi sang phải; khung cha bọc được khung nổi. */
+@media (min-width: 1280px) {
+  :has(> .tra-cuu) { display: flow-root; }
+  .tra-cuu { float: left; width: 15rem; margin-right: 1rem; margin-bottom: 1rem; }
+  .tra-cuu ~ :not(.fixed, dialog, [role="dialog"], script, style) { margin-left: 16rem; }
+  .tra-cuu label, .tra-cuu label:has(> .label + .input) { display: block; }
+}
