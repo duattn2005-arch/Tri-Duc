@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AlertCircle, AlertTriangle, ArrowDown, ChevronRight, Cpu, Inbox, Minus } from "lucide-react";
 import { imageFor, type Product } from "@/lib/catalog";
 import type { LucideIcon } from "lucide-react";
+import { ColumnFilter } from "./ColumnFilter";
 import { CountUp } from "./CountUp";
 import { MoreMenu } from "./MoreMenu";
 import { StaggerItem, StaggerList } from "./Motion";
@@ -121,7 +122,9 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
           <thead className="bg-soft/70">
             <tr>
               {columns.map((c) => (
-                <th key={c.header} className={`px-4 py-3 text-left text-[13px] font-medium text-muted ${c.header === "Thao tác" ? "w-px whitespace-nowrap" : ""} ${c.className ?? ""}`}>{c.header}</th>
+                <th key={c.header} className={`px-4 py-3 text-left text-[13px] font-medium text-muted ${c.header === "Thao tác" ? "w-px whitespace-nowrap" : ""} ${c.className ?? ""}`}>
+                  {c.header === "Thao tác" || rows.length < 2 ? c.header : <span className="inline-flex items-center gap-1.5">{c.header}<ColumnFilter col={columns.indexOf(c)} title={c.header} /></span>}
+                </th>
               ))}
             </tr>
           </thead>
