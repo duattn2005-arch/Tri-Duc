@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowDownToLine, ArrowUpFromLine, Boxes, CalendarClock, CalendarX2, FilePlus2, Hourglass, PackageCheck, PackageX, Settings2, ShieldCheck, Tag, TriangleAlert, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Boxes, CalendarClock, ClipboardCheck, CalendarX2, FilePlus2, Hourglass, PackageCheck, PackageX, Settings2, ShieldCheck, Tag, TriangleAlert, Wallet } from "lucide-react";
 import { PrintPreview } from "@/components/PrintPreview";
 import { MiniStat, StatTile } from "@/components/StatTiles";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
@@ -14,15 +14,16 @@ import { dayKey } from "@/lib/format";
 import { fmtVND, productKindLabel } from "@/lib/sales";
 import { daysLeftLabel, daysLeftStyle, expiryState, fmtQty, loadLots, loadStock, loadSuppliers, loadWarehouses, monthEnd, monthStart, type Lot, type StockItem } from "@/lib/stock";
 import { ExportExcel } from "@/components/ExportExcel";
-import { saveStockSetting } from "../actions";
+import { LOSS_REASON } from "@/lib/stock-labels";
+import { saveStockCount, saveStockSetting } from "../actions";
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
 
-type Params = { q?: string; nhom?: string; duoi?: string; thang?: string; xem?: string; kho?: string; tinh_trang?: string; han?: string };
+type Params = { q?: string; nhom?: string; duoi?: string; thang?: string; xem?: string; kho?: string; tinh_trang?: string; han?: string; lech?: string };
 
 export default async function StockPage({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
-  const { q, nhom, duoi, thang, xem, tinh_trang } = params;
+  const { q, nhom, duoi, thang, xem, tinh_trang, lech } = params;
   const profile = await getProfile();
   if (!canStock(profile.role)) redirect("/");
   const keeper = isStockKeeper(profile.role);
@@ -43,7 +44,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   if (xem === "lo") return <LotView all={all} lots={lots} warehouses={warehouses} params={params} today={today} />;
   const het = tinh_trang === "het";
   const rows = all.filter((i) =>
-    (!term || fold(`${i.code} ${i.name}`).includes(term)) && (!nhom || i.kind === nhom) && (duoi !== "1" || i.below) && (!het || i.qty <= 0) && (i.active || i.qty || i.qty_in || i.qty_out));
+    (!term || fold(`${i.code} ${i.name}`).includes(term)) && (!nhom || i.kind === nhom) && (duoi !== "1" || i.below) && (!het || i.qty <= 0) && (lech !== "1" || i.loss !== 0) && (i.active || i.qty || i.qty_in || i.qty_out));
 
   // Số trên thẻ: toàn bộ mã của tháng, không theo bộ lọc
   const base = all.filter((i) => i.active || i.qty || i.qty_in || i.qty_out);
@@ -53,6 +54,8 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   const mv = new Map(((monthly ?? []) as { month: string; in_value: number; out_value: number }[]).map((r) => [r.month, r]));
   const mon = mv.get(ym);
   const totalValue = base.reduce((s, i) => s + i.value, 0);
+  const lechRows = base.filter((i) => i.loss !== 0);
+  const lechValue = lechRows.reduce((s, i) => s + i.loss_value, 0);
   const soon = new Date(Date.parse(today) + 90 * 864e5).toISOString().slice(0, 10);
   const dated = lots.filter((l) => l.expiry_date);
   const expiring = dated.filter((l) => l.expiry_date! >= today && l.expiry_date! < soon).length;
@@ -67,10 +70,11 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
     nhom && { label: productKindLabel[nhom] ?? nhom, href: link({ nhom: undefined }) },
     duoi === "1" && { label: "Dưới tồn tối thiểu", href: link({ duoi: undefined }) },
     het && { label: "Đã hết hàng", href: link({ tinh_trang: undefined }) },
+    lech === "1" && { label: "Lệch chờ xử lý hủy", href: link({ lech: undefined }) },
   ];
 
-  const header = ["Mã hàng", "Tên hàng", "ĐVT", "Nhóm", "Tồn đầu kỳ", "Tổng nhập", "Tổng xuất", "Tồn cuối kỳ", "Tồn tối thiểu", "Giá vốn", "Giá trị tồn", "Dự kiến hết"];
-  const table = rows.map((i) => [i.code, i.name, i.unit, productKindLabel[i.kind] ?? i.kind, i.opening, i.qty_in, i.qty_out, i.qty, i.min_stock, i.cost, Math.round(i.value), daysLeftLabel(i)]);
+  const header = ["Mã hàng", "Tên hàng", "ĐVT", "Nhóm", "Tồn đầu kỳ", "Tổng nhập", "Tổng xuất", "Tồn sổ kho kế toán", "Tồn kho hiện tại", "Lệch chờ xử lý hủy", "Tồn tối thiểu", "Giá vốn", "Giá trị tồn", "Dự kiến hết"];
+  const table = rows.map((i) => [i.code, i.name, i.unit, productKindLabel[i.kind] ?? i.kind, i.opening, i.qty_in, i.qty_out, i.book, i.actual, i.loss, i.min_stock, i.cost, Math.round(i.value), daysLeftLabel(i)]);
 
   return (
     <>
@@ -89,16 +93,17 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
         <StatTile label="Dưới tồn tối thiểu" value={below} note={below ? "Cần đặt thêm hàng" : "Không có mã nào dưới mức"} icon={TriangleAlert} tone="from-amber-500 to-orange-500" href={link({ duoi: "1", tinh_trang: undefined })} />
         <StatTile label="Đã hết" value={out} note={out ? "Tồn = 0" : "Không có mã nào hết hàng"} icon={PackageX} tone="from-rose-600 to-pink-500" href={link({ tinh_trang: "het", duoi: undefined })} />
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
         <MiniStat label="Giá trị tồn" value={fmtVND(totalValue)} note="Theo giá vốn bình quân" icon={Wallet} tone="primary" />
         {mon && <MiniStat label="Tổng nhập tháng" value={fmtVND(Number(mon.in_value))} note={`${base.filter((i) => i.qty_in > 0).length} mã có nhập`} icon={ArrowDownToLine} tone="emerald" href="/kho/phieu" />}
         {mon && <MiniStat label="Tổng xuất tháng" value={fmtVND(Number(mon.out_value))} note={`${base.filter((i) => i.qty_out > 0).length} mã có xuất`} icon={ArrowUpFromLine} tone="sky" href="/kho/phieu" />}
         {dated.length > 0 && <MiniStat label="Lô sắp hết hạn" value={expiring} note={expired ? `Dưới 90 ngày · ${expired} lô đã hết hạn` : "Còn dưới 90 ngày"} icon={CalendarClock} tone="rose" href="/kho/ton-kho?xem=lo" alert={expiring + expired > 0} />}
+        <MiniStat label="Lệch chờ xử lý hủy" value={fmtVND(lechValue)} note={lechRows.length ? `${lechRows.length} mã: tồn sổ KT − tồn hiện tại` : "Tồn sổ KT khớp tồn hiện tại"} icon={ClipboardCheck} tone="amber" href={link({ lech: "1" })} alert={lechRows.length > 0} />
       </div>
       <ViewTabs lot={false} />
       <ListToolbar
         search="Gõ mã hoặc tên hàng…"
-        active={(nhom ? 1 : 0) + (duoi === "1" ? 1 : 0) + (thang ? 1 : 0) + (het ? 1 : 0)}
+        active={(nhom ? 1 : 0) + (duoi === "1" ? 1 : 0) + (thang ? 1 : 0) + (het ? 1 : 0) + (lech === "1" ? 1 : 0)}
         filters={<>
           <label className="block"><span className="label">Tháng</span><input type="month" name="thang" defaultValue={ym} max={today.slice(0, 7)} className="input" /></label>
           <label className="block"><span className="label">Nhóm hàng</span>
@@ -106,6 +111,9 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
           </label>
           <label className="block"><span className="label">Tồn tối thiểu</span>
             <select name="duoi" defaultValue={duoi ?? ""} className="input"><option value="">Tất cả mặt hàng</option><option value="1">Chỉ mã dưới tồn tối thiểu</option></select>
+          </label>
+          <label className="block"><span className="label">Kiểm kê</span>
+            <select name="lech" defaultValue={lech ?? ""} className="input"><option value="">Tất cả mặt hàng</option><option value="1">Chỉ mã lệch chờ xử lý hủy</option></select>
           </label>
         </>}
       />
@@ -120,11 +128,23 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
           { header: "Tồn đầu kỳ", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.opening) },
           { header: "Tổng nhập", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.qty_in) },
           { header: "Tổng xuất", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.qty_out) },
-          { header: "Tồn hiện tại", label: true, className: "text-right", cell: (i) => <Level i={i} /> },
+          { header: "Tồn sổ kho KT", label: true, className: "text-right", cell: (i) => <Level i={i} /> },
+          { header: "Tồn kho hiện tại", label: true, className: "text-right tabular-nums", cell: (i) => (i.counted_at ? fmtQty(i.actual) : <span className="text-subtle" title="Chưa kiểm kê: coi như bằng tồn sổ">{fmtQty(i.actual)}</span>) },
+          { header: "Lệch chờ XL hủy", label: true, className: "text-right tabular-nums", cell: (i) => (i.loss ? <b className={i.loss > 0 ? "text-danger" : "text-amber-700"} title={i.loss < 0 ? "Thực tế nhiều hơn sổ" : undefined}>{fmtQty(i.loss)}</b> : <span className="text-subtle">—</span>) },
+          { header: "Giá trị lệch", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => (i.loss ? fmtVND(i.loss_value) : <span className="text-subtle">—</span>) },
           { header: "Tồn tối thiểu", label: true, className: "text-right tabular-nums", cell: (i) => (i.min_stock ? fmtQty(i.min_stock) : <span className="text-subtle">—</span>) },
           { header: "Giá trị tồn", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => fmtVND(i.value) },
           { header: "Dự kiến hết", mobile: "badge", cell: (i) => <Pill className={daysLeftStyle(i)}>{daysLeftLabel(i)}</Pill> },
           ...(keeper ? [{ header: "Thao tác", cell: (i: StockItem) => (
+            <span className="inline-flex gap-1.5">
+            <Modal title={`Kiểm kê · ${i.code}`} triggerClassName="btn-outline px-2.5" label="Kiểm kê" trigger={<><ClipboardCheck className="w-4 h-4" /><span className="lg:sr-only">Kiểm kê</span></>}>
+              <ActionForm action={saveStockCount.bind(null, i.id)}>
+                <p className="text-sm text-muted">{i.name}</p>
+                <p className="text-sm">Tồn sổ kho kế toán hôm nay: <b className="tabular-nums">{fmtQty(i.book)}</b> {i.unit}</p>
+                <label className="block"><span className="label">Tồn kho hiện tại – đếm thực tế ({i.unit})</span><input name="actual" required defaultValue={i.counted_at ? String(i.actual) : ""} inputMode="decimal" className="input text-right" placeholder={String(i.book)} /></label>
+                <p className="text-xs text-muted">Lệch chờ xử lý hủy = tồn sổ KT − tồn hiện tại. Lập phiếu xuất lý do “{LOSS_REASON}” để hủy; số lệch tự giảm theo số lượng xuất. Nhập lại bằng tồn sổ để xóa lệch.</p>
+              </ActionForm>
+            </Modal>
             <Modal title={`Định mức · ${i.code}`} triggerClassName="btn-outline px-2.5" label="Định mức" trigger={<><Settings2 className="w-4 h-4" /><span className="lg:sr-only">Định mức</span></>}>
               <ActionForm action={saveStockSetting.bind(null, i.id)}>
                 <p className="text-sm text-muted">{i.name}</p>
@@ -139,6 +159,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="track_serial" defaultChecked={i.track_serial} className="w-4 h-4" />Quản lý theo số serial (máy móc)</label>
               </ActionForm>
             </Modal>
+            </span>
           ) }] : []),
         ]}
       />
