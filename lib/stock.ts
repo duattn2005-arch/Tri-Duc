@@ -6,6 +6,8 @@ export type StockItem = {
   track_lot: boolean; track_serial: boolean; warehouse_id: string | null;
   opening: number; qty_in: number; qty_out: number; qty: number; cost: number; value: number; out90: number;
   daysLeft: number | null; below: boolean; need: number;
+  // book = tồn sổ kho kế toán (theo phiếu); actual = tồn kho hiện tại (thực tế); loss = lệch chờ xử lý hủy = book − actual
+  book: number; actual: number; loss: number; loss_value: number; counted_at: string | null;
 };
 export type Supplier = { id: string; code: string; name: string; contact_name: string | null; phone: string | null; email: string | null; address: string | null; tax_code: string | null; note: string | null; active: boolean };
 
@@ -26,22 +28,27 @@ export const daysLeftStyle = (it: StockItem) =>
 // shortcut: PostgREST trả tối đa 1000 dòng mỗi lần, đủ cho danh mục hiện tại; vượt 1000 mã thì phải phân trang
 export async function loadStock(from: string, to = dayKey(new Date())): Promise<StockItem[]> {
   const supabase = await createClient();
-  const [{ data: items }, { data: rep }] = await Promise.all([
+  const [{ data: items }, { data: rep }, { data: counts }] = await Promise.all([
     supabase.from("product_services").select("id, code, name, kind, unit, price, min_stock, supplier_id, active, track_lot, track_serial, warehouse_id").neq("kind", "dich_vu").order("code").limit(1000),
     supabase.rpc("stock_report", { p_from: from, p_to: to }),
+    // Truy vấn riêng: DB chưa chạy lại schema.sql (thiếu cột) thì chỉ mất số lệch, trang kho vẫn chạy
+    supabase.from("product_services").select("id, pending_loss, counted_at").neq("kind", "dich_vu").not("counted_at", "is", null).limit(1000),
   ]);
+  const cnt = new Map(((counts ?? []) as { id: string; pending_loss: number; counted_at: string }[]).map((c) => [c.id, c]));
   const by = new Map(((rep ?? []) as Record<string, number | string | null>[]).map((r) => [r.item_id as string, r]));
   return ((items ?? []) as StockItem[]).map((it) => {
     const r = by.get(it.id);
     const num = (k: string) => Number(r?.[k] ?? 0);
     const qty = num("closing"), out90 = num("out_90d"), min = Number(it.min_stock);
     const cost = r?.avg_cost != null ? Number(r.avg_cost) : Number(it.price);
+    const c = cnt.get(it.id), loss = Number(c?.pending_loss ?? 0);
     return {
       ...it, min_stock: min, price: Number(it.price),
       opening: num("opening"), qty_in: num("qty_in"), qty_out: num("qty_out"), qty, cost, value: Math.max(qty, 0) * cost, out90,
       daysLeft: out90 > 0 ? qty / (out90 / 90) : null,
       below: min > 0 && qty < min,
       need: Math.max(Math.ceil(min - qty), 0),
+      book: qty, actual: qty - loss, loss, loss_value: loss * cost, counted_at: c?.counted_at ?? null,
     };
   });
 }

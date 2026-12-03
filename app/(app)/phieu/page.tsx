@@ -135,7 +135,8 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
             ? "Không có phiếu khớp bộ lọc."
             : staff ? "Chưa có phiếu." : "Chưa có phiếu được giao cho bạn."}
           columns={[
-            { header: "Phiếu", cell: (t) => (<div className="min-w-0"><span className="font-mono text-[13px] text-primary">{t.code}</span><p className="font-semibold break-words">{t.title}</p></div>) },
+            { header: "Mã", className: "whitespace-nowrap", cell: (t) => <span className="font-mono text-[13px] text-primary">{t.code}</span> },
+            { header: "Nội dung", className: "min-w-[200px]", cell: (t) => <span className="font-semibold break-words">{t.title}</span> },
             { header: "Trạng thái", mobile: "badge", cell: (t) => <StatusBadge s={t.status} /> },
             { header: "Ưu tiên", mobile: "badge", cell: (t) => <PriorityBadge p={t.priority} /> },
             { header: "Thiết bị", icon: Cpu, cell: (t) => <span className="break-words">{t.devices?.name ?? "—"}<span className="text-subtle">{t.customers?.name && ` · ${t.customers.name}`}</span></span> },

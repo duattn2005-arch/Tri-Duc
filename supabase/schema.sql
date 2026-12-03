@@ -1639,6 +1639,9 @@ create policy suppliers_write on suppliers for all to authenticated using (is_st
 -- Định mức tồn tối thiểu + nhà cung cấp thường mua của từng mặt hàng
 alter table product_services add column if not exists min_stock numeric(14, 2) not null default 0 check (min_stock >= 0);
 alter table product_services add column if not exists supplier_id uuid references suppliers on delete set null;
+-- Kiểm kê: lệch chờ xử lý hủy = tồn sổ kho kế toán − tồn kho hiện tại (thực tế); trừ dần khi lập phiếu xuất hủy
+alter table product_services add column if not exists pending_loss numeric(14, 2) not null default 0;
+alter table product_services add column if not exists counted_at timestamptz;
 drop policy if exists ps_select on product_services;
 create policy ps_select on product_services for select to authenticated using (can_sell() or is_staff() or can_stock());
 drop policy if exists ps_write on product_services;

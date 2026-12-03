@@ -21,7 +21,7 @@ export function Realtime({ userId }: { userId: string }) {
       .on("postgres_changes", { event: "*", schema: "public", table: "tickets" }, refresh)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, (p) => {
         const n = p.new as { title?: string };
-        if (n.title) toast(`🔔 ${n.title}`);
+        if (n.title) toast(n.title);
         refresh();
       })
       .subscribe();

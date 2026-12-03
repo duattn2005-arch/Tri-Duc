@@ -49,7 +49,7 @@ function UserBadge({ user, size = 36 }: { user: User; size?: number }) {
 }
 
 // Bố cục: điện thoại = header 56px + thanh dưới; tablet (md) = rail biểu tượng; máy tính (lg) = sidebar đầy đủ, thu gọn được
-export function AppShell({ children, user, account, unread = 0, openTickets = 0 }: { children: React.ReactNode; user: User; account: React.ReactNode; unread?: number; openTickets?: number }) {
+export function AppShell({ children, user, account, unread = 0 }: { children: React.ReactNode; user: User; account: React.ReactNode; unread?: number }) {
   const path = usePathname();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
@@ -57,7 +57,8 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
   const { waiting, bad } = useSyncState();
   const visibleNav = getVisibleNav(user.rawRole, user.levels);
   const visibleSecondary = getVisibleSecondaryNav(user.rawRole, user.levels);
-  const badges: Record<string, number> = { "/phieu": openTickets, "/thong-bao": unread, "/dong-bo": waiting + bad };
+  // Chỉ báo số cho việc cần xử lý (thông báo chưa đọc, dữ liệu chờ đồng bộ); không hiện số phiếu đang mở
+  const badges: Record<string, number> = { "/thong-bao": unread, "/dong-bo": waiting + bad };
   // Nhóm đang mở: nhóm chứa trang hiện tại; người dùng bấm mở/đóng thì giữ lựa chọn đến khi sang trang khác
   const activeGroup = visibleNav.find((n) => isActive(path, n.href))?.group ?? null;
   const [manual, setManual] = useState<{ path: string; g: string | null }>();

@@ -59,7 +59,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         href={(r) => `/khach-hang/${r.id}`}
         empty={term || loai ? "Không có khách hàng phù hợp" : "Chưa có khách hàng. Bấm “Thêm khách hàng” để bắt đầu."}
         columns={[
-          { header: "Khách hàng", cell: (r) => <span><span className="block font-semibold leading-snug">{r.name}</span><span className="font-mono text-xs text-muted">{r.code}</span></span> },
+          { header: "Mã", className: "whitespace-nowrap", cell: (r) => <span className="font-mono text-[13px] text-primary">{r.code}</span> },
+          { header: "Khách hàng", className: "min-w-[200px]", cell: (r) => <span className="font-semibold">{r.name}</span> },
           { header: "Loại", mobile: "badge", cell: (r) => <Pill className="bg-primary-soft text-primary-strong border-primary-line">{customerKindLabel[r.kind as CustomerKind] ?? r.kind}</Pill> },
           { header: "Người liên hệ", icon: UserRound, cell: (r) => r.contact_name || <span className="text-subtle">Chưa có</span> },
           { header: "Điện thoại", icon: Phone, cell: (r) => r.phone || <span className="text-subtle">Chưa có</span> }, // thẻ điện thoại đã là liên kết, không lồng thẻ <a>

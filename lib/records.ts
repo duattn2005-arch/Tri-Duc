@@ -7,7 +7,7 @@ export const modules: { key: ModKey; label: string }[] = [
   { key: "kinh_doanh", label: "Kinh doanh" }, { key: "ky_thuat", label: "Kỹ thuật" }, { key: "kho", label: "Kho hàng" },
   { key: "cong_no", label: "Công nợ" }, { key: "ke_toan", label: "Kế toán" }, { key: "xnk", label: "Xuất nhập khẩu" }, { key: "giao_hang", label: "Giao hàng" },
 ];
-export const levelLabel = ["⛔ Không", "👁 Xem", "✍ Nhập", "✅ Duyệt"];
+export const levelLabel = ["Không", "Xem", "Nhập", "Duyệt"];
 // Khớp module_default() trong schema.sql
 const defaults: Record<string, Levels> = {
   admin: { cong_no: 3, ke_toan: 3, xnk: 3, giao_hang: 3, ky_thuat: 3, kinh_doanh: 3, kho: 3 },

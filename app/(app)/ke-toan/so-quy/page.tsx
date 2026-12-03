@@ -46,7 +46,7 @@ export default async function CashBook({ searchParams }: { searchParams: Promise
           {Object.entries(funds).map(([k, l]) => <Link key={k} href={hrefWith("/ke-toan/so-quy", params, { quy: k })} className={fund === k ? "btn-primary" : "btn-outline"}>{k === "tien_mat" ? <Banknote className="w-4 h-4" /> : <Landmark className="w-4 h-4" />}{l}</Link>)}
           <PrintPreview title={name} header={header} rows={table} fileName={`So-quy-${fund}-${range.from.slice(0, 7)}`} />
           <ExportExcel fileName={`So-quy-${fund}-${range.from.slice(0, 7)}.xlsx`} header={header} rows={table} />
-          <Link href="/ke-toan/thu-chi?tao=1" className="btn-primary">＋ Phiếu thu / chi</Link>
+          <Link href="/ke-toan/thu-chi?tao=1" className="btn-primary">Phiếu thu / chi</Link>
         </>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <MiniStat label="Tồn đầu kỳ" value={fmtVND(opening)} icon={Landmark} tone="slate" />

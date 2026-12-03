@@ -171,7 +171,7 @@ export default async function StockDashboard({ searchParams }: { searchParams: P
         <ExportExcel fileName={`Ton-kho-${today}.xlsx`} header={tonHeader} rows={tonTable} label="Xuất Excel tồn kho" />
         <Link href="/hang-hoa" className="btn-outline">Nhập danh mục Excel</Link>
       </div>}>
-        <DataTable rows={tonRows} empty={q ? "Không có mặt hàng phù hợp" : "Chưa có mặt hàng trong kho này"} tone={(i) => (i.q <= 0 && i.min_stock > 0) || i.below ? "danger" : null}
+        <DataTable rows={tonRows.slice(0, 15)} empty={q ? "Không có mặt hàng phù hợp" : "Chưa có mặt hàng trong kho này"} tone={(i) => (i.q <= 0 && i.min_stock > 0) || i.below ? "danger" : null}
           columns={[
             { header: "Ảnh", mobile: "hide", cell: (i) => <ItemImg src={img.get(i.id)?.src} /> },
             { header: "Mã", cell: (i) => <span><span className="block font-mono font-semibold text-primary-strong">{i.code}</span><span className="lg:hidden">{i.name}</span></span> },
@@ -185,7 +185,7 @@ export default async function StockDashboard({ searchParams }: { searchParams: P
             { header: "Giá trị tồn", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => fmtVND(Math.max(i.q, 0) * i.cost) },
             { header: "Lô / HSD / Serial", label: true, cell: (i) => <span className="text-xs leading-relaxed">{lotText(i.id).map((t) => <span key={t} className="block">{t}</span>)}</span> },
           ]} />
-        <p className="text-right text-sm mt-2">Tổng giá trị tồn: <b className="tabular-nums">{fmtVND(tonRows.reduce((s, i) => s + Math.max(i.q, 0) * i.cost, 0))}</b></p>
+        <p className="flex flex-wrap justify-between gap-2 text-sm mt-2">{tonRows.length > 15 ? <Link href="/kho/ton-kho" className="text-primary hover:underline">Đang hiện 15 / {tonRows.length} mặt hàng · Xem tất cả</Link> : <span />}<span>Tổng giá trị tồn: <b className="tabular-nums">{fmtVND(tonRows.reduce((s, i) => s + Math.max(i.q, 0) * i.cost, 0))}</b></span></p>
       </Card>
 
       <Card title="Lịch sử nhập / xuất" className="mb-4" action={<div className="flex flex-wrap gap-2 items-center">
@@ -196,7 +196,7 @@ export default async function StockDashboard({ searchParams }: { searchParams: P
         </form>
         <ExportExcel fileName={`Nhap-xuat-kho-${tu}-${den}.xlsx`} header={lsHeader} rows={lsTable} label="Xuất Excel nhập-xuất" />
       </div>}>
-        <DataTable rows={history} href={(l) => `/in/kho/${l.stock_docs.id}`} empty="Không có phiếu trong khoảng ngày này"
+        <DataTable rows={history.slice(0, 15)} href={(l) => `/in/kho/${l.stock_docs.id}`} empty="Không có phiếu trong khoảng ngày này"
           columns={[
             { header: "Ngày", className: "whitespace-nowrap", cell: (l) => dmy(l.stock_docs.doc_date) },
             { header: "Số phiếu", cell: (l) => <span className="font-mono">{l.stock_docs.code}</span> },
@@ -209,6 +209,7 @@ export default async function StockDashboard({ searchParams }: { searchParams: P
             { header: "Lô / HSD / Serial", label: true, cell: (l) => <span className="text-xs">{[l.lot_no, l.expiry_date && dmy(l.expiry_date), l.serial].filter(Boolean).join(" · ") || "—"}</span> },
             { header: "Nhà CC / Khách", label: true, cell: (l) => l.stock_docs.suppliers?.name ?? l.stock_docs.customers?.name ?? l.stock_docs.partner_name ?? "—" },
           ]} />
+        {history.length > 15 && <p className="text-sm mt-2"><Link href="/kho/phieu" className="text-primary hover:underline">Đang hiện 15 / {history.length} dòng gần nhất · Xem tất cả phiếu kho</Link></p>}
       </Card>
 
       <Card title="Giá trị nhập – xuất 12 tháng" className="mb-4"><InOutChart months={chart} /></Card>

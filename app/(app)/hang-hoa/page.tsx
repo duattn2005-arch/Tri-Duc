@@ -78,7 +78,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         rows={rows}
         empty={term || loai ? "Không có mục phù hợp" : lead ? "Danh mục trống. Bấm “Thêm hàng hóa” để bắt đầu." : "Danh mục trống. Nhờ trưởng bộ phận kinh doanh thêm hàng hóa."}
         columns={[
-          { header: "Hàng hóa / dịch vụ", cell: (p) => <span className={p.active ? "" : "opacity-60"}><span className="block font-semibold leading-snug">{p.name}</span><span className="font-mono text-xs text-muted">{p.code}</span>{p.description && <span className="block text-xs text-muted whitespace-pre-line mt-0.5 font-normal">{p.description}</span>}</span> },
+          { header: "Mã", className: "whitespace-nowrap", cell: (p) => <span className="font-mono text-[13px] text-primary">{p.code}</span> },
+          { header: "Hàng hóa / dịch vụ", className: "min-w-[200px]", cell: (p) => <span className={`font-semibold ${p.active ? "" : "opacity-60"}`}>{p.name}</span> },
+          { header: "Mô tả, quy cách", mobile: "hide", className: "min-w-[200px]", cell: (p) => p.description ? <span className="text-xs text-muted whitespace-pre-line">{p.description}</span> : <span className="text-subtle">—</span> },
           { header: "Loại", mobile: "badge", cell: (p) => <>
             <Pill className="bg-primary-soft text-primary-strong border-primary-line">{productKindLabel[p.kind] ?? p.kind}</Pill>
             {!p.active && <Pill className="bg-slate-100 text-slate-600 border-slate-200">Ngừng kinh doanh</Pill>}

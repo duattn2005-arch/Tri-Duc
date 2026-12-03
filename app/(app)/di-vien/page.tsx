@@ -169,15 +169,8 @@ export default async function VisitsPage({
         rows={rows}
         href={(r) => `/di-vien/${r.id}`}
         columns={[
-          {
-            header: "Bệnh viện / Khách hàng",
-            cell: (r) => (
-              <div>
-                <div className="font-semibold text-fg">{r.customers?.name ?? "Khách hàng"}</div>
-                <div className="text-xs text-muted font-mono">{r.code}</div>
-              </div>
-            ),
-          },
+          { header: "Mã", className: "whitespace-nowrap", cell: (r) => <span className="font-mono text-[13px] text-primary">{r.code}</span> },
+          { header: "Bệnh viện / Khách hàng", className: "min-w-[200px]", cell: (r) => <span className="font-semibold text-fg">{r.customers?.name ?? "Khách hàng"}</span> },
           {
             header: "Thời gian",
             icon: CalendarDays,

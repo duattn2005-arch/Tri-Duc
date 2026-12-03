@@ -115,6 +115,8 @@ function TraCuuPanel({ search, filters, active = 0 }: { search?: string; filters
 
 // Thanh công cụ danh sách: màn nhỏ = ô tìm + nút lọc; màn rộng (≥1280px) = khung Tra cứu bên trái
 export function ListToolbar({ search, filters, active }: { search?: string; filters?: React.ReactNode; active?: number }) {
+  // Chỉ có ô tìm (không có ô lọc): đặt ô tìm ngay trên bảng, không dựng khung Tra cứu bên trái để bảng rộng hết cỡ
+  if (!filters) return search ? <div className="flex mb-3"><div className="flex w-full max-w-md"><SearchInput placeholder={search} /></div></div> : null;
   return (
     <>
       <div className="flex gap-2 mb-3 xl:hidden">

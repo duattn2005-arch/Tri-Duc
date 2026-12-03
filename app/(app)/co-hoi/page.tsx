@@ -67,7 +67,8 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
         href={(r) => `/co-hoi/${r.id}`}
         empty={term || trang_thai || nhu_cau ? "Không có cơ hội phù hợp" : "Chưa có cơ hội. Bấm “Thêm cơ hội” để bắt đầu."}
         columns={[
-          { header: "Tên cơ hội", cell: (r) => <span><span className="block font-semibold leading-snug">{r.name}</span><span className="font-mono text-xs text-muted">{r.code}</span></span> },
+          { header: "Mã", className: "whitespace-nowrap", cell: (r) => <span className="font-mono text-[13px] text-primary">{r.code}</span> },
+          { header: "Tên cơ hội", className: "min-w-[200px]", cell: (r) => <span className="font-semibold">{r.name}</span> },
           { header: "Trạng thái", mobile: "badge", cell: (r) => <Pill className={stageStyle[r.stage]}>{stageLabel[r.stage] ?? r.stage}</Pill> },
           { header: "Khách hàng", icon: Building2, cell: (r) => r.customers?.name },
           { header: "Người phụ trách", icon: UserRound, cell: (r) => r.owner?.full_name ?? <span className="text-subtle">Chưa có</span> },

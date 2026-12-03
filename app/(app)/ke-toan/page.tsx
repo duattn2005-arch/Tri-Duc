@@ -84,8 +84,8 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
     <>
       <PageHeader title="Tổng quan kế toán" subtitle="Dòng tiền, công nợ, khoản vay"
         actions={<>
-          <Link href="/ke-toan/phai-thu?tao=1" className="btn-outline">＋ Hóa đơn phải thu</Link>
-          <Link href="/ke-toan/phai-tra?tao=1" className="btn-outline">＋ Hóa đơn phải trả</Link>
+          <Link href="/ke-toan/phai-thu?tao=1" className="btn-outline">Hóa đơn phải thu</Link>
+          <Link href="/ke-toan/phai-tra?tao=1" className="btn-outline">Hóa đơn phải trả</Link>
           <Link href="/ke-toan/de-nghi?tao=1" className="btn-outline">Đề nghị chuyển khoản</Link>
           <Link href="/ke-toan/thu-chi?tao=1" className="btn-outline">Phiếu thu / chi</Link>
           <Link href="/ke-toan/khoan-vay" className="btn-outline">Khoản vay</Link>
@@ -99,15 +99,15 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
         <MiniStat label="Đề nghị chờ duyệt" value={pending.length} note={fmtVND(pending.reduce((a, p) => a + Number(p.amount), 0))} icon={Send} tone="primary" href="/ke-toan/de-nghi?trang_thai=pending" alert={pending.length > 0} />
       </div>
 
-      <Card title="⚠ Cảnh báo & dòng tiền dự kiến" className="mb-4">
+      <Card title="Cảnh báo & dòng tiền dự kiến" className="mb-4">
         <ul className="space-y-1.5 text-sm mb-3">
           {overdue.slice(0, 6).map((i) => (
-            <li key={i.id} className="flex justify-between gap-3 rounded-lg border-l-4 border-rose-500 bg-rose-50 px-3 py-1.5 dark:bg-rose-500/10"><span>🔴 {i.kind === "thu" ? "Phải thu" : "Phải trả"} <b>{partner.get(i.customer_id ?? i.supplier_id ?? "")}</b> · {i.code} · quá hạn từ {dmy(i.due_date)}</span><b className="tabular-nums whitespace-nowrap">{fmtVND(i.remaining)}</b></li>
+            <li key={i.id} className="flex justify-between gap-3 rounded-lg border-l-4 border-rose-500 bg-rose-50 px-3 py-1.5 dark:bg-rose-500/10"><span>{i.kind === "thu" ? "Phải thu" : "Phải trả"} <b>{partner.get(i.customer_id ?? i.supplier_id ?? "")}</b> · {i.code} · quá hạn từ {dmy(i.due_date)}</span><b className="tabular-nums whitespace-nowrap">{fmtVND(i.remaining)}</b></li>
           ))}
           {loanSoon.map((l) => (
-            <li key={l.id} className="flex justify-between gap-3 rounded-lg border-l-4 border-amber-500 bg-amber-50 px-3 py-1.5"><span>🏛 Khoản vay <b>{l.code}</b> ({bankName.get(l.bank_line_id ?? "")}) đến hạn {dmy(l.due_date)}</span><b className="tabular-nums whitespace-nowrap">{fmtVND(l.amount)}</b></li>
+            <li key={l.id} className="flex justify-between gap-3 rounded-lg border-l-4 border-amber-500 bg-amber-50 px-3 py-1.5"><span>Khoản vay <b>{l.code}</b> ({bankName.get(l.bank_line_id ?? "")}) đến hạn {dmy(l.due_date)}</span><b className="tabular-nums whitespace-nowrap">{fmtVND(l.amount)}</b></li>
           ))}
-          {!overdue.length && !loanSoon.length && <li className="text-emerald-700">✔ Không có cảnh báo.</li>}
+          {!overdue.length && !loanSoon.length && <li className="text-emerald-700">Không có cảnh báo.</li>}
         </ul>
         <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full text-sm">
@@ -122,13 +122,15 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
         <p className="text-xs text-muted mt-2">Số dư đầu = quỹ tiền mặt + tiền gửi hiện tại. Chi gồm hóa đơn phải trả, gốc vay đến hạn, đề nghị đã duyệt.</p>
       </Card>
 
-      <Card title="📒 Công nợ" className="mb-4" action={<ExportExcel fileName={`Cong-no-${today}.xlsx`} header={header} rows={table} />}>
+      <Card title="Công nợ" className="mb-4" action={<ExportExcel fileName={`Cong-no-${today}.xlsx`} header={header} rows={table} />}>
         <div className="flex flex-wrap gap-1.5 mb-3">
           {tabs.map(([k, l]) => <Link key={k} href={hrefWith("/ke-toan", params, { tab: k === "con_no" ? undefined : k })} scroll={false} className={`rounded-full px-3.5 py-1.5 text-sm font-medium border transition ${tab === k ? "bg-primary text-white border-primary" : "border-line-strong bg-surface hover:bg-soft"}`}>{l}</Link>)}
         </div>
-        <DataTable rows={debtRows} empty="Không có hóa đơn" tone={(i) => (i.remaining > 0 && i.due_date && i.due_date < today ? "danger" : null)}
+        <DataTable rows={debtRows.slice(0, 10)} empty="Không có hóa đơn" tone={(i) => (i.remaining > 0 && i.due_date && i.due_date < today ? "danger" : null)}
           columns={[
-            { header: "Đối tượng", cell: (i) => <><span className="block font-semibold">{partner.get(i.customer_id ?? i.supplier_id ?? "") ?? "—"}</span><span className="font-mono text-xs text-muted">{i.code}{i.invoice_no && ` · HĐ ${i.invoice_no}`}</span></> },
+            { header: "Đối tượng", className: "min-w-[200px]", cell: (i) => <span className="font-semibold">{partner.get(i.customer_id ?? i.supplier_id ?? "") ?? "—"}</span> },
+            { header: "Mã", label: true, className: "whitespace-nowrap", cell: (i) => <span className="font-mono text-xs">{i.code}</span> },
+            { header: "Số HĐ", label: true, className: "whitespace-nowrap", cell: (i) => i.invoice_no || <span className="text-subtle">—</span> },
             { header: "Loại", mobile: "badge", cell: (i) => i.kind === "thu" ? <Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Phải thu</Pill> : <Pill className="bg-amber-50 text-amber-800 border-amber-200">Phải trả</Pill> },
             { header: "Ngày", label: true, className: "whitespace-nowrap", cell: (i) => dmy(i.issue_date) },
             { header: "Hạn TT", label: true, className: "whitespace-nowrap", cell: (i) => <span className={i.remaining > 0 && i.due_date && i.due_date < today ? "text-danger font-semibold" : ""}>{dmy(i.due_date)}</span> },
@@ -136,9 +138,10 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
             { header: "Đã TT", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => fmtVND(i.amount - i.remaining) },
             { header: "Còn lại", label: true, className: "text-right tabular-nums whitespace-nowrap font-semibold", cell: (i) => fmtVND(i.remaining) },
           ]} />
+        {debtRows.length > 10 && <p className="text-sm mt-2 text-muted">Đang hiện 10 / {debtRows.length} hóa đơn · <Link href="/ke-toan/phai-thu" className="text-primary hover:underline">Xem phải thu</Link> · <Link href="/ke-toan/phai-tra" className="text-primary hover:underline">Xem phải trả</Link></p>}
       </Card>
 
-      <Card title="🏦 Đề nghị chuyển khoản / giải ngân" className="mb-4" action={<Link href="/ke-toan/de-nghi" className="btn-outline">Xem tất cả</Link>}>
+      <Card title="Đề nghị chuyển khoản / giải ngân" className="mb-4" action={<Link href="/ke-toan/de-nghi" className="btn-outline">Xem tất cả</Link>}>
         <DataTable rows={(pr ?? []) as { id: string; code: string; amount: number; beneficiary: string | null; status: string; pay_date: string | null }[]} empty="Không có đề nghị đang chờ"
           columns={[
             { header: "Số", cell: (p) => <span className="font-mono">{p.code}</span> },
@@ -149,7 +152,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
           ]} />
       </Card>
 
-      <Card title="🏛 Khoản vay ngân hàng" className="mb-4" action={<div className="flex flex-wrap gap-2"><Link href="/ke-toan/han-muc" className="btn-outline">＋ Hạn mức ngân hàng</Link><ExportExcel fileName={`Khoan-vay-${today}.xlsx`} header={loanHeader} rows={loanTable} /></div>}>
+      <Card title="Khoản vay ngân hàng" className="mb-4" action={<div className="flex flex-wrap gap-2"><Link href="/ke-toan/han-muc" className="btn-outline">Hạn mức ngân hàng</Link><ExportExcel fileName={`Khoan-vay-${today}.xlsx`} header={loanHeader} rows={loanTable} /></div>}>
         <DataTable rows={loans} empty="Chưa có khoản vay đang vay"
           columns={[
             { header: "Khế ước", cell: (l) => <span className="font-semibold">{l.code}</span> },
@@ -157,23 +160,24 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
             { header: "Hạng mục", cell: (l) => l.purpose ?? "Khác" },
             { header: "Giải ngân", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (l) => fmtVND(l.amount) },
             { header: "Lãi suất", label: true, className: "text-right whitespace-nowrap", cell: (l) => `${l.rate}%/năm` },
-            { header: "GN – Đáo hạn", label: true, className: "whitespace-nowrap", cell: (l) => <>{dmy(l.disburse_date)} – <b className={l.due_date <= addDays(today, 30) ? "text-danger" : ""}>{dmy(l.due_date)}</b></> },
+            { header: "Ngày giải ngân", label: true, className: "whitespace-nowrap", cell: (l) => dmy(l.disburse_date) },
+            { header: "Đáo hạn", label: true, className: "whitespace-nowrap", cell: (l) => <b className={l.due_date <= addDays(today, 30) ? "text-danger" : ""}>{dmy(l.due_date)}</b> },
           ]} />
         <div className="grid lg:grid-cols-2 gap-4 mt-4">
           <div>
-            <h3 className="font-semibold mb-2">📅 Lãi & số tiền phải trả theo tháng (12 tháng tới)</h3>
+            <h3 className="font-semibold mb-2">Lãi & số tiền phải trả theo tháng (12 tháng tới)</h3>
             <div className="overflow-x-auto rounded-xl border border-line">
               <table className="w-full text-sm">
                 <thead className="bg-soft/70"><tr><th className="px-3 py-2 text-left text-[13px] font-medium text-muted">Tháng</th><th className="px-3 py-2 text-left text-[13px] font-medium text-muted text-right">Tiền lãi</th><th className="px-3 py-2 text-left text-[13px] font-medium text-muted text-right">Gốc đến hạn</th><th className="px-3 py-2 text-left text-[13px] font-medium text-muted text-right">Tổng phải trả</th></tr></thead>
                 <tbody className="divide-y divide-line">
-                  {schedule.map((m) => <tr key={m.label}><td className="px-3 py-1.5">{m.label}</td><td className="px-3 py-1.5 text-right tabular-nums text-violet-700">{fmtVND(m.in)}</td><td className="px-3 py-1.5 text-right tabular-nums">{fmtVND(m.out)}</td><td className="px-3 py-1.5 text-right tabular-nums font-semibold">{fmtVND(m.in + m.out)}</td></tr>)}
+                  {schedule.filter((m) => m.in || m.out).map((m) => <tr key={m.label}><td className="px-3 py-1.5">{m.label}</td><td className="px-3 py-1.5 text-right tabular-nums text-violet-700">{fmtVND(m.in)}</td><td className="px-3 py-1.5 text-right tabular-nums">{fmtVND(m.out)}</td><td className="px-3 py-1.5 text-right tabular-nums font-semibold">{fmtVND(m.in + m.out)}</td></tr>)}
                   <tr className="bg-soft/70 font-bold"><td className="px-3 py-1.5">Cộng 12 tháng</td><td className="px-3 py-1.5 text-right tabular-nums">{fmtVND(schedule.reduce((a, m) => a + m.in, 0))}</td><td className="px-3 py-1.5 text-right tabular-nums">{fmtVND(schedule.reduce((a, m) => a + m.out, 0))}</td><td className="px-3 py-1.5 text-right tabular-nums">{fmtVND(schedule.reduce((a, m) => a + m.in + m.out, 0))}</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
           <div>
-            <h3 className="font-semibold mb-2">🧮 Chi phí lãi vay theo hạng mục (năm)</h3>
+            <h3 className="font-semibold mb-2">Chi phí lãi vay theo hạng mục (năm)</h3>
             <GroupDonut groups={byPurpose} caption="lãi/năm" empty="Chưa có khoản vay đang vay" />
           </div>
         </div>

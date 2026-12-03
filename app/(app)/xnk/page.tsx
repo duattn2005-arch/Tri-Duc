@@ -56,9 +56,9 @@ export default async function XnkDashboard({ searchParams }: { searchParams: Pro
     <>
       <PageHeader title="Tổng quan xuất nhập khẩu" subtitle="Đơn hàng nhập, hàng đang về, kế hoạch nhập, sản phẩm mới"
         actions={<>
-          <Link href="/xnk/po?tao=1" className="btn-primary">＋ Đơn hàng nhập (PO)</Link>
+          <Link href="/xnk/po?tao=1" className="btn-primary">Đơn hàng nhập (PO)</Link>
           <Link href="/xnk/ke-hoach" className="btn-outline">Kế hoạch nhập hàng</Link>
-          <Link href="/xnk/san-pham-moi?tao=1" className="btn-outline">＋ Sản phẩm mới</Link>
+          <Link href="/xnk/san-pham-moi?tao=1" className="btn-outline">Sản phẩm mới</Link>
         </>} />
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
         <MiniStat label="PO đang xử lý" value={open.length} note={byCurrency(open)} icon={ClipboardList} tone="primary" href={hrefWith("/xnk", params, { tab: undefined })} />
@@ -69,13 +69,14 @@ export default async function XnkDashboard({ searchParams }: { searchParams: Pro
         <MiniStat label="Sản phẩm mới đang làm" value={npOpen.length} note={`${products.length} sản phẩm`} icon={Sparkles} tone="violet" href="/xnk/san-pham-moi" />
       </div>
 
-      <Card title="📦 Theo dõi đơn hàng nhập" className="mb-4" action={<Link href="/xnk/po" className="btn-outline">Quản lý PO</Link>}>
+      <Card title="Theo dõi đơn hàng nhập" className="mb-4" action={<Link href="/xnk/po" className="btn-outline">Quản lý PO</Link>}>
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 mb-3">
           {tabs.map(([k, l]) => <Link key={k} href={hrefWith("/xnk", params, { tab: k === "mo" ? undefined : k })} scroll={false} className={`rounded-full px-3.5 py-1.5 text-center text-sm font-medium border transition ${tab === k ? "bg-primary text-white border-primary" : "border-line-strong bg-surface hover:bg-soft"}`}>{l}</Link>)}
         </div>
         <DataTable rows={rows} empty="Không có đơn hàng" tone={(p) => (late(p) ? "danger" : null)}
           columns={[
-            { header: "Số PO", cell: (p) => <><span className="block font-semibold font-mono">{p.code}</span><span className="text-xs text-muted">Đặt {dmy(p.order_date)}</span></> },
+            { header: "Số PO", className: "whitespace-nowrap", cell: (p) => <span className="font-semibold font-mono">{p.code}</span> },
+            { header: "Ngày đặt", label: true, className: "whitespace-nowrap", cell: (p) => dmy(p.order_date) },
             { header: "Nhà cung cấp", cell: (p) => <><span className="block">{supName.get(p.supplier_id ?? "") ?? "—"}</span>{(p.incoterm || p.bl_no) && <span className="text-xs text-muted">{[p.incoterm, p.bl_no && `B/L ${p.bl_no}`].filter(Boolean).join(" · ")}</span>}</> },
             { header: "Hàng", label: true, cell: (p) => { const l = poLines.get(p.id) ?? []; return l.length ? <span className="text-[13px]">{l.slice(0, 3).join(", ")}{l.length > 3 && ` +${l.length - 3}`}</span> : <span className="text-muted">—</span>; } },
             { header: "Giá trị", label: true, className: "text-right tabular-nums whitespace-nowrap font-semibold", cell: (p) => money(Number(p.total ?? 0), p.currency || "USD") },
@@ -88,11 +89,12 @@ export default async function XnkDashboard({ searchParams }: { searchParams: Pro
           ]} />
       </Card>
 
-      <Card title="🗓 Kế hoạch nhập hàng" className="mb-4" action={<Link href="/xnk/ke-hoach" className="btn-outline">Lập kế hoạch</Link>}>
+      <Card title="Kế hoạch nhập hàng" className="mb-4" action={<Link href="/xnk/ke-hoach" className="btn-outline">Lập kế hoạch</Link>}>
         <p className="text-xs text-muted mb-3">Đề xuất = (tồn tối thiểu × 2) − tồn kho − hàng đang về − đã đưa vào kế hoạch. Bấm “Lập kế hoạch” để đưa vào kế hoạch và tạo PO.</p>
-        <DataTable rows={suggest.slice(0, 10)} empty="✔ Tồn kho đủ, chưa cần nhập thêm"
+        <DataTable rows={suggest.slice(0, 10)} empty="Tồn kho đủ, chưa cần nhập thêm"
           columns={[
-            { header: "Mặt hàng", cell: (i) => <><span className="block font-semibold">{i.name}</span><span className="font-mono text-xs text-muted">{i.code}</span></> },
+            { header: "Mã hàng", className: "whitespace-nowrap", cell: (i) => <span className="font-mono text-xs">{i.code}</span> },
+            { header: "Mặt hàng", cell: (i) => <span className="font-semibold">{i.name}</span> },
             { header: "Tồn", label: true, className: "text-right tabular-nums", cell: (i) => <span className={i.qty <= i.min_stock ? "text-danger font-semibold" : ""}>{fmtQty(i.qty)}</span> },
             { header: "Tối thiểu", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.min_stock) },
             { header: "Đang về", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.incoming) },
@@ -101,7 +103,7 @@ export default async function XnkDashboard({ searchParams }: { searchParams: Pro
         {suggest.length > 10 && <p className="text-sm mt-2"><Link href="/xnk/ke-hoach" className="text-primary">Xem đủ {suggest.length} mặt hàng</Link></p>}
       </Card>
 
-      <Card title="✨ Sản phẩm mới" className="mb-4" action={<Link href="/xnk/san-pham-moi" className="btn-outline">Xem tất cả</Link>}>
+      <Card title="Sản phẩm mới" className="mb-4" action={<Link href="/xnk/san-pham-moi" className="btn-outline">Xem tất cả</Link>}>
         <DataTable rows={products.slice(0, 10)} empty="Chưa có sản phẩm mới"
           columns={[
             { header: "Sản phẩm", cell: (p) => <span className="font-semibold">{p.name}</span> },

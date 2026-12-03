@@ -42,7 +42,7 @@ export function Landing() {
 
   const android = (
     <section className="card p-5">
-      <h2 className="text-lg font-bold mb-3">📱 Android</h2>
+      <h2 className="text-lg font-bold mb-3">Android</h2>
       <a href={brand.androidApkUrl} className="btn-primary w-full min-h-12 text-base"><Download className="w-5 h-5" />Tải app Trí Đức</a>
       <ol className="mt-4 space-y-3 text-sm">
         <Step n={1}>Bấm <b>Tải app</b> → trên Google Drive bấm nút <b>Tải xuống</b> (nếu báo không quét được virus, bấm <b>Vẫn tải xuống</b>).</Step>
@@ -53,7 +53,7 @@ export function Landing() {
   );
   const iosSafari = (
     <section className="card p-5">
-      <h2 className="text-lg font-bold mb-3">🍎 iPhone – 3 bước, khoảng 10 giây</h2>
+      <h2 className="text-lg font-bold mb-3">iPhone – 3 bước, khoảng 10 giây</h2>
       <ol className="space-y-4 text-sm">
         <Step n={1}>Bấm nút <b>Chia sẻ</b> <Share className="inline w-5 h-5 text-primary align-text-bottom" /> ở thanh dưới cùng của Safari (mũi tên đang chỉ).</Step>
         <Step n={2}>Kéo xuống, chọn <b>Thêm vào MH chính</b> <SquarePlus className="inline w-5 h-5 text-primary align-text-bottom" />.</Step>
@@ -83,7 +83,7 @@ export function Landing() {
         {kind === "ios-safari" && iosSafari}
         {kind === "ios-other" && (
           <section className="card p-5">
-            <h2 className="text-lg font-bold mb-3">🍎 iPhone – mở bằng Safari trước</h2>
+            <h2 className="text-lg font-bold mb-3">iPhone – mở bằng Safari trước</h2>
             <p className="text-sm text-muted mb-3">Trình duyệt này (Zalo, Chrome, Facebook…) không cài app được trên iPhone.</p>
             <ol className="space-y-3 text-sm">
               <Step n={1}>Trong Zalo: bấm <MoreHorizontal className="inline w-5 h-5 align-text-bottom" /> ở góc trên bên phải → <b>Mở bằng trình duyệt</b>. Hoặc sao chép link rồi dán vào <b>Safari</b>.</Step>

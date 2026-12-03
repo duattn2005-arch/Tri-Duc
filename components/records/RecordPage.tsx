@@ -95,11 +95,11 @@ export async function RecordPage({ res: key, params, path, actions, above, rowAc
   const name = title ?? res.title;
 
   const columns: Column<Row>[] = [
-    { header: first.label, cell: (r) => <span className="font-semibold">{display(first, r[first.name], labels) || "—"}</span> },
+    { header: first.label, className: first.wide ? "min-w-[220px]" : "whitespace-nowrap", cell: (r) => <span className="font-semibold">{display(first, r[first.name], labels) || "—"}</span> },
     ...restCols.map((f): Column<Row> => ({
       header: f.label,
       label: f.type === "money" || f.type === "number" || f.type === "date",
-      className: f.type === "money" || f.type === "number" ? "text-right tabular-nums whitespace-nowrap" : f.type === "date" ? "whitespace-nowrap" : "",
+      className: f.type === "money" || f.type === "number" ? "text-right tabular-nums whitespace-nowrap" : f.type === "date" ? "whitespace-nowrap" : f.type === "select" || f.type === "bool" ? "" : f.wide ? "min-w-[220px]" : "min-w-[140px]",
       cell: (r) => display(f, r[f.name], labels) || <span className="text-subtle">—</span>,
     })),
     ...(st ? [{ header: "Trạng thái", mobile: "badge" as const, cell: (r: Row) => <Pill className={st.tones[String(r[st.field])] ?? ""}>{st.labels[String(r[st.field])] ?? String(r[st.field])}</Pill> }] : []),

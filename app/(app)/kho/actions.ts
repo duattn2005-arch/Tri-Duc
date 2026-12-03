@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { must, run, str } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
+import { dayKey } from "@/lib/format";
+import { LOSS_REASON } from "@/lib/stock-labels";
 
 export type StockLine = { item_id: string; quantity: number; unit_price: number; lot_no?: string | null; expiry_date?: string | null; serial?: string | null };
 export type StockDocInput = {
@@ -23,6 +25,15 @@ export async function createStockDoc(input: StockDocInput): Promise<{ error?: st
     if (items.some((l) => (l.expiry_date && !/^\d{4}-\d{2}-\d{2}$/.test(l.expiry_date)) || (l.lot_no ?? "").length > 60 || (l.serial ?? "").length > 80)) throw new Error("Số lô, hạn dùng hoặc serial không hợp lệ");
     const supabase = await createClient();
     const id = must(await supabase.rpc("stock_doc_create", { p: { ...input, items } })) as string;
+    // Phiếu xuất hủy hàng lệch: trừ dần số lệch chờ xử lý hủy của từng mặt hàng
+    if (input.kind === "out" && input.reason === LOSS_REASON) {
+      const ids = [...new Set(items.map((l) => l.item_id))];
+      const { data } = await supabase.from("product_services").select("id, pending_loss").in("id", ids);
+      for (const p of (data ?? []) as { id: string; pending_loss: number }[]) {
+        const used = items.filter((l) => l.item_id === p.id).reduce((s, l) => s + Number(l.quantity), 0);
+        if (Number(p.pending_loss) > 0) await supabase.from("product_services").update({ pending_loss: Math.max(Number(p.pending_loss) - used, 0) }).eq("id", p.id);
+      }
+    }
     revalidatePath("/kho", "layout");
     return { id };
   } catch (e) {
@@ -65,6 +76,22 @@ export async function saveStockSetting(id: string, fd: FormData) {
       min_stock, supplier_id: str(fd, "supplier_id"), warehouse_id: str(fd, "warehouse_id"),
       track_lot: fd.get("track_lot") === "on", track_serial: fd.get("track_serial") === "on", updated_at: new Date().toISOString(),
     }).eq("id", id));
+    revalidatePath("/kho", "layout");
+  });
+}
+
+// Kiểm kê: nhập tồn kho hiện tại (đếm thực tế) → lệch chờ xử lý hủy = tồn sổ kho kế toán hôm nay − tồn hiện tại
+export async function saveStockCount(id: string, fd: FormData) {
+  return run(async () => {
+    await requireRole("admin", "warehouse");
+    const raw = String(fd.get("actual") ?? "").trim().replace(",", ".");
+    const actual = Number(raw);
+    if (raw === "" || !(actual >= 0 && actual < 1e9)) throw new Error("Tồn kho hiện tại không hợp lệ");
+    const supabase = await createClient();
+    const today = dayKey(new Date());
+    const rep = must(await supabase.rpc("stock_report", { p_from: today, p_to: today })) as { item_id: string; closing: number }[];
+    const book = Number(rep.find((r) => r.item_id === id)?.closing ?? 0);
+    must(await supabase.from("product_services").update({ pending_loss: Math.round((book - actual) * 100) / 100, counted_at: new Date().toISOString() }).eq("id", id));
     revalidatePath("/kho", "layout");
   });
 }

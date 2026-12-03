@@ -5,12 +5,12 @@ import { ListExport } from "@/components/ListExport";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { MoreMenu } from "@/components/MoreMenu";
-import { DataTable, DeviceImage, Pill, StatusBadge } from "@/components/ui";
+import { DataTable, Pill, StatusBadge } from "@/components/ui";
 import { getProfile, isStaff } from "@/lib/auth";
 import { dayKey, fmtDate } from "@/lib/format";
 import { getOptions, type Options } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
-import type { TicketStatus } from "@/lib/types";
+import { statusLabel, type TicketStatus } from "@/lib/types";
 import { categoryFor, imageFor, type Product } from "@/lib/catalog";
 import { getProducts } from "@/lib/products";
 import { deletePlan, savePlan, setPlanActive } from "./actions";
@@ -81,8 +81,8 @@ export default async function MaintenancePage() {
   const active = rows.filter((r) => r.active);
   const soon = active.filter((r) => r.days <= 30).length;
   const doing = active.filter((r) => r.open).length;
-  const header = ["Kế hoạch", "Chu kỳ (tháng)", "Bệnh viện", "Thiết bị", "Lần tới", "Lần gần nhất", "KTV", "Tình trạng", "Phiếu đang mở"];
-  const table = rows.map((r) => [r.title, r.interval_months, r.customers?.name ?? "", r.devices ? `${r.devices.code} · ${r.devices.name}` : "", fmtDate(r.next_due), r.lastDone ? fmtDate(r.lastDone) : "", r.technician?.full_name ?? "", !r.active ? "Tạm dừng" : r.days < 0 ? `Quá hạn ${-r.days} ngày` : r.days <= 30 ? `Còn ${r.days} ngày` : "Đúng lịch", r.open?.code ?? ""]);
+  const header = ["Kế hoạch", "Chu kỳ (tháng)", "Bệnh viện", "Thiết bị", "Lần tới", "Lần gần nhất", "KTV", "Tình trạng", "Phiếu đang mở", "Trạng thái phiếu"];
+  const table = rows.map((r) => [r.title, r.interval_months, r.customers?.name ?? "", r.devices ? `${r.devices.code} · ${r.devices.name}` : "", fmtDate(r.next_due), r.lastDone ? fmtDate(r.lastDone) : "", r.technician?.full_name ?? "", !r.active ? "Tạm dừng" : r.days < 0 ? `Quá hạn ${-r.days} ngày` : r.days <= 30 ? `Còn ${r.days} ngày` : "Đúng lịch", r.open?.code ?? "", r.open ? statusLabel[r.open.status] : ""]);
 
   return (
     <>
@@ -111,17 +111,8 @@ export default async function MaintenancePage() {
         rows={rows}
         empty={staff ? "Chưa có kế hoạch bảo trì. Bấm “Thêm kế hoạch” để tạo kế hoạch đầu tiên cho bệnh viện." : "Chưa có kế hoạch bảo trì."}
         columns={[
-          {
-            header: "Kế hoạch", cell: (r) => (
-              <div className="flex items-start gap-2.5 min-w-0">
-                {r.devices && <DeviceImage d={r.devices} products={products} size={40} />}
-                <div className="min-w-0">
-                <p className="font-semibold leading-snug">{r.title}</p>
-                <p className="text-[13px] text-muted font-normal">{r.interval_months} tháng/lần{r.lastDone && ` · lần gần nhất ${fmtDate(r.lastDone)}`}</p>
-                </div>
-              </div>
-            ),
-          },
+          { header: "Kế hoạch", className: "min-w-[240px]", cell: (r) => <span className="font-semibold leading-snug">{r.title}</span> },
+          { header: "Chu kỳ", label: true, className: "whitespace-nowrap", cell: (r) => `${r.interval_months} tháng` },
           {
             header: "Tình trạng", mobile: "badge", cell: (r) => !r.active
               ? <Pill className="bg-slate-100 text-slate-600 border-slate-200">Tạm dừng</Pill>
@@ -129,14 +120,18 @@ export default async function MaintenancePage() {
               : r.days <= 30 ? <Pill className="bg-amber-50 text-amber-800 border-amber-200">Còn {r.days} ngày</Pill>
               : <Pill className="bg-emerald-50 text-emerald-700 border-emerald-200">Đúng lịch</Pill>,
           },
-          { header: "Bệnh viện / thiết bị", icon: Building2, cell: (r) => <><span className="block">{r.customers?.name ?? "—"}</span><span className="block text-subtle">{r.devices ? `${r.devices.code} · ${r.devices.name}` : "Toàn bộ thiết bị"}</span></> },
-          { header: "Lần tới", icon: CalendarClock, cell: (r) => <span className="whitespace-nowrap">{fmtDate(r.next_due)}</span> },
-          { header: "KTV", icon: UserRound, cell: (r) => r.technician?.full_name ?? <span className="text-subtle">Phân công sau</span> },
+          { header: "Bệnh viện", icon: Building2, className: "min-w-[160px]", cell: (r) => r.customers?.name ?? "—" },
+          { header: "Mã thiết bị", label: true, className: "whitespace-nowrap", cell: (r) => (r.devices ? <span className="font-mono text-xs">{r.devices.code}</span> : <span className="text-subtle">Toàn bộ</span>) },
+          { header: "Lần trước", label: true, className: "whitespace-nowrap", cell: (r) => (r.lastDone ? fmtDate(r.lastDone) : <span className="text-subtle">—</span>) },
+          { header: "Lần tới", icon: CalendarClock, className: "whitespace-nowrap", cell: (r) => fmtDate(r.next_due) },
+          { header: "KTV", icon: UserRound, className: "whitespace-nowrap", cell: (r) => r.technician?.full_name ?? <span className="text-subtle">Phân công sau</span> },
+          // Mã phiếu và trạng thái phiếu: 2 cột riêng
           {
             header: "Phiếu bảo trì", icon: Wrench, cell: (r) => r.open
-              ? <Link href={`/phieu/${r.open.id}`} className="inline-flex items-center gap-2 hover:text-primary"><span className="font-mono text-xs">{r.open.code}</span><StatusBadge s={r.open.status} /></Link>
-              : <span className="text-subtle whitespace-nowrap">Tự tạo trước {r.lead_days} ngày</span>,
+              ? <Link href={`/phieu/${r.open.id}`} className="font-mono text-xs whitespace-nowrap text-primary hover:underline">{r.open.code}</Link>
+              : <span className="text-subtle whitespace-nowrap" title={`Hệ thống tự tạo phiếu trước ${r.lead_days} ngày`}>Chưa tạo</span>,
           },
+          { header: "Trạng thái phiếu", mobile: "badge", cell: (r) => (r.open ? <StatusBadge s={r.open.status} /> : <span className="text-subtle">—</span>) },
           ...(staff && o ? [{
             header: "Thao tác", cell: (r: Row) => (
               <MoreMenu label="Thao tác kế hoạch">
