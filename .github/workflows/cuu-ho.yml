@@ -1,0 +1,42 @@
+name: Cứu hộ hết processes trên hosting
+
+# Chạy tay khi app sập vì hết hạn mức processes (SSH/terminal cũng không mở được vì "fork: Resource temporarily unavailable").
+# Thử SSH nhiều lần; trên hosting chỉ dùng lệnh dựng sẵn của bash (không sinh tiến trình mới) để tắt các tiến trình node
+# của tài khoản (bản app cũ bị kẹt), rồi touch restart.txt; lượt truy cập sau Passenger tự bật lại đúng 1 bản.
+on:
+  workflow_dispatch:
+
+jobs:
+  cuu-ho:
+    runs-on: ubuntu-latest
+    env:
+      IH: ${{ secrets.INET_SSH_HOST }}
+      IP: ${{ secrets.INET_SSH_PORT || '65333' }}
+      IU: ${{ secrets.INET_SSH_USER }}
+    steps:
+      - name: Tắt node kẹt + restart
+        env:
+          INET_SSH_KEY: ${{ secrets.INET_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$INET_SSH_KEY" | tr -d '\r' > ~/.ssh/id_inet
+          chmod 600 ~/.ssh/id_inet
+          # Chỉ lệnh dựng sẵn của bash: read, kill, echo, for (không fork)
+          CMD='n=0; for d in /proc/[0-9]*; do read -r c < "$d/comm" 2>/dev/null || continue; if [ "$c" = node ] || [ "$c" = next-server ] || [ "$c" = next-router-wor ]; then kill -9 "${d#/proc/}" 2>/dev/null && n=$((n+1)); fi; done; echo "DA_TAT=$n"; echo >> /home/zfsaojhkhosting/triduc-app/tmp/restart.txt; echo RESTART_OK'
+          for i in $(seq 1 30); do
+            out=$(ssh -i ~/.ssh/id_inet -p "$IP" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$IU@$IH" "$CMD" 2>&1 | grep -v 'fork: retry' || true)
+            echo "Lần $i: $(printf '%s' "$out" | grep -E 'DA_TAT|RESTART_OK|closed|denied' | tr '\n' ' ')"
+            if printf '%s' "$out" | grep -q RESTART_OK; then ok=1; break; fi
+            sleep 10
+          done
+          [ "${ok:-0}" = 1 ] || { echo "::error::Không SSH được sau 30 lần"; exit 1; }
+      - name: Kiểm tra
+        run: |
+          sleep 20
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 40 https://pm.ytetriduc.vn/dang-nhap || true)
+            echo "pm.ytetriduc.vn/dang-nhap -> $code"
+            [ "$code" = 200 ] && exit 0
+            sleep 15
+          done
+          exit 1
