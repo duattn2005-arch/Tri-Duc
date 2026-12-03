@@ -1,0 +1,37 @@
+name: Chẩn đoán processes trên hosting
+
+# Chỉ đọc: liệt kê tiến trình + số luồng của tài khoản hosting (Terminal Web Panel bị cách ly, không thấy app).
+# Chạy tay: Actions → "Chẩn đoán processes trên hosting" → Run workflow. Không restart, không sửa gì.
+on:
+  workflow_dispatch:
+
+jobs:
+  chan-doan:
+    runs-on: ubuntu-latest
+    env:
+      IH: ${{ secrets.INET_SSH_HOST }}
+      IP: ${{ secrets.INET_SSH_PORT || '65333' }}
+      IU: ${{ secrets.INET_SSH_USER }}
+    steps:
+      - name: Liệt kê tiến trình
+        env:
+          INET_SSH_KEY: ${{ secrets.INET_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$INET_SSH_KEY" | tr -d '\r' > ~/.ssh/id_inet
+          chmod 600 ~/.ssh/id_inet
+          ssh -i ~/.ssh/id_inet -p "$IP" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$IU@$IH" 'bash --noprofile --norc -s' <<'REMOTE'
+          U=$(id -un)
+          echo "== Tổng luồng thấy được: $(ps -L -u "$U" --no-headers | wc -l) | tiến trình: $(ps -u "$U" --no-headers | wc -l)"
+          echo "== Theo tên lệnh (số tiến trình, tổng luồng):"
+          ps -u "$U" -o nlwp=,comm= | awk '{n[$2]++; t[$2]+=$1} END {for (c in n) printf "%5d tiến trình %6d luồng  %s\n", n[c], t[c], c}' | sort -k3 -nr
+          echo "== 40 tiến trình nhiều luồng nhất:"
+          ps -u "$U" -o pid,ppid,nlwp,etime,rss,args --sort=-nlwp | head -41 | cut -c1-220
+          echo "== Biến môi trường luồng của các tiến trình node:"
+          for p in $(pgrep -u "$U" node); do
+            printf '%s: ' "$p"; tr '\0' '\n' < /proc/$p/environ 2>/dev/null | grep -E '^UV_THREADPOOL_SIZE=' | tr '\n' ' '
+            tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null | cut -c1-160; echo
+          done
+          echo "== node-lite:"; cat ~/triduc-app/node-lite
+          echo "== 20 dòng cuối stderr.log:"; tail -n 20 ~/triduc-app/stderr.log 2>/dev/null | cut -c1-200
+          REMOTE
