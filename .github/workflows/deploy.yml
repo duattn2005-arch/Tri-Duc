@@ -24,6 +24,7 @@ jobs:
       POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       SITE_URL: https://pm.ytetriduc.vn
+      NEXT_PUBLIC_SITE_URL: https://pm.ytetriduc.vn
       NEXT_OUTPUT: standalone
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +45,7 @@ jobs:
           # Biến môi trường cho app trên hosting (server.js tự đọc .env), khỏi phải thêm tay trong cPanel
           umask 077
           : > .next/standalone/.env
-          for k in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY ANTHROPIC_API_KEY; do
+          for k in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY ANTHROPIC_API_KEY SITE_URL NEXT_PUBLIC_SITE_URL; do
             if [ -n "${!k}" ]; then printf '%s=%s\n' "$k" "${!k}" >> .next/standalone/.env; fi
           done
           echo "Đã ghi $(wc -l < .next/standalone/.env) biến vào .env"

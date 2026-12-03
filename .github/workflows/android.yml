@@ -1,6 +1,6 @@
 name: Build & Release Android APK
 
-# App Android nội bộ (Capacitor): mở https://medicallad.vn, có QR/GPS/thông báo native.
+# App Android nội bộ (Capacitor): mở https://pm.ytetriduc.vn, có QR/GPS/thông báo native.
 # Dự án android/ đã commit sẵn; workflow chỉ sync plugin rồi build APK.
 on:
   push:
