@@ -42,6 +42,9 @@ jobs:
           cp -r public .next/standalone/public
           mkdir -p .next/standalone/.next
           cp -r .next/static .next/standalone/.next/static
+          # Passenger chạy current/server.js: bọc server của Next để bỏ header lặp từ proxy 1Panel (ERR_INVALID_URL → 503)
+          mv .next/standalone/server.js .next/standalone/next-server.js
+          cp scripts/passenger-server.js .next/standalone/server.js
           # Biến môi trường cho app trên hosting (server.js tự đọc .env), khỏi phải thêm tay trong cPanel
           umask 077
           : > .next/standalone/.env
