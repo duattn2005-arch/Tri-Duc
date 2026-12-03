@@ -2576,3 +2576,137 @@ begin
 end $$;
 drop trigger if exists tech_requests_fill on tech_requests;
 create trigger tech_requests_fill before insert or update on tech_requests for each row execute function tech_requests_fill();
+
+-- ===== Nhập biểu mẫu Excel xuất từ MISA (/bieu-mau, 03/12/2026) =====
+-- Danh mục nhân viên (danh bạ theo MISA; khác tài khoản đăng nhập ở profiles)
+create table if not exists employees (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (length(trim(code)) > 0),
+  name text not null check (length(trim(name)) > 0),
+  tax_code text,
+  title text,
+  department text,
+  bank_account text,
+  bank_name text,
+  note text,
+  created_at timestamptz not null default now()
+);
+alter table employees enable row level security;
+drop policy if exists employees_sel on employees;
+create policy employees_sel on employees for select to authenticated using (is_staff() or module_level('ke_toan') >= 1);
+drop policy if exists employees_write on employees;
+create policy employees_write on employees for all to authenticated
+  using (my_role()::text = 'admin' or module_level('ke_toan') >= 2) with check (my_role()::text = 'admin' or module_level('ke_toan') >= 2);
+
+-- Sổ chi tiết bán hàng (từng dòng hàng của chứng từ bán hàng MISA); nhập lại cùng số chứng từ thì thay dòng cũ
+create table if not exists sales_ledger (
+  id uuid primary key default gen_random_uuid(),
+  doc_date date not null,
+  doc_no text not null,
+  invoice_no text,
+  customer_name text,
+  customer_id uuid references customers on delete set null,
+  item_code text,
+  item_name text,
+  unit text,
+  quantity numeric(14, 2) not null default 0,
+  unit_price numeric(18, 2) not null default 0,
+  revenue numeric(18, 0) not null default 0,
+  return_qty numeric(14, 2) not null default 0,
+  return_amount numeric(18, 0) not null default 0,
+  vat numeric(18, 0) not null default 0,
+  note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists sales_ledger_doc_idx on sales_ledger (doc_no);
+create index if not exists sales_ledger_date_idx on sales_ledger (doc_date);
+alter table sales_ledger enable row level security;
+drop policy if exists sales_ledger_sel on sales_ledger;
+create policy sales_ledger_sel on sales_ledger for select to authenticated using (module_level('kinh_doanh') >= 1 or module_level('ke_toan') >= 1);
+drop policy if exists sales_ledger_ins on sales_ledger;
+create policy sales_ledger_ins on sales_ledger for insert to authenticated with check (module_level('kinh_doanh') >= 2 or module_level('ke_toan') >= 2);
+drop policy if exists sales_ledger_upd on sales_ledger;
+create policy sales_ledger_upd on sales_ledger for update to authenticated
+  using (module_level('kinh_doanh') >= 2 or module_level('ke_toan') >= 2) with check (module_level('kinh_doanh') >= 2 or module_level('ke_toan') >= 2);
+drop policy if exists sales_ledger_del on sales_ledger;
+create policy sales_ledger_del on sales_ledger for delete to authenticated using (module_level('kinh_doanh') >= 2 or module_level('ke_toan') >= 2);
+
+-- Phiếu "Tồn đầu kỳ" là phiếu nhập không có nhà cung cấp
+alter table stock_docs drop constraint if exists stock_docs_check;
+do $$ begin
+  alter table stock_docs add constraint stock_docs_supplier_chk check (kind = 'out' or supplier_id is not null or reason = 'Tồn đầu kỳ');
+exception when duplicate_object then null; end $$;
+
+-- Nhập tồn kho (báo cáo Tổng hợp tồn kho MISA, lấy cột Cuối kỳ) thành 1 phiếu "Tồn đầu kỳ" của kho, ngày p_date.
+-- Nhập lại cùng kho + ngày thì thay phiếu cũ. Mặt hàng chưa có thì tạo mới. p_rows: [{code, name, unit, qty, value}]
+create or replace function stock_opening_import(p_wh uuid, p_date date, p_rows jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare r jsonb; v_wh warehouses; v_doc uuid; v_code text; v_item uuid; v_qty numeric; n int := 0; v_items uuid[] := '{}'; v_bad text;
+begin
+  if not is_stock_keeper() then raise exception 'Chỉ thủ kho hoặc quản trị viên được nhập tồn kho'; end if;
+  select * into v_wh from warehouses where id = p_wh;
+  if not found then raise exception 'Chọn kho'; end if;
+  v_code := 'TDK-' || v_wh.code || '-' || to_char(p_date, 'YYMMDD');
+  select id into v_doc from stock_docs where code = v_code;
+  if v_doc is not null then
+    select array_agg(item_id) into v_items from stock_doc_items where doc_id = v_doc;
+    delete from stock_doc_items where doc_id = v_doc;
+  else
+    insert into stock_docs (code, kind, doc_date, reason, note) values (v_code, 'in', p_date, 'Tồn đầu kỳ', 'Nhập từ Excel tồn kho') returning id into v_doc;
+  end if;
+  for r in select * from jsonb_array_elements(p_rows) loop
+    v_qty := coalesce(nullif(r ->> 'qty', '')::numeric, 0);
+    if coalesce(trim(r ->> 'code'), '') = '' or v_qty <= 0 then continue; end if;
+    insert into product_services (code, name, unit, kind, warehouse_id)
+    values (trim(r ->> 'code'), coalesce(nullif(trim(r ->> 'name'), ''), trim(r ->> 'code')), coalesce(nullif(trim(r ->> 'unit'), ''), 'Cái'), 'vat_tu', p_wh)
+    on conflict (code) do update set kind = case when product_services.kind = 'dich_vu' then 'vat_tu' else product_services.kind end
+    returning id into v_item;
+    insert into stock_doc_items (doc_id, item_id, quantity, unit_price, warehouse_id)
+    values (v_doc, v_item, v_qty, round(coalesce(nullif(r ->> 'value', '')::numeric, 0) / v_qty), p_wh);
+    v_items := v_items || v_item;
+    n := n + 1;
+  end loop;
+  if n = 0 then raise exception 'File không có mặt hàng nào còn tồn (cột Cuối kỳ > 0)'; end if;
+  v_bad := stock_negative_bucket(v_items);
+  if v_bad is not null then raise exception 'Không nhập được: tồn % sẽ bị âm (đã có phiếu xuất sau ngày này)', v_bad; end if;
+  update stock_docs set total = (select coalesce(sum(amount), 0) from stock_doc_items where doc_id = v_doc) where id = v_doc;
+  return n;
+end $$;
+grant execute on function stock_opening_import(uuid, date, jsonb) to authenticated;
+
+-- Nhập Tổng hợp công nợ (MISA): số dư cuối kỳ của file thành số dư trong app.
+--   thu: khách hàng (tạo/cập nhật theo mã) + dư đầu kỳ công nợ = Nợ − Có cuối kỳ
+--   tra: nhà cung cấp (tạo/cập nhật theo mã) + hóa đơn phải trả "Số dư công nợ" mã DK-<mã NCC> = Có − Nợ cuối kỳ (nhập lại thì cập nhật)
+-- p_rows: [{code, name, debit, credit}]
+create or replace function debt_balance_import(p_kind text, p_date date, p_rows jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare r jsonb; v_id uuid; n int := 0; v_code text; v_name text; v_bal numeric;
+begin
+  if module_level('cong_no') < 2 and module_level('ke_toan') < 2 then raise exception 'Bạn không có quyền nhập công nợ'; end if;
+  if p_kind not in ('thu', 'tra') then raise exception 'Loại công nợ không hợp lệ'; end if;
+  for r in select * from jsonb_array_elements(p_rows) loop
+    v_code := nullif(trim(r ->> 'code'), '');
+    v_name := nullif(trim(r ->> 'name'), '');
+    if v_code is null or v_name is null then continue; end if;
+    v_bal := coalesce(nullif(r ->> 'debit', '')::numeric, 0) - coalesce(nullif(r ->> 'credit', '')::numeric, 0);
+    if p_kind = 'thu' then
+      insert into customers (code, name, tax_code, kind, opening_debt)
+      values (v_code, v_name, v_code, 'doanh_nghiep', round(v_bal))
+      on conflict (code) do update set opening_debt = round(v_bal), updated_at = now();
+    else
+      insert into suppliers (code, name, tax_code) values (v_code, v_name, v_code)
+      on conflict (code) do update set name = suppliers.name
+      returning id into v_id;
+      if -v_bal > 0 then
+        insert into invoices (code, kind, supplier_id, invoice_no, issue_date, due_date, amount, content)
+        values ('DK-' || v_code, 'tra', v_id, 'Số dư', p_date, p_date, round(-v_bal), 'Số dư công nợ đến ' || to_char(p_date, 'DD/MM/YYYY'))
+        on conflict (code) do update set amount = excluded.amount, issue_date = excluded.issue_date, due_date = excluded.due_date, content = excluded.content;
+      else
+        delete from invoices i where i.code = 'DK-' || v_code and not exists (select 1 from cash_vouchers v where v.invoice_id = i.id);
+      end if;
+    end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+grant execute on function debt_balance_import(text, date, jsonb) to authenticated;

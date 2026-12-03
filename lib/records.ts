@@ -327,6 +327,43 @@ export const resources = {
       { name: "location", label: "Vị trí / khoa", list: true },
     ],
   },
+  // 2 danh sách dưới nhập chủ yếu từ biểu mẫu MISA ở /bieu-mau
+  employees: {
+    table: "employees", mod: "ke_toan", title: "Danh mục nhân viên", noun: "nhân viên", upsert: "code",
+    subtitle: "Theo danh mục nhân viên MISA",
+    order: { col: "code", asc: true },
+    fields: [
+      { name: "code", label: "Mã nhân viên", required: true, list: true },
+      { name: "name", label: "Tên nhân viên", required: true, list: true },
+      { name: "title", label: "Chức danh", list: true },
+      { name: "department", label: "Tên đơn vị", list: true },
+      { name: "tax_code", label: "Mã số thuế", list: true },
+      { name: "bank_account", label: "Số tài khoản", list: true },
+      { name: "bank_name", label: "Tên ngân hàng" },
+      { name: "note", label: "Ghi chú", wide: true },
+    ],
+  },
+  sales_ledger: {
+    table: "sales_ledger", mod: "kinh_doanh", title: "Sổ chi tiết bán hàng", noun: "dòng bán hàng", sum: "revenue",
+    subtitle: "Theo sổ chi tiết bán hàng MISA (2000 dòng mới nhất)",
+    order: { col: "doc_date", asc: false },
+    fields: [
+      { name: "doc_date", label: "Ngày chứng từ", type: "date", required: true, list: true },
+      { name: "doc_no", label: "Số chứng từ", required: true, list: true },
+      { name: "invoice_no", label: "Số hóa đơn", list: true },
+      { name: "customer_name", label: "Tên khách hàng", list: true },
+      { name: "item_code", label: "Mã hàng", list: true },
+      { name: "item_name", label: "Tên hàng", list: true },
+      { name: "unit", label: "ĐVT" },
+      { name: "quantity", label: "Số lượng bán", type: "number", list: true },
+      { name: "unit_price", label: "Đơn giá", type: "money", list: true },
+      { name: "revenue", label: "Doanh số bán", type: "money", list: true },
+      { name: "return_qty", label: "Số lượng trả lại", type: "number" },
+      { name: "return_amount", label: "Giá trị trả lại", type: "money" },
+      { name: "vat", label: "Thuế GTGT", type: "money", list: true },
+      { name: "note", label: "Ghi chú", wide: true },
+    ],
+  },
 } satisfies Record<string, ResourceDef>;
 export type ResKey = keyof typeof resources;
 export const getRes = (k: string): ResourceDef | undefined => (resources as Record<string, ResourceDef>)[k];

@@ -615,6 +615,29 @@ console.log("lots ok");
     }
   }
   console.log("one ok");
+
+  // Nhập biểu mẫu MISA (/bieu-mau): tồn đầu kỳ (nhập lại thay phiếu cũ), số dư công nợ phải thu/phải trả, sổ bán hàng/nhân viên theo quyền
+  const WH = "a0000000-0000-0000-0000-000000000002";
+  const open = (rows) => as(KHO1, `select stock_opening_import($1, '2026-11-22', $2::jsonb) n`, [WH, JSON.stringify(rows)]);
+  assert.equal((await open([{ code: "MISA-01", name: "Hàng MISA", unit: "Hộp", qty: 3, value: 300000 }, { code: "MISA-02", name: "Hết", qty: 0, value: 0 }])).rows[0].n, 1);
+  await open([{ code: "MISA-01", name: "Hàng MISA", unit: "Hộp", qty: 5, value: 500000 }]);
+  const m1 = (await db.query(`select id from product_services where code = 'MISA-01'`)).rows[0].id;
+  assert.equal(Number((await db.query(`select stock_qty($1) q`, [m1])).rows[0].q), 5);
+  assert.equal(Number((await db.query(`select total from stock_docs where code like 'TDK-MM-261122'`)).rows[0].total), 500000);
+  await assert.rejects(as(KD1, `select stock_opening_import($1, '2026-11-22', '[]'::jsonb)`, [WH]), /thủ kho/);
+  await as(ADMIN, `select debt_balance_import('thu', '2026-11-25', $1::jsonb)`, [JSON.stringify([{ code: "0105558779", name: "TRÍ VIỆT PHÁT", debit: 128313112, credit: 0 }])]);
+  assert.equal(Number((await db.query(`select opening_debt from customers where code = '0105558779'`)).rows[0].opening_debt), 128313112);
+  const tra = (amt) => as(ADMIN, `select debt_balance_import('tra', '2026-11-25', $1::jsonb)`, [JSON.stringify([{ code: "0101234974", name: "MEDLATEC", debit: 0, credit: amt }])]);
+  await tra(3458500); await tra(4000000);
+  assert.deepEqual((await db.query(`select kind, amount::int a from invoices where code = 'DK-0101234974'`)).rows, [{ kind: "tra", a: 4000000 }]);
+  await tra(0);
+  assert.equal((await db.query(`select 1 from invoices where code = 'DK-0101234974'`)).rows.length, 0);
+  await assert.rejects(as(KTV1, `select debt_balance_import('thu', '2026-11-25', '[]'::jsonb)`), /quyền/);
+  await as(KD1, `insert into sales_ledger (doc_date, doc_no, revenue) values ('2026-01-05', 'CTBH00568', 4419048)`);
+  assert.equal((await as(KTV1, `select id from sales_ledger`)).rows.length, 0);
+  await as(ADMIN, `insert into employees (code, name) values ('HTCHIN', 'Hoàng Thị Chín')`);
+  await assert.rejects(as(KD1, `insert into employees (code, name) values ('X', 'Y')`));
+  console.log("misa import ok");
 }
 
 // Xóa tài khoản (nút Xóa ở /ky-thuat-vien → auth.admin.deleteUser): Auth xóa auth.users bằng phiên supabase_auth_admin,
