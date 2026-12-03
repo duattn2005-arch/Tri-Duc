@@ -121,7 +121,8 @@ jobs:
           REMOTE
       - name: Khởi động lại app
         run: |
-          ssh -i ~/.ssh/id_inet -p "$IP" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$IU@$IH" "mkdir -p '$ID/tmp' && touch '$ID/tmp/restart.txt'"
+          # Ghi số dòng stderr.log trước khi restart: bước kiểm tra chỉ xét log mới (log sập cũ không làm fail nhầm)
+          ssh -i ~/.ssh/id_inet -p "$IP" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$IU@$IH" "mkdir -p '$ID/tmp' && { wc -l < /home/zfsaojhkhosting/triduc-app/stderr.log 2>/dev/null || echo 0; } > /home/zfsaojhkhosting/triduc-app/tmp/stderr-mark && touch '$ID/tmp/restart.txt'"
       - name: Kiểm tra trang + hạn mức processes
         run: |
           ssh -i ~/.ssh/id_inet -p "$IP" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$IU@$IH" 'bash -s' <<'REMOTE'
@@ -130,9 +131,15 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 --resolve pm.ytetriduc.vn:443:127.0.0.1 https://pm.ytetriduc.vn/dang-nhap || true)
           echo "pm.ytetriduc.vn/dang-nhap -> $code"
           fail=0
-          if tail -n 50 /home/zfsaojhkhosting/triduc-app/stderr.log 2>/dev/null | grep -q "uv_thread_create"; then
+          LOG=/home/zfsaojhkhosting/triduc-app/stderr.log
+          MARK=$(cat /home/zfsaojhkhosting/triduc-app/tmp/stderr-mark 2>/dev/null || echo 0)
+          NOW=$(wc -l < "$LOG" 2>/dev/null || echo 0)
+          [ "$NOW" -ge "$MARK" ] 2>/dev/null || MARK=0   # log bị xoay/xoá thì xét cả file
+          # 50 dòng cuối, chỉ phần ghi sau lần restart này
+          NEW=$(tail -n +"$((MARK + 1))" "$LOG" 2>/dev/null | tail -n 50)
+          if printf '%s\n' "$NEW" | grep -q "uv_thread_create"; then
             echo "::error::Hết hạn mức processes (uv_thread_create trong stderr.log)"
-            tail -n 50 /home/zfsaojhkhosting/triduc-app/stderr.log | grep "uv_thread_create" | tail -n 5
+            printf '%s\n' "$NEW" | grep "uv_thread_create" | tail -n 5
             fail=1
           fi
           if [ "$code" != "200" ]; then
