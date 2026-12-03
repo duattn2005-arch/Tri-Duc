@@ -11,7 +11,7 @@ import { canStock, getProfile } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
 import { fmtShortVND, fmtVND } from "@/lib/sales";
 import { daysLeftLabel, daysLeftStyle, fmtQty, loadStock, loadSuppliers, type StockItem } from "@/lib/stock";
-import { ExportExcel } from "../../bao-cao-kinh-doanh/ExportExcel";
+import { ExportExcel } from "@/components/ExportExcel";
 
 type Params = { q?: string; tinh_trang?: string; ncc?: string };
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();

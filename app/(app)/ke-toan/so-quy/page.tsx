@@ -10,7 +10,7 @@ import { requireModule } from "@/lib/auth";
 import { monthRange } from "@/lib/period";
 import { fmtVND } from "@/lib/sales";
 import { createClient } from "@/lib/supabase/server";
-import { ExportExcel } from "../../bao-cao-kinh-doanh/ExportExcel";
+import { ExportExcel } from "@/components/ExportExcel";
 
 type V = { id: string; code: string; kind: "thu" | "chi"; fund: string; voucher_date: string; amount: number; partner_name: string | null; reason: string | null; customers: { name: string } | null; suppliers: { name: string } | null };
 const funds: Record<string, string> = { tien_mat: "Tiền mặt", ngan_hang: "Tiền gửi ngân hàng" };

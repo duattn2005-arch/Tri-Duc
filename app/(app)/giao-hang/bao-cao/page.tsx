@@ -7,7 +7,7 @@ import { Card, DataTable } from "@/components/ui";
 import { requireModule } from "@/lib/auth";
 import { fmtVND } from "@/lib/sales";
 import { createClient } from "@/lib/supabase/server";
-import { ExportExcel } from "../../bao-cao-kinh-doanh/ExportExcel";
+import { ExportExcel } from "@/components/ExportExcel";
 import { BarList } from "../../kho/Charts";
 
 type S = { id: string; status: string; cod_amount: number; fee: number; packages: number | null; carrier_id: string | null; carriers: { name: string } | null };

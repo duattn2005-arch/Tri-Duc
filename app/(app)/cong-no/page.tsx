@@ -12,7 +12,7 @@ import { monthRange } from "@/lib/period";
 import { fmtVND } from "@/lib/sales";
 import { createClient } from "@/lib/supabase/server";
 import { loadDebt } from "@/lib/debt";
-import { ExportExcel } from "../bao-cao-kinh-doanh/ExportExcel";
+import { ListExport } from "@/components/ListExport";
 import { DebtImport } from "./DebtImport";
 import { setOpeningDebt } from "./actions";
 
@@ -54,7 +54,7 @@ export default async function DebtPage({ searchParams }: { searchParams: Promise
         subtitle={`Công nợ phải thu ${range.label.toLowerCase()}`}
         actions={<>
           <Link href={printAll} className="btn-outline" target="_blank"><Printer className="w-4 h-4" />Tải tất cả biên bản</Link>
-          <ExportExcel fileName={`So-cong-no-${month}.xlsx`} header={header} rows={table} />
+          <ListExport title="Sổ công nợ phải thu" subtitle={range.label} fileName={`So-cong-no-${month}`} header={header} rows={table} />
           {write && (
             <Modal title="Nhập dữ liệu công nợ từ Excel" triggerClassName="btn-outline" trigger={<><Upload className="w-4 h-4" />Nhập từ Excel</>}>
               <DebtImport today={today} />

@@ -13,7 +13,7 @@ import { canStock, getProfile, isStockKeeper } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
 import { fmtVND, productKindLabel } from "@/lib/sales";
 import { daysLeftLabel, daysLeftStyle, expiryState, fmtQty, loadLots, loadStock, loadSuppliers, loadWarehouses, monthEnd, monthStart, type Lot, type StockItem } from "@/lib/stock";
-import { ExportExcel } from "../../bao-cao-kinh-doanh/ExportExcel";
+import { ExportExcel } from "@/components/ExportExcel";
 import { saveStockSetting } from "../actions";
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();

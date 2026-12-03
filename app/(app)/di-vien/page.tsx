@@ -13,6 +13,7 @@ import {
   TrendingUp,
   UserRound,
 } from "lucide-react";
+import { ListExport } from "@/components/ListExport";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { DataTable, Pill } from "@/components/ui";
@@ -90,13 +91,16 @@ export default async function VisitsPage({
 
   const rows = (data ?? []) as unknown as VisitRow[];
   const activeFilters = [sp.trang_thai, sp.tiem_nang, sp.khach, sp.tu, sp.den].filter(Boolean).length;
+  const header = ["Mã", "Ngày", "Khách hàng", "Khoa", "Người gặp", "Mục đích", "Nội dung", "Tiềm năng", "Bước tiếp theo", "Trạng thái", "Người lập"];
+  const table = rows.map((r) => [r.code, fmtDate(r.visited_at), r.customers?.name ?? "", r.department ?? "", r.met_name ?? "", purposeLabel[r.purpose] ?? r.purpose, r.summary, potentialLabel[r.potential] ?? r.potential, [r.next_step, r.next_date && fmtDate(r.next_date)].filter(Boolean).join(" · "), visitStatusLabel[r.status] ?? r.status, r.creator?.full_name ?? ""]);
 
   return (
     <>
       <PageHeader
         title="Đi viện"
         subtitle={`${rows.length} báo cáo thăm khách hàng${lead ? " của toàn bộ phận" : " do bạn thực hiện"}`}
-        actions={
+        actions={<>
+          <ListExport title="Báo cáo đi viện" header={header} rows={table} fileName="Bao-cao-di-vien" landscape />
           <Link
             href="/di-vien/moi"
             className="fab"
@@ -105,7 +109,7 @@ export default async function VisitsPage({
             <Plus className="w-6 h-6 lg:w-4 lg:h-4" />
             <span className="hidden lg:inline">Tạo báo cáo đi viện</span>
           </Link>
-        }
+        </>}
       />
 
       <ListToolbar

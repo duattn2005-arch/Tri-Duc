@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 import { writeTable } from "@/lib/excel";
 
-// Xuất bảng đang lọc ra file .xlsx (cùng cách với Lịch sử quét); dùng ở Báo cáo kinh doanh và Tồn kho
+// Xuất bảng đang lọc ra file .xlsx (đi cùng nút Xem trước / In ở các trang danh sách)
 export function ExportExcel({ header, rows, fileName, label = "Xuất Excel" }: { header: string[]; rows: (string | number)[][]; fileName: string; label?: string }) {
   const [busy, setBusy] = useState(false);
   return (

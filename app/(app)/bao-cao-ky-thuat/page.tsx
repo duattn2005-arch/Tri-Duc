@@ -7,7 +7,7 @@ import { MiniStat } from "@/components/StatTiles";
 import { Card, DataTable } from "@/components/ui";
 import { isStaff, requireTech } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { ExportExcel } from "../bao-cao-kinh-doanh/ExportExcel";
+import { ExportExcel } from "@/components/ExportExcel";
 import { BarList } from "../kho/Charts";
 
 type T = { id: string; technician_id: string | null; status: string; created_at: string; completed_at: string | null; scheduled_end: string | null; maintenance_plan_id: string | null };

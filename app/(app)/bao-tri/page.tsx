@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarClock, Building2, Pause, Pencil, Play, Plus, Trash2, UserRound, Wrench } from "lucide-react";
+import { ListExport } from "@/components/ListExport";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
 import { MoreMenu } from "@/components/MoreMenu";
@@ -80,16 +81,21 @@ export default async function MaintenancePage() {
   const active = rows.filter((r) => r.active);
   const soon = active.filter((r) => r.days <= 30).length;
   const doing = active.filter((r) => r.open).length;
+  const header = ["Kế hoạch", "Chu kỳ (tháng)", "Bệnh viện", "Thiết bị", "Lần tới", "Lần gần nhất", "KTV", "Tình trạng", "Phiếu đang mở"];
+  const table = rows.map((r) => [r.title, r.interval_months, r.customers?.name ?? "", r.devices ? `${r.devices.code} · ${r.devices.name}` : "", fmtDate(r.next_due), r.lastDone ? fmtDate(r.lastDone) : "", r.technician?.full_name ?? "", !r.active ? "Tạm dừng" : r.days < 0 ? `Quá hạn ${-r.days} ngày` : r.days <= 30 ? `Còn ${r.days} ngày` : "Đúng lịch", r.open?.code ?? ""]);
 
   return (
     <>
       <PageHeader
         title="Bảo trì định kỳ"
-        actions={staff && o && (
-          <Modal title="Thêm kế hoạch bảo trì" triggerClassName="fab" label="Thêm kế hoạch" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm kế hoạch</span></>}>
+        actions={<>
+          <ListExport title="Kế hoạch bảo trì định kỳ" header={header} rows={table} fileName="Ke-hoach-bao-tri" landscape />
+          {staff && o && (
+            <Modal title="Thêm kế hoạch bảo trì" triggerClassName="fab" label="Thêm kế hoạch" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm kế hoạch</span></>}>
             <ActionForm action={savePlan.bind(null, null)} submit="Tạo kế hoạch" resetOnSuccess><PlanFields o={o} products={products} /></ActionForm>
           </Modal>
-        )}
+          )}
+        </>}
       />
 
       <div className="grid grid-cols-3 gap-3 mb-4">

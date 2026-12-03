@@ -6,7 +6,7 @@ import { DataTable, Pill } from "@/components/ui";
 import { getProfile, isSalesLead } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { ExportExcel } from "../bao-cao-kinh-doanh/ExportExcel";
+import { ListExport } from "@/components/ListExport";
 
 type Log = { id: number | string; table_name: string; row_id: string | null; action: string; actor_id: string | null; at: string; old_data: Record<string, unknown> | null; new_data: Record<string, unknown> | null };
 const tables: Record<string, string> = {
@@ -45,7 +45,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Nhật ký thao tác" subtitle="500 thao tác gần nhất" actions={<ExportExcel fileName="Nhat-ky-thao-tac.xlsx" header={header} rows={table} />} />
+      <PageHeader title="Nhật ký thao tác" subtitle="500 thao tác gần nhất" actions={<ListExport title="Nhật ký thao tác" fileName="Nhat-ky-thao-tac" header={header} rows={table} />} />
       <ListToolbar active={(params.bang ? 1 : 0) + (params.tu ? 1 : 0) + (params.den ? 1 : 0)} filters={<>
         <label className="block"><span className="label">Danh mục</span><select name="bang" defaultValue={params.bang ?? ""} className="input"><option value="">Tất cả</option>{Object.entries(tables).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label className="block"><span className="label">Từ ngày</span><input type="date" name="tu" defaultValue={params.tu} className="input" /></label>

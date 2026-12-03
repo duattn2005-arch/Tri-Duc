@@ -1,6 +1,7 @@
 import { likeTerm } from "@/lib/search";
 import Link from "next/link";
 import { Building2, Cpu, ExternalLink, Globe, MapPin, Pencil, Phone, Plus, Printer, QrCode, RefreshCw, Trash2 } from "lucide-react";
+import { ListExport } from "@/components/ListExport";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
@@ -213,12 +214,17 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
     );
   }
 
+  const devList = (devices ?? []) as Device[];
+  const header = ["Mã thiết bị", "Tên máy", "Model", "Serial", "Khách hàng", "Vị trí / khoa"];
+  const table = devList.map((d) => [d.code, d.name, d.model ?? "", d.serial ?? "", d.customers?.name ?? "", d.location ?? ""]);
+
   return (
     <>
       <PageHeader
         title="Thiết bị & Mã QR"
         actions={staff && (
           <>
+            <ListExport title="Danh sách thiết bị" header={header} rows={table} fileName="Danh-sach-thiet-bi" />
             <button form="print-form" className="btn-outline hidden lg:inline-flex"><Printer className="w-4 h-4" />In tem đã chọn</button>
             <ExcelImport resKey="devices" labels={["Mã thiết bị *", "Tên máy *", "Model", "Serial", "Khách hàng", "Vị trí / khoa"]} fileName="Mau-danh-sach-may.xlsx" />
             <Modal title="Thêm thiết bị" triggerClassName="fab" label="Thêm thiết bị" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm thiết bị</span></>}>

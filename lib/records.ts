@@ -327,6 +327,33 @@ export const resources = {
       { name: "location", label: "Vị trí / khoa", list: true },
     ],
   },
+  // Chỉ dùng để nhập Excel ở /khach-hang và /hang-hoa (2 trang có giao diện riêng). Trùng mã thì cập nhật; để trống mã khách thì hệ thống tự cấp.
+  customers: {
+    table: "customers", mod: "kinh_doanh", title: "Khách hàng", noun: "khách hàng", upsert: "code",
+    fields: [
+      { name: "code", label: "Mã khách hàng" },
+      { name: "name", label: "Tên khách hàng", required: true },
+      { name: "kind", label: "Loại", type: "select", options: { benh_vien: "Bệnh viện", phong_kham: "Phòng khám", doanh_nghiep: "Doanh nghiệp", ca_nhan: "Cá nhân" } },
+      { name: "tax_code", label: "Mã số thuế" },
+      { name: "contact_name", label: "Người liên hệ" },
+      { name: "phone", label: "Điện thoại" },
+      { name: "email", label: "Email" },
+      { name: "address", label: "Địa chỉ" },
+      { name: "note", label: "Ghi chú" },
+    ],
+  },
+  products: {
+    table: "product_services", mod: "kinh_doanh", title: "Hàng hóa & dịch vụ", noun: "hàng hóa", upsert: "code", minWrite: 3,
+    fields: [
+      { name: "code", label: "Mã hàng", required: true },
+      { name: "name", label: "Tên hàng", required: true },
+      { name: "kind", label: "Loại", type: "select", options: { thiet_bi: "Thiết bị", linh_kien: "Linh kiện", vat_tu: "Vật tư", dich_vu: "Dịch vụ" } },
+      { name: "unit", label: "Đơn vị tính" },
+      { name: "price", label: "Đơn giá", type: "money" },
+      { name: "vat_rate", label: "VAT (%)", type: "number" },
+      { name: "description", label: "Mô tả, quy cách" },
+    ],
+  },
   // 2 danh sách dưới nhập chủ yếu từ biểu mẫu MISA ở /bieu-mau
   employees: {
     table: "employees", mod: "ke_toan", title: "Danh mục nhân viên", noun: "nhân viên", upsert: "code",

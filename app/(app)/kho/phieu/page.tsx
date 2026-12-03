@@ -13,7 +13,7 @@ import { fmtVND } from "@/lib/sales";
 import { stockKindLabel } from "@/lib/stock-labels";
 import { monthEnd, monthStart } from "@/lib/stock";
 import { createClient } from "@/lib/supabase/server";
-import { ExportExcel } from "../../bao-cao-kinh-doanh/ExportExcel";
+import { ExportExcel } from "@/components/ExportExcel";
 import { deleteStockDoc } from "../actions";
 
 type D = { id: string; code: string; kind: "in" | "out"; doc_date: string; reason: string | null; partner_name: string | null; invoice_no: string | null; total: number; suppliers: { name: string } | null; customers: { name: string } | null; creator: { full_name: string } | null };

@@ -12,7 +12,7 @@ import { dayKey } from "@/lib/format";
 import { fmtShortVND, fmtVND, productKindLabel } from "@/lib/sales";
 import { daysLeftLabel, daysLeftStyle, fmtQty, loadLots, loadStock, loadWarehouses, monthStart } from "@/lib/stock";
 import { createClient } from "@/lib/supabase/server";
-import { ExportExcel } from "../bao-cao-kinh-doanh/ExportExcel";
+import { ExportExcel } from "@/components/ExportExcel";
 import { InOutChart } from "./Charts";
 
 type HsdKey = "het" | "3" | "6" | "12";

@@ -8,7 +8,7 @@ import { requireModule } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
 import { fmtVND } from "@/lib/sales";
 import { createClient } from "@/lib/supabase/server";
-import { ExportExcel } from "../bao-cao-kinh-doanh/ExportExcel";
+import { ExportExcel } from "@/components/ExportExcel";
 import { GroupDonut } from "../kho/Charts";
 
 type Inv = { id: string; code: string; kind: "thu" | "tra"; invoice_no: string | null; issue_date: string; due_date: string | null; amount: number; remaining: number; customer_id: string | null; supplier_id: string | null; content: string | null };

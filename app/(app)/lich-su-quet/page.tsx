@@ -7,7 +7,7 @@ import { getProfile, isStaff } from "@/lib/auth";
 import { dayKey, fmtDateTime } from "@/lib/format";
 import { getOptions } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
-import { ExportExcel } from "./ExportExcel";
+import { ListExport } from "@/components/ListExport";
 
 type Log = {
   id: string; action: "check_in" | "check_out"; allowed: boolean; reason: string | null; created_at: string;
@@ -44,7 +44,8 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
       <PageHeader
         title="Lịch sử quét"
         actions={
-          <ExportExcel
+          <ListExport
+            title="Lịch sử quét"
             fileName={`lich-su-quet-${dayKey(new Date())}.xlsx`}
             header={["Thời gian", "Kỹ thuật viên", "Mã thiết bị", "Thiết bị", "Phiếu", "Thao tác", "Kết quả", "Lý do"]}
             rows={logs.map((l) => [

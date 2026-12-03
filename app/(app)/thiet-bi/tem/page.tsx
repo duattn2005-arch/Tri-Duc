@@ -22,10 +22,10 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
     <>
       <div className="flex items-center justify-between mb-4 print:hidden">
         <h1 className="text-xl font-bold">In tem QR ({devices.length})</h1>
-        {devices.length > 0 && <PrintButton />}
+        {devices.length > 0 && <PrintButton fileName={`Tem-QR-${devices.length}-thiet-bi`} target=".tem-sheet" word={false} />}
       </div>
       {!devices.length ? <Empty action={<Link href="/thiet-bi" className="btn-primary">Về danh sách thiết bị</Link>}>Chưa chọn thiết bị nào. Quay lại danh sách và tích chọn thiết bị cần in.</Empty> : (
-        <div className="grid sm:grid-cols-2 gap-4 print:grid-cols-2 print:gap-3">
+        <div className="tem-sheet grid sm:grid-cols-2 gap-4 print:grid-cols-2 print:gap-3">
           {devices.map((d) => (
             <div key={d.id} className="bg-surface border-2 border-primary rounded-xl p-4 flex gap-4 break-inside-avoid">
               <div className="shrink-0"><QrImage token={d.qr_token} size={128} /></div>

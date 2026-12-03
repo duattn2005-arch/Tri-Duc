@@ -1,6 +1,7 @@
 import { likeTerm } from "@/lib/search";
 import Link from "next/link";
 import { CalendarClock, Cpu, KanbanSquare, List, Plus, UserRound } from "lucide-react";
+import { ListExport } from "@/components/ListExport";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { Modal } from "@/components/forms";
@@ -39,6 +40,8 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   // Đếm cho chip trạng thái (theo quyền xem của người dùng)
   const [{ data }, { data: all }, o] = await Promise.all([query, supabase.from("tickets").select("status, scheduled_end"), getOptions()]);
   const tickets = (data ?? []) as Ticket[];
+  const header = ["Mã phiếu", "Nội dung", "Trạng thái", "Ưu tiên", "Thiết bị", "Khách hàng", "Kỹ thuật viên", "Lịch hẹn", "Ngày tạo"];
+  const table = tickets.map((t) => [t.code, t.title, statusLabel[t.status], priorityLabel[t.priority], t.devices?.name ?? "", t.customers?.name ?? "", t.technician?.full_name ?? "", t.scheduled_start ? fmtDateTime(t.scheduled_start) : "", fmtDateTime(t.created_at)]);
   const counts = (all ?? []) as { status: TicketStatus; scheduled_end: string | null }[];
   const count = (k: string) =>
     k === "" ? counts.length
@@ -64,6 +67,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
               <Link href={href({ xem: "" })} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold ${xem !== "kanban" ? "bg-surface shadow-sm text-primary" : "text-muted"}`}><List className="w-4 h-4" />Danh sách</Link>
               <Link href={href({ xem: "kanban" })} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold ${xem === "kanban" ? "bg-surface shadow-sm text-primary" : "text-muted"}`}><KanbanSquare className="w-4 h-4" />Kanban</Link>
             </div>
+            {staff && <ListExport title="Danh sách phiếu sửa chữa" header={header} rows={table} fileName="Danh-sach-phieu-sua-chua" />}
             {staff && (
               <Modal title="Tạo phiếu sửa chữa" defaultOpen={sp.tao === "1"} triggerClassName="fab" label="Tạo phiếu" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Tạo phiếu</span></>}>
                 <CreateTicketForm action={createTicket} submit="Tạo phiếu" done="Đã tạo phiếu"><TicketFields o={o} /></CreateTicketForm>

@@ -96,8 +96,7 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
       <div className="w-[210mm] max-w-full mx-auto mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden px-2">
         <Link href={`/phieu/${t.id}`} className="btn-outline"><ArrowLeft className="w-4 h-4" />Quay lại phiếu</Link>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-[#505f76] hidden sm:inline">Chọn &quot;Lưu dưới dạng PDF&quot; trong hộp thoại in để tải file PDF</span>
-          <PrintButton label="In / Lưu PDF" />
+          <PrintButton />
         </div>
       </div>
 

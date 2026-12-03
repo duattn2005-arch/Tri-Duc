@@ -55,7 +55,7 @@ export default async function PrintStockDoc({ params }: { params: Promise<{ id: 
           <Link href="/kho/phieu" className="btn-outline"><ArrowLeft className="w-4 h-4" />Phiếu kho</Link>
           <Link href={`/kho/lap-phieu?loai=${inDoc ? "nhap" : "xuat"}`} className="btn-outline"><FilePlus2 className="w-4 h-4" />Lập phiếu mới</Link>
         </div>
-        <PrintButton label="In / Lưu PDF" />
+        <PrintButton />
       </div>
       <article className="vt sheet w-[210mm] min-h-[297mm] mx-auto bg-white shadow-lg print:shadow-none px-[15mm] py-[14mm] print:w-auto print:min-h-0 text-[13.5px] leading-[1.45] text-black">
         <header className="flex justify-between gap-6">

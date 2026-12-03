@@ -1,6 +1,7 @@
 import { likeTerm } from "@/lib/search";
 import { redirect } from "next/navigation";
 import { Building2, CalendarDays, Plus, UserRound } from "lucide-react";
+import { ListExport } from "@/components/ListExport";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionForm, Modal } from "@/components/forms";
@@ -34,17 +35,20 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const rows = (data ?? []) as unknown as Opp[];
   const ownerOpts = owners?.map((p) => ({ id: p.id, name: p.full_name }));
   const open = rows.filter((r) => r.stage !== "thang" && r.stage !== "thua");
+  const header = ["Mã", "Tên cơ hội", "Trạng thái", "Khách hàng", "Người phụ trách", "Nhu cầu", "Giá trị dự kiến (VNĐ)", "Dự kiến chốt"];
+  const table = rows.map((r) => [r.code, r.name, stageLabel[r.stage] ?? r.stage, r.customers?.name ?? "", r.owner?.full_name ?? "", needLabel[r.need] ?? r.need, Math.round(Number(r.expected_value)), r.expected_close ? fmtDate(r.expected_close) : ""]);
 
   return (
     <>
       <PageHeader
         title="Cơ hội kinh doanh"
         subtitle={`${rows.length} cơ hội · ${fmtVND(open.reduce((s, r) => s + Number(r.expected_value), 0))} đang theo đuổi`}
-        actions={
+        actions={<>
+          <ListExport title="Danh sách cơ hội kinh doanh" header={header} rows={table} fileName="Co-hoi-kinh-doanh" />
           <Modal title="Thêm cơ hội" triggerClassName="fab" label="Thêm cơ hội" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm cơ hội</span></>}>
             <ActionForm action={saveOpportunity.bind(null, null)} submit="Thêm cơ hội" done="Đã thêm cơ hội"><OppFields customers={cust ?? []} owners={ownerOpts} /></ActionForm>
           </Modal>
-        }
+        </>}
       />
       <ListToolbar
         search="Tìm tên hoặc mã cơ hội…"

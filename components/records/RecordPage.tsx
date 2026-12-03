@@ -11,7 +11,7 @@ import { dayKey } from "@/lib/format";
 import { getRes, refs, type FieldDef, type RefKey, type ResKey } from "@/lib/records";
 import { fmtVND } from "@/lib/sales";
 import { createClient } from "@/lib/supabase/server";
-import { ExportExcel } from "@/app/(app)/bao-cao-kinh-doanh/ExportExcel";
+import { ExportExcel } from "@/components/ExportExcel";
 import { deleteRecord, saveRecord, setRecordStatus } from "@/app/(app)/_records/actions";
 import { ExcelImport } from "./ExcelImport";
 import { FileFolder } from "./FileFolder";
@@ -139,7 +139,7 @@ export async function RecordPage({ res: key, params, path, actions, above, rowAc
         subtitle={res.subtitle}
         actions={<>
           {actions}
-          <PrintPreview title={name} subtitle={`Ngày ${dmy(today)}`} header={header} rows={table} fileName={`${path.slice(1).replace(/\//g, "-")}-${today}`} landscape={header.length > 6} />
+          <PrintPreview title={name} subtitle={`Ngày ${dmy(today)}`} header={header} rows={table} fileName={`${path.slice(1).replace(/\//g, "-")}-${today}`} landscape={header.length > 6} signers={["Người lập", "Thủ trưởng đơn vị"]} />
           <ExportExcel fileName={`${path.slice(1).replace(/\//g, "-")}-${today}.xlsx`} header={header} rows={table} />
           {canWrite && <ExcelImport resKey={key} labels={formFields.map((f) => `${f.label}${f.required ? " *" : ""}`)} fileName={`Mau-${path.slice(1).replace(/\//g, "-")}.xlsx`} />}
           {canWrite && (

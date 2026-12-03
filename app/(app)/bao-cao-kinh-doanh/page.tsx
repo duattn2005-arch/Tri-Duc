@@ -9,7 +9,7 @@ import { fmtVND, quoteStatusLabel, type QuoteStatus } from "@/lib/sales";
 import { createClient } from "@/lib/supabase/server";
 import { addMonth } from "../_dash/data";
 import { QuoteChart } from "../kinh-doanh/Chart";
-import { ExportExcel } from "./ExportExcel";
+import { ListExport } from "@/components/ListExport";
 
 type Q = { id: string; code: string; subject: string; status: QuoteStatus; total: number; issue_date: string; created_by: string | null; customer_id: string; customers: { name: string } | null; creator: { full_name: string } | null };
 type Agg = { name: string; count: number; value: number; accepted: number; acceptedValue: number; reached: number };
@@ -96,7 +96,9 @@ export default async function SalesReportPage({ searchParams }: { searchParams: 
               <label className="block"><span className="label">Đến ngày</span><input type="date" name="den" defaultValue={to} className="input" /></label>
             </div>
           </FilterSheet>
-          <ExportExcel
+          <ListExport
+            title="Báo cáo kinh doanh"
+            subtitle={`${fmtDate(from)} – ${fmtDate(to)}`}
             fileName={`bao-cao-kinh-doanh-${from}-${to}.xlsx`}
             header={["Mã báo giá", "Ngày lập", "Khách hàng", "Nội dung", "Người lập", "Trạng thái", "Tổng tiền (VNĐ)"]}
             rows={list.map((q) => [q.code, fmtDate(q.issue_date), q.customers?.name ?? "", q.subject, q.creator?.full_name ?? "", quoteStatusLabel[q.status], Math.round(Number(q.total))])}

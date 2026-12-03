@@ -2,6 +2,7 @@ import { likeTerm } from "@/lib/search";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Eye, Pencil, Plus, Printer, UserRound } from "lucide-react";
+import { ListExport } from "@/components/ListExport";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { DataTable, Pill } from "@/components/ui";
@@ -37,6 +38,8 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
   const { data, count = 0 } = await query;
   const rows = (data ?? []) as unknown as Row[];
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
+  const header = ["Mã báo giá", "Ngày lập", "Khách hàng", "Nội dung", "Tổng tiền (VNĐ)", "Người lập", "Trạng thái"];
+  const table = rows.map((r) => [r.code, fmtDate(r.issue_date), r.customers?.name ?? "", r.subject, Math.round(Number(r.total)), r.creator?.full_name ?? "", quoteStatusLabel[r.status]]);
   const active = [sp.trang_thai, sp.tu, sp.den, sp.sap].filter(Boolean).length;
   const link = (p: number) => {
     const n = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "trang") as [string, string][]);
@@ -49,7 +52,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
       <PageHeader
         title="Báo giá"
         subtitle={`${count ?? 0} báo giá${term || active || sp.khach ? " phù hợp" : ""}`}
-        actions={<>{profile.role === "admin" && <Link href="/cai-dat-bao-gia" className="btn-outline">Cài đặt báo giá</Link>}<Link href={`/bao-gia/moi${sp.khach ? `?khach=${sp.khach}` : ""}`} className="fab" aria-label="Tạo báo giá"><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Tạo báo giá</span></Link></>}
+        actions={<><ListExport title="Danh sách báo giá" subtitle={pages > 1 ? `Trang ${page}/${pages}` : undefined} header={header} rows={table} fileName="Danh-sach-bao-gia" />{profile.role === "admin" && <Link href="/cai-dat-bao-gia" className="btn-outline">Cài đặt báo giá</Link>}<Link href={`/bao-gia/moi${sp.khach ? `?khach=${sp.khach}` : ""}`} className="fab" aria-label="Tạo báo giá"><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Tạo báo giá</span></Link></>}
       />
       <ListToolbar
         search="Tìm mã báo giá, nội dung…"

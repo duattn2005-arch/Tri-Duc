@@ -63,8 +63,7 @@ export default async function PrintQuote({ params }: { params: Promise<{ id: str
       <div className="w-[210mm] max-w-full mx-auto mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden px-2">
         <Link href={`/bao-gia/${q.id}`} className="btn-outline"><ArrowLeft className="w-4 h-4" />Quay lại báo giá</Link>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-[#505f76] hidden sm:inline">Chọn &quot;Lưu dưới dạng PDF&quot; trong hộp thoại in để tải file PDF</span>
-          <PrintButton label="In / Lưu PDF" />
+          <PrintButton />
         </div>
       </div>
       {draft && <p className="w-[210mm] max-w-full mx-auto mb-2 px-2 text-sm text-[#b45309] print:hidden">Báo giá đang ở trạng thái “{quoteStatusLabel[q.status]}”: bản in có dòng chữ BẢN NHÁP cho tới khi được duyệt.</p>}

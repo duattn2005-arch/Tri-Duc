@@ -2,7 +2,9 @@ import { likeTerm } from "@/lib/search";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Mail, MapPin, Phone, Plus, Trash2, UserRound } from "lucide-react";
+import { ListExport } from "@/components/ListExport";
 import { ListToolbar } from "@/components/ListToolbar";
+import { ExcelImport } from "@/components/records/ExcelImport";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Modal } from "@/components/forms";
 import { DataTable, Pill } from "@/components/ui";
@@ -24,17 +26,21 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   if (loai && loai in customerKindLabel) query = query.eq("kind", loai);
   const { data } = await query;
   const rows = (data ?? []) as CustomerRow[];
+  const header = ["Mã KH", "Tên khách hàng", "Loại", "Mã số thuế", "Người liên hệ", "Điện thoại", "Email", "Địa chỉ"];
+  const table = rows.map((r) => [r.code, r.name, customerKindLabel[r.kind as CustomerKind] ?? r.kind, r.tax_code ?? "", r.contact_name ?? "", r.phone ?? "", r.email ?? "", r.address ?? ""]);
 
   return (
     <>
       <PageHeader
         title="Khách hàng"
         subtitle={`${rows.length} khách hàng${term || loai ? " phù hợp" : ""}`}
-        actions={
+        actions={<>
+          <ListExport title="Danh sách khách hàng" header={header} rows={table} fileName="Danh-sach-khach-hang" />
+          <ExcelImport resKey="customers" labels={["Mã khách hàng", "Tên khách hàng *", "Loại", "Mã số thuế", "Người liên hệ", "Điện thoại", "Email", "Địa chỉ", "Ghi chú"]} fileName="Mau-khach-hang.xlsx" />
           <Modal title="Thêm khách hàng" defaultOpen={tao === "1"} triggerClassName="fab" label="Thêm khách hàng" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm khách hàng</span></>}>
             <ActionForm action={saveCustomer.bind(null, null)} submit="Thêm khách hàng" done="Đã thêm khách hàng"><CustomerFields /></ActionForm>
           </Modal>
-        }
+        </>}
       />
       <ListToolbar
         search="Tìm tên, mã, SĐT, mã số thuế…"

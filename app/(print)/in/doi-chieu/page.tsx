@@ -36,7 +36,7 @@ export default async function DebtStatement({ searchParams }: { searchParams: Pr
       <div className="w-[210mm] max-w-full mx-auto mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden px-2">
         <Link href={`/cong-no?thang=${yy}-${mm}`} className="btn-outline"><ArrowLeft className="w-4 h-4" />Công nợ</Link>
         <span className="text-sm text-muted">{list.length} biên bản · {range.label}</span>
-        <PrintButton label="In / Lưu PDF" />
+        <PrintButton />
       </div>
       {!list.length && <p className="text-center text-sm py-20">Không có dữ liệu công nợ trong {range.label.toLowerCase()}</p>}
       {list.map((r, i) => (

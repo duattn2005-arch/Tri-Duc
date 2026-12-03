@@ -1,7 +1,9 @@
 import { likeTerm } from "@/lib/search";
 import { redirect } from "next/navigation";
 import { Pencil, Plus, Ruler } from "lucide-react";
+import { ListExport } from "@/components/ListExport";
 import { ListToolbar } from "@/components/ListToolbar";
+import { ExcelImport } from "@/components/records/ExcelImport";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionForm, Modal } from "@/components/forms";
 import { DataTable, Pill } from "@/components/ui";
@@ -45,17 +47,23 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   if (term) query = query.or(`name.ilike.%${like}%,code.ilike.%${like}%,description.ilike.%${like}%`);
   if (loai && loai in productKindLabel) query = query.eq("kind", loai);
   const rows = ((await query).data ?? []) as P[];
+  const header = ["Mã hàng", "Tên hàng", "Loại", "ĐVT", "Đơn giá", "VAT (%)", "Trạng thái"];
+  const table = rows.map((p) => [p.code, p.name, productKindLabel[p.kind] ?? p.kind, p.unit, Number(p.price), p.vat_rate == null ? "" : Number(p.vat_rate), p.active ? "Đang kinh doanh" : "Ngừng"]);
 
   return (
     <>
       <PageHeader
         title="Hàng hóa & dịch vụ"
         subtitle={lead ? "Dùng cho báo giá và kho" : "Chỉ xem"}
-        actions={lead && (
-          <Modal title="Thêm hàng hóa / dịch vụ" triggerClassName="fab" label="Thêm hàng hóa" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm hàng hóa</span></>}>
-            <ActionForm action={saveProduct.bind(null, null)} submit="Thêm" done="Đã thêm vào danh mục"><Fields /></ActionForm>
-          </Modal>
-        )}
+        actions={<>
+          <ListExport title="Danh mục hàng hóa & dịch vụ" header={header} rows={table} fileName="Danh-muc-hang-hoa" />
+          {isSalesLead(profile.role) && <ExcelImport resKey="products" labels={["Mã hàng *", "Tên hàng *", "Loại", "Đơn vị tính", "Đơn giá", "VAT (%)", "Mô tả, quy cách"]} fileName="Mau-hang-hoa.xlsx" />}
+          {lead && (
+            <Modal title="Thêm hàng hóa / dịch vụ" triggerClassName="fab" label="Thêm hàng hóa" trigger={<><Plus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm hàng hóa</span></>}>
+              <ActionForm action={saveProduct.bind(null, null)} submit="Thêm" done="Đã thêm vào danh mục"><Fields /></ActionForm>
+            </Modal>
+          )}
+        </>}
       />
       <ListToolbar
         search="Tìm mã, tên, quy cách…"

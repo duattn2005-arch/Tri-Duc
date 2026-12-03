@@ -9,7 +9,7 @@ import { requireModule } from "@/lib/auth";
 import { monthRange } from "@/lib/period";
 import { fmtVND } from "@/lib/sales";
 import { createClient } from "@/lib/supabase/server";
-import { ExportExcel } from "../bao-cao-kinh-doanh/ExportExcel";
+import { ExportExcel } from "@/components/ExportExcel";
 import { saveBonusRule } from "./actions";
 
 type Q = {

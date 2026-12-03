@@ -2,6 +2,7 @@ import { likeTerm } from "@/lib/search";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BarChart3, Eye, MapPin, Pencil, Phone, Trash2, UserCheck, UserPlus } from "lucide-react";
+import { ListExport } from "@/components/ListExport";
 import { ListToolbar } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { ActionButton, ActionForm, Field, Modal } from "@/components/forms";
@@ -62,12 +63,16 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
       onSite: last?.action === "check_in" ? `${(last.devices as unknown as { name: string } | null)?.name ?? "thiết bị"} · ${fmtDateTime(last.created_at)}` : null,
     };
   });
+  const header = ["Họ tên", "Vai trò", "Điện thoại", "Email", "Tình trạng", "Phiếu đang mở", "Hoàn thành tháng này", "Lượt quét tháng này"];
+  const table = rows.map((p) => [p.full_name, roleLabel[p.role] ?? p.role, p.phone ?? "", isPhoneEmail(p.email) ? "" : p.email ?? "", p.active ? "Đang hoạt động" : "Chờ duyệt / Đã khóa", p.open, p.doneMonth, p.scansMonth]);
 
   return (
     <>
       <PageHeader
         title="Nhân viên"
-        actions={admin && (
+        actions={<>
+          {staff && <ListExport title="Danh sách nhân viên" header={header} rows={table} fileName="Danh-sach-nhan-vien" />}
+          {admin && (
           <Modal title="Thêm tài khoản" triggerClassName="fab" label="Thêm tài khoản" trigger={<><UserPlus className="w-6 h-6 lg:w-4 lg:h-4" /><span className="hidden lg:inline">Thêm tài khoản</span></>}>
             <ActionForm action={createUser} submit="Tạo tài khoản">
               <Field label="Họ tên *"><input name="full_name" required className="input" /></Field>
@@ -79,7 +84,8 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
               </div>
             </ActionForm>
           </Modal>
-        )}
+          )}
+        </>}
       />
 
       <ListToolbar

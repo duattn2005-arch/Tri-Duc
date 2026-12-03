@@ -12,7 +12,7 @@ import { dayKey } from "@/lib/format";
 import { fmtShortVND, fmtVND } from "@/lib/sales";
 import { loadStock, loadSuppliers, type Supplier } from "@/lib/stock";
 import { createClient } from "@/lib/supabase/server";
-import { ExportExcel } from "../../bao-cao-kinh-doanh/ExportExcel";
+import { ExportExcel } from "@/components/ExportExcel";
 import { saveSupplier } from "../actions";
 
 type Params = { q?: string; trang_thai?: string };
