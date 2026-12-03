@@ -117,7 +117,7 @@ export default async function StockDocsPage({ searchParams }: { searchParams: Pr
           ) },
         ]}
       />
-<p className="text-sm text-muted mt-2">Hiển thị <b className="text-fg">{rows.length}</b> / {all.length} phiếu · Tổng nhập <b className="text-fg">{fmtVND(sum(rows.filter((r) => r.kind === "in")))}</b> · Tổng xuất <b className="text-fg">{fmtVND(sum(rows.filter((r) => r.kind === "out")))}</b>{missing > 0 && <> · <Link href={link({ hoa_don: "thieu", loai: undefined })} className="text-danger font-semibold hover:underline">{missing} phiếu nhập chưa có số HĐ</Link></>}</p>
+<p className="text-sm text-muted mt-2">{rows.length !== all.length && <>Đang lọc: <b className="text-fg">{rows.length}</b> / {all.length} phiếu · </>}Tổng nhập <b className="text-fg">{fmtVND(sum(rows.filter((r) => r.kind === "in")))}</b> · Tổng xuất <b className="text-fg">{fmtVND(sum(rows.filter((r) => r.kind === "out")))}</b>{missing > 0 && <> · <Link href={link({ hoa_don: "thieu", loai: undefined })} className="text-danger font-semibold hover:underline">{missing} phiếu nhập chưa có số HĐ</Link></>}</p>
 
     </>
   );

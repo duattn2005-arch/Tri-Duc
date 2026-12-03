@@ -47,9 +47,9 @@ export async function requireRole(...roles: Role[]) {
 
 // Mức quyền từng phân hệ TRÍ ĐỨC ONE (0 không, 1 xem, 2 nhập, 3 duyệt) – khớp module_level() trong schema.sql
 export const getLevels = cache(async (): Promise<Levels> => {
-  await getProfile();
+  // Chạy song song với getProfile (cache theo request): bớt 1 lượt chờ Supabase mỗi trang
   const supabase = await createClient();
-  const { data } = await supabase.rpc("my_module_levels");
+  const [, { data }] = await Promise.all([getProfile(), supabase.rpc("my_module_levels")]);
   return (data ?? {}) as Levels;
 });
 

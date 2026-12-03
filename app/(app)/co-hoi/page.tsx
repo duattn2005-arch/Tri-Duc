@@ -1,3 +1,4 @@
+import { likeTerm } from "@/lib/search";
 import { redirect } from "next/navigation";
 import { Building2, CalendarDays, Plus, UserRound } from "lucide-react";
 import { ListToolbar } from "@/components/ListToolbar";
@@ -21,7 +22,8 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   // RLS: NVKD chỉ thấy cơ hội mình phụ trách/tạo
   let query = supabase.from("sales_opportunities").select("*, customers(name), owner:profiles!owner_id(full_name)").order("updated_at", { ascending: false }).limit(500);
   const term = q?.replace(/[,()%*]/g, " ").trim();
-  if (term) query = query.or(`name.ilike.%${term}%,code.ilike.%${term}%`);
+  const like = term ? likeTerm(term) : "";
+  if (term) query = query.or(`name.ilike.%${like}%,code.ilike.%${like}%`);
   if (trang_thai && trang_thai in stageLabel) query = query.eq("stage", trang_thai);
   if (nhu_cau && nhu_cau in needLabel) query = query.eq("need", nhu_cau);
   const [{ data }, { data: cust }, { data: owners }] = await Promise.all([

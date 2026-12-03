@@ -1,3 +1,4 @@
+import { likeTerm } from "@/lib/search";
 import Link from "next/link";
 import { CalendarClock, Cpu, KanbanSquare, List, Plus, UserRound } from "lucide-react";
 import { ListToolbar } from "@/components/ListToolbar";
@@ -28,7 +29,8 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
 
   let query = supabase.from("tickets").select(ticketSelect).order("created_at", { ascending: false }).limit(300);
   const term = q?.replace(/[,()%*]/g, " ").trim();
-  if (term) query = query.or(`code.ilike.%${term}%,title.ilike.%${term}%`);
+  const like = term ? likeTerm(term) : "";
+  if (term) query = query.or(`code.ilike.%${like}%,title.ilike.%${like}%`);
   if (trang_thai === "mo") query = query.not("status", "in", "(done,cancelled)");
   else if (trang_thai === "qua_han") query = query.not("status", "in", "(done,cancelled)").lt("scheduled_end", nowIso);
   else if (trang_thai && trang_thai in statusLabel) query = query.eq("status", trang_thai);

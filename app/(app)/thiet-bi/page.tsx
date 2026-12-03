@@ -1,3 +1,4 @@
+import { likeTerm } from "@/lib/search";
 import Link from "next/link";
 import { Building2, Cpu, ExternalLink, Globe, MapPin, Pencil, Phone, Plus, Printer, QrCode, RefreshCw, Trash2 } from "lucide-react";
 import { ListToolbar } from "@/components/ListToolbar";
@@ -84,13 +85,14 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
   const staff = isStaff(profile.role);
   const supabase = await createClient();
   const term = q?.replace(/[,()%*]/g, " ").trim();
+  const like = term ? likeTerm(term) : "";
   const isCustomers = tab === "khach-hang";
   const isModels = tab === "san-pham" || tab === "dong-may";
 
   let cq = supabase.from("customers").select("*").order("name");
-  if (isCustomers && term) cq = cq.or(`name.ilike.%${term}%,address.ilike.%${term}%,contact_name.ilike.%${term}%`);
+  if (isCustomers && term) cq = cq.or(`name.ilike.%${like}%,address.ilike.%${like}%,contact_name.ilike.%${like}%`);
   let dq = supabase.from("devices").select("*, customers(name)").order("code");
-  if (!isCustomers && term) dq = dq.or(`code.ilike.%${term}%,name.ilike.%${term}%,serial.ilike.%${term}%`);
+  if (!isCustomers && term) dq = dq.or(`code.ilike.%${like}%,name.ilike.%${like}%,serial.ilike.%${like}%`);
   const [{ data: customers }, { data: devices }, products] = await Promise.all([cq, isCustomers || isModels ? { data: [] } : dq, getProducts()]);
   const allCustomers = customers ?? [];
 

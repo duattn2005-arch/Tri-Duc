@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { matcher } from "@/lib/search";
 import { ArrowDownAZ, ArrowUpZA, ChevronDown, Filter, FilterX } from "lucide-react";
 
 // Bộ lọc cột kiểu AutoFilter của Excel cho bảng DataTable (máy tính): nút ▾ ở tiêu đề cột → sắp xếp, tìm, tick giá trị.
@@ -103,7 +104,7 @@ function Popup({ table, col, anchor, onClose }: { table: HTMLTableElement; col: 
   const [picked, setPicked] = useState(() => new Set(s.filters.get(col) ?? values));
   const [q, setQ] = useState("");
   const box = useRef<HTMLDivElement>(null);
-  const shown = q ? values.filter((v) => v.toLocaleLowerCase("vi").includes(q.toLocaleLowerCase("vi"))) : values;
+  const shown = q ? values.filter(matcher(q)) : values;
   const allOn = shown.every((v) => picked.has(v));
 
   const rect = anchor.getBoundingClientRect();

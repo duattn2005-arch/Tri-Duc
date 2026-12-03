@@ -103,7 +103,7 @@ function test(row, col, expr) {
   else if (op === "is") ok = v === cast(val); else if (op === "in") ok = val.replace(/[()"]/g, "").split(",").includes(String(v));
   else if (op === "gte") ok = v != null && cmp(v, val) >= 0; else if (op === "lte") ok = v != null && cmp(v, val) <= 0;
   else if (op === "gt") ok = v != null && cmp(v, val) > 0; else if (op === "lt") ok = v != null && cmp(v, val) < 0;
-  else if (op === "ilike" || op === "like") ok = v != null && new RegExp("^" + val.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/[*%]/g, ".*") + "$", op === "ilike" ? "i" : "").test(String(v));
+  else if (op === "ilike" || op === "like") ok = v != null && new RegExp("^" + val.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/[*%]/g, ".*").replace(/_/g, ".") + "$", op === "ilike" ? "i" : "").test(String(v));
   return neg ? !ok : ok;
 }
 const orTest = (row, s) => split(s.replace(/^\(|\)$/g, "")).some((c) => { const [col, ...rest] = c.split("."); return test(row, col, rest.join(".")); });

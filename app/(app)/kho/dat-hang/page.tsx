@@ -84,7 +84,7 @@ export default async function ReorderPage({ searchParams }: { searchParams: Prom
           tinh_trang && { label: statusLabel[tinh_trang] ?? tinh_trang, href: link({ tinh_trang: undefined }) },
           ncc && { label: ncc === "none" ? "Chưa gán nhà cung cấp" : nccName(ncc), href: link({ ncc: undefined }) },
         ]} />
-        <p className="text-xs text-muted mb-2">Hiển thị <b className="text-fg">{low.length}</b> / {all.length} mã · {groups.length} nhóm · ước tính <b className="text-fg">{fmtVND(low.reduce((s, i) => s + i.need * i.cost, 0))}</b></p>
+        <p className="text-xs text-muted mb-2">{low.length !== all.length && <>Đang lọc: <b className="text-fg">{low.length}</b> / {all.length} mã · </>}{groups.length} nhóm · ước tính <b className="text-fg">{fmtVND(low.reduce((s, i) => s + i.need * i.cost, 0))}</b></p>
       </>}
       {!all.length && <Empty bare action={<Link href="/kho/ton-kho" className="btn-outline"><CheckCircle2 className="w-4 h-4" />Xem tồn kho</Link>}>Kho đang đủ hàng. Đặt tồn tối thiểu cho từng mặt hàng ở trang Tồn kho để nhận cảnh báo.</Empty>}
       {all.length > 0 && !low.length && <Empty bare>Không có mã phù hợp bộ lọc</Empty>}

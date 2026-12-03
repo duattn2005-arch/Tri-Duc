@@ -170,7 +170,7 @@ export async function RecordPage({ res: key, params, path, actions, above, rowAc
         q && { label: `Tìm: ${q}`, href: link({ q: undefined }) },
         trang_thai && st && { label: st.labels[trang_thai] ?? trang_thai, href: link({ trang_thai: undefined }) },
       ]} />
-      <p className="text-xs text-muted mb-2">Hiển thị <b className="text-fg">{rows.length}</b> / {all.length} {res.noun}</p>
+      {rows.length !== all.length && <p className="text-xs text-muted mb-2">Đang lọc: <b className="text-fg">{rows.length}</b> / {all.length} {res.noun}</p>}
       <DataTable rows={rows} columns={columns} tone={(r) => (st && r[st.field] === "pending" ? "warn" : null)}
         empty={all.length ? `Không có ${res.noun} phù hợp` : canWrite ? `Chưa có ${res.noun}. Bấm “Thêm ${res.noun}” hoặc nhập từ Excel.` : `Chưa có ${res.noun}`} />
     </>

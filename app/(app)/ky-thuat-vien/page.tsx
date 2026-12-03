@@ -1,3 +1,4 @@
+import { likeTerm } from "@/lib/search";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BarChart3, Eye, MapPin, Pencil, Phone, Trash2, UserCheck, UserPlus } from "lucide-react";
@@ -39,7 +40,8 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
   if (vai_tro === "cho_duyet") pq = pq.eq("active", false);
   if (vai_tro === "cap_lai_mk") pq = pq.not("reset_requested_at", "is", null);
   const term = q?.replace(/[,()%*]/g, " ").trim();
-  if (term) pq = pq.or(`full_name.ilike.%${term}%,phone.ilike.%${term}%`);
+  const like = term ? likeTerm(term) : "";
+  if (term) pq = pq.or(`full_name.ilike.%${like}%,phone.ilike.%${like}%`);
   const [{ data: people }, { data: tickets }, { data: logs }] = await Promise.all([
     pq,
     staff ? supabase.from("tickets").select("id, code, title, technician_id, status, completed_at").order("created_at", { ascending: false }).not("technician_id", "is", null) : { data: [] },

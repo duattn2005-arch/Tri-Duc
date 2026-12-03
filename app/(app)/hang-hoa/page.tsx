@@ -1,3 +1,4 @@
+import { likeTerm } from "@/lib/search";
 import { redirect } from "next/navigation";
 import { Pencil, Plus, Ruler } from "lucide-react";
 import { ListToolbar } from "@/components/ListToolbar";
@@ -40,7 +41,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const supabase = await createClient();
   let query = supabase.from("product_services").select("*").order("active", { ascending: false }).order("kind").order("name").limit(1000);
   const term = q?.replace(/[,()%*]/g, " ").trim();
-  if (term) query = query.or(`name.ilike.%${term}%,code.ilike.%${term}%,description.ilike.%${term}%`);
+  const like = term ? likeTerm(term) : "";
+  if (term) query = query.or(`name.ilike.%${like}%,code.ilike.%${like}%,description.ilike.%${like}%`);
   if (loai && loai in productKindLabel) query = query.eq("kind", loai);
   const rows = ((await query).data ?? []) as P[];
 

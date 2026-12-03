@@ -333,7 +333,15 @@ html, body { overscroll-behavior-y: none; }
    Khung nổi trái; mọi thứ đứng sau nó lùi sang phải; khung cha bọc được khung nổi. */
 @media (min-width: 1280px) {
   :has(> .tra-cuu) { display: flow-root; }
-  .tra-cuu { float: left; width: 15rem; margin-right: 1rem; margin-bottom: 1rem; }
+  .tra-cuu { float: left; clear: left; width: 15rem; margin-right: 1rem; margin-bottom: 1rem; }
+  /* Ô số liệu (StatTiles) đứng trước khung Tra cứu: xếp dọc trong cột trái thay vì kéo dài cả hàng ngang */
+  :has(> .tra-cuu) > :has(.stat-box):not(.tra-cuu ~ *) { float: left; clear: left; width: 15rem; margin: 0 1rem 0.75rem 0; display: grid; grid-template-columns: 1fr; gap: 0.5rem; }
+  /* Từ 3 ô trở lên: mỗi ô 1 dòng (nhãn trái, số phải) để khung Tra cứu không bị đẩy quá xa */
+  :has(> .tra-cuu) > :has(.stat-box):not(.tra-cuu ~ *):has(> :nth-child(3)) { gap: 0; border: 1px solid var(--c-border, #E2E8F0); border-radius: 6px; overflow: hidden; background: var(--c-card, #fff); }
+  :has(> .tra-cuu) > :has(> :nth-child(3)):not(.tra-cuu ~ *) .stat-box { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0.45rem 0.75rem; border: 0; border-radius: 0; box-shadow: none; border-top: 1px solid var(--c-border, #E2E8F0); }
+  :has(> .tra-cuu) > :has(> :nth-child(3)):not(.tra-cuu ~ *) > :first-child .stat-box, :has(> .tra-cuu) > :has(> :nth-child(3)):not(.tra-cuu ~ *) > .stat-box:first-child { border-top: 0; }
+  :has(> .tra-cuu) > :has(> :nth-child(3)):not(.tra-cuu ~ *) .stat-box > span:nth-child(2) { font-size: 14px; white-space: nowrap; }
+  :has(> .tra-cuu) > :has(> :nth-child(3)):not(.tra-cuu ~ *) .stat-box > span:nth-child(3) { display: none; }
   .tra-cuu ~ :not(.fixed, dialog, [role="dialog"], script, style) { margin-left: 16rem; }
   .tra-cuu label, .tra-cuu label:has(> .label + .input) { display: block; }
 }

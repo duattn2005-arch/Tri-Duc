@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
+import { quickFilter } from "./QuickFilter";
 import { Sheet } from "./Sheet";
 
-// Ô tìm: tìm ngay khi gõ (trễ 300ms), cập nhật ?q= trên địa chỉ trang
+// Ô tìm: lọc ngay các dòng đang hiện theo từng chữ gõ (QuickFilter), rồi (trễ 300ms) cập nhật ?q= để máy chủ trả đủ kết quả
 export function SearchInput({ placeholder = "Tìm kiếm...", name = "q" }: { placeholder?: string; name?: string }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -13,15 +14,17 @@ export function SearchInput({ placeholder = "Tìm kiếm...", name = "q" }: { pl
   const [value, setValue] = useState(params.get(name) ?? "");
   const [pending, start] = useTransition();
   const first = useRef(true);
+  useEffect(() => () => quickFilter(""), []); // rời trang: bỏ lọc tức thì
 
   useEffect(() => {
+    quickFilter(value);
     if (first.current) { first.current = false; return; }
     const t = setTimeout(() => {
       const next = new URLSearchParams(params.toString());
       if (value.trim()) next.set(name, value.trim()); else next.delete(name);
       start(() => router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false }));
     }, 300);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 

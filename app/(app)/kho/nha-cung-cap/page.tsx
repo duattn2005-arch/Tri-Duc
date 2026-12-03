@@ -110,7 +110,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
         q && { label: `Tìm: ${q}`, href: link({ q: undefined }) },
         trang_thai && { label: statusLabel[trang_thai] ?? trang_thai, href: link({ trang_thai: undefined }) },
       ]} />
-      <p className="text-xs text-muted mb-2">Hiển thị <b className="text-fg">{rows.length}</b> / {all.length} nhà cung cấp</p>
+      {rows.length !== all.length && <p className="text-xs text-muted mb-2">Đang lọc: <b className="text-fg">{rows.length}</b> / {all.length} nhà cung cấp</p>}
       <DataTable
         rows={rows}
         tone={(s) => ((low.get(s.id) ?? 0) > 0 ? "warn" : null)}

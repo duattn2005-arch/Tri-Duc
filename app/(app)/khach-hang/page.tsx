@@ -1,3 +1,4 @@
+import { likeTerm } from "@/lib/search";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Mail, MapPin, Phone, Plus, Trash2, UserRound } from "lucide-react";
@@ -18,7 +19,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const supabase = await createClient();
   let query = supabase.from("customers").select("id, code, name, kind, tax_code, address, contact_name, phone, email, billing_address, shipping_address, note, created_at").order("name").limit(500);
   const term = q?.replace(/[,()%*]/g, " ").trim();
-  if (term) query = query.or(`name.ilike.%${term}%,code.ilike.%${term}%,phone.ilike.%${term}%,tax_code.ilike.%${term}%,contact_name.ilike.%${term}%`);
+  const like = term ? likeTerm(term) : "";
+  if (term) query = query.or(`name.ilike.%${like}%,code.ilike.%${like}%,phone.ilike.%${like}%,tax_code.ilike.%${like}%,contact_name.ilike.%${like}%`);
   if (loai && loai in customerKindLabel) query = query.eq("kind", loai);
   const { data } = await query;
   const rows = (data ?? []) as CustomerRow[];

@@ -13,7 +13,7 @@ function Box({ label, value, note, href, alert, big }: { label: string; value: n
     <span className={`block font-bold tabular-nums ${big ? "text-2xl" : "text-xl"} ${alert ? "text-danger" : "text-fg"}`}>{typeof value === "number" ? value.toLocaleString("vi-VN") : value}</span>
     {note && <span className="block text-xs text-muted">{note}</span>}
   </>;
-  const cls = `card block h-full px-4 py-3 ${href ? "hover:border-primary transition-colors" : ""}`;
+  const cls = `stat-box card block h-full px-4 py-3 ${href ? "hover:border-primary transition-colors" : ""}`;
   return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 

@@ -130,7 +130,7 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((r) => (
-              <tr key={r.id} className={`transition-colors align-top ${toneOf(r) ? rowTone[toneOf(r)!] : "hover:bg-soft/70"}`}>
+              <tr key={r.id} className={`qf-row transition-colors align-top ${toneOf(r) ? rowTone[toneOf(r)!] : "hover:bg-soft/70"}`}>
                 {columns.map((c, i) => (
                   <td key={c.header} className={`px-4 py-3 ${c.mobile === "badge" ? "md:whitespace-nowrap" : ""} ${c.className ?? ""}`}>
                     {i === 0 && href ? <Link href={href(r)} className="hover:text-primary">{c.cell(r)}</Link>
@@ -170,7 +170,7 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
             </>
           );
           return (
-            <StaggerItem key={r.id} className={`card p-3 relative ${href ? "card-hover" : ""} ${toneOf(r) ? cardTone[toneOf(r)!] : ""}`}>
+            <StaggerItem key={r.id} className={`qf-row card p-3 relative ${href ? "card-hover" : ""} ${toneOf(r) ? cardTone[toneOf(r)!] : ""}`}>
               {href ? <Link href={href(r)} className="block">{body}{!actions && <ChevronRight className="absolute right-3 top-3.5 w-4 h-4 text-subtle" />}</Link> : body}
               {actions && <div className="absolute right-2 top-2"><MoreMenu>{actions.cell(r)}</MoreMenu></div>}
             </StaggerItem>

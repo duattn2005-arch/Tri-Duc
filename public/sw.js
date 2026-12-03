@@ -11,8 +11,8 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
-  // Dọn bộ nhớ cũ rồi tự lưu lại các trang chính ngay (không chờ trang gửi yêu cầu, tránh bị bản SW cũ nhận mất)
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== PAGES).map((k) => caches.delete(k)))).then(() => warm(WARM)));
+  // Dọn bộ nhớ cũ (không tự lưu trang ở đây: KTV được nhờ lưu từ trang, xem components/Offline.tsx)
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== PAGES).map((k) => caches.delete(k))))));
   self.clients.claim();
 });
 
@@ -37,10 +37,15 @@ async function savePage(key, res) {
 }
 
 const last = new Map(); // tránh tải lại cùng trang liên tục
-const warm = (urls) => Promise.all(urls.map(async (u) => {
-  if (Date.now() - (last.get(u) || 0) < 1800000) return; // mỗi trang tải lại để lưu tối đa 30 phút/lần (đỡ nặng máy)
-  last.set(u, Date.now());
-  try { await savePage(u, await fetch(u, { credentials: "same-origin" })); } catch {}
+// Lưu sẵn từng trang MỘT, cách nhau 3 giây: máy chủ hosting chỉ 1 luồng, tải dồn nhiều trang cùng lúc làm người dùng bấm phải chờ
+let chain = Promise.resolve();
+const warm = (urls) => (chain = chain.then(async () => {
+  for (const u of urls) {
+    if (Date.now() - (last.get(u) || 0) < 1800000) continue; // mỗi trang tối đa 30 phút/lần
+    last.set(u, Date.now());
+    try { await savePage(u, await fetch(u, { credentials: "same-origin" })); } catch {}
+    await new Promise((r) => setTimeout(r, 3000));
+  }
 }));
 
 self.addEventListener("message", (e) => {

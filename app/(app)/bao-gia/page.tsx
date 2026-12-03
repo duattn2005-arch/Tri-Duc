@@ -1,3 +1,4 @@
+import { likeTerm } from "@/lib/search";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Eye, Pencil, Plus, Printer, UserRound } from "lucide-react";
@@ -27,7 +28,8 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
     .order(col, { ascending: asc }).order("created_at", { ascending: false })
     .range((page - 1) * PAGE, page * PAGE - 1);
   const term = sp.q?.replace(/[,()%*]/g, " ").trim();
-  if (term) query = query.or(`code.ilike.%${term}%,subject.ilike.%${term}%`);
+  const like = term ? likeTerm(term) : "";
+  if (term) query = query.or(`code.ilike.%${like}%,subject.ilike.%${like}%`);
   if (sp.trang_thai && sp.trang_thai in quoteStatusLabel) query = query.eq("status", sp.trang_thai);
   if (sp.tu && /^\d{4}-\d{2}-\d{2}$/.test(sp.tu)) query = query.gte("issue_date", sp.tu);
   if (sp.den && /^\d{4}-\d{2}-\d{2}$/.test(sp.den)) query = query.lte("issue_date", sp.den);

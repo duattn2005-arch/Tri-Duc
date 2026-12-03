@@ -10,6 +10,7 @@ import type { Levels } from "@/lib/records";
 import { getVisibleNav, getVisibleSecondaryNav, getBottomNav, navItems, navGroups, navGroupMeta, navTone } from "@/config/nav";
 import { brand } from "@/config/brand";
 import { BrandLogo } from "./BrandLogo";
+import { NavProgress } from "./NavProgress";
 import { UserAvatar } from "./ui";
 import { InstallApp } from "./InstallApp";
 import { Toaster } from "./Toaster";
@@ -251,8 +252,9 @@ export function AppShell({ children, user, account, unread = 0, openTickets = 0 
       <Toaster />
       <CommandPalette items={visibleNav} />
       <Realtime userId={user.id} />
-      {["admin", "manager", "technician"].includes(user.rawRole ?? "") && <OfflineBoot />}
-      <Suspense><Offline /></Suspense>
+      {["admin", "manager", "technician"].includes(user.rawRole ?? "") && <OfflineBoot cacheTickets={user.rawRole === "technician"} />}
+      <Suspense><Offline cachePages={user.rawRole === "technician"} /></Suspense>
+      <Suspense><NavProgress /></Suspense>
     </div>
   );
 }

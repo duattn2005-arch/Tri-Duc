@@ -110,7 +110,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
         </>}
       />
       <FilterChips chips={chips} />
-      <p className="text-xs text-muted mb-2">Hiển thị <b className="text-fg">{rows.length}</b> / {all.length} mã · Giá trị tồn <b className="text-fg">{fmtVND(rows.reduce((s, i) => s + i.value, 0))}</b></p>
+      <p className="text-xs text-muted mb-2">{rows.length !== all.length && <>Đang lọc: <b className="text-fg">{rows.length}</b> / {all.length} mã · </>}Giá trị tồn <b className="text-fg">{fmtVND(rows.reduce((s, i) => s + i.value, 0))}</b></p>
       <DataTable
         rows={rows}
         tone={(i) => (i.below || (i.qty <= 0 && i.min_stock > 0) ? "danger" : i.daysLeft != null && i.daysLeft < 30 ? "warn" : null)}
@@ -237,7 +237,7 @@ function LotView({ all, lots, warehouses, params, today }: { all: StockItem[]; l
         nhom && { label: productKindLabel[nhom] ?? nhom, href: link({ nhom: undefined }) },
         han && { label: hanLabel[han] ?? han, href: link({ han: undefined }) },
       ]} />
-      <p className="text-xs text-muted mb-2">Hiển thị <b className="text-fg">{rows.length}</b> / {base.length} lô/serial · Giá trị <b className="text-fg">{fmtVND(rows.reduce((s, r) => s + r.value, 0))}</b></p>
+      <p className="text-xs text-muted mb-2">{rows.length !== base.length && <>Đang lọc: <b className="text-fg">{rows.length}</b> / {base.length} lô/serial · </>}Giá trị <b className="text-fg">{fmtVND(rows.reduce((s, r) => s + r.value, 0))}</b></p>
       <DataTable
         rows={rows}
         tone={(r) => (r.b === "het" ? "danger" : r.b === "3" ? "warn" : null)}

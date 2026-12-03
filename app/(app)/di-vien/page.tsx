@@ -1,3 +1,4 @@
+import { likeTerm } from "@/lib/search";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -70,9 +71,10 @@ export default async function VisitsPage({
     .limit(500);
 
   const term = sp.q?.replace(/[,()%*]/g, " ").trim();
+  const like = term ? likeTerm(term) : "";
   if (term) {
     query = query.or(
-      `code.ilike.%${term}%,summary.ilike.%${term}%,met_name.ilike.%${term}%,department.ilike.%${term}%`
+      `code.ilike.%${like}%,summary.ilike.%${like}%,met_name.ilike.%${like}%,department.ilike.%${like}%`
     );
   }
   if (sp.trang_thai) query = query.eq("status", sp.trang_thai);
