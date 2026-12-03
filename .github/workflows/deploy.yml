@@ -6,8 +6,6 @@ name: Deploy pm.ytetriduc.vn
 # Secrets: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, POSTGRES_URL, ANTHROPIC_API_KEY,
 # INET_SSH_HOST, INET_SSH_PORT (65333), INET_SSH_USER, INET_SSH_KEY, INET_APP_DIR
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -118,7 +116,7 @@ jobs:
           PassengerAppType|PassengerAppType node
           PassengerStartupFile|PassengerStartupFile current/server.js
           PassengerMaxInstancesPerApp|PassengerMaxInstancesPerApp 1
-          PassengerMinInstances|PassengerMinInstances 1
+          PassengerMinInstances|PassengerMinInstances 0
           LIST
           REMOTE
       - name: Khởi động lại app
