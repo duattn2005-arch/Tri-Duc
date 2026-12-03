@@ -91,18 +91,22 @@ export function StatCard({ label, value, icon: Icon, tone = "text-primary", hint
 // Cột: icon = hiện thành dòng "biểu tượng + giá trị" trên thẻ điện thoại; mobile "badge" = hàng nhãn dưới tiêu đề, "hide" = ẩn trên thẻ.
 // Cột tên "Thao tác": máy tính hiện nút trong bảng, điện thoại/tablet gom vào menu "⋯".
 // label: trên thẻ điện thoại hiện "Tên cột ....... giá trị" (dùng cho cột số liệu, tránh số đứng trơ không nhãn).
-export type Column<T> = { header: string; cell: (row: T) => React.ReactNode; className?: string; mobile?: "badge" | "hide"; icon?: LucideIcon; label?: boolean };
+export type Column<T> = { header: string; cell: (row: T) => React.ReactNode; className?: string; mobile?: "badge" | "hide"; icon?: LucideIcon; label?: boolean; width?: string }; // width: cột cố định (vd "8rem") để nhiều bảng xếp chồng thẳng cột
 
 // Máy tính (lg): bảng. Điện thoại: thẻ gọn; tablet: thẻ 2 cột. Cột đầu là tiêu đề thẻ.
 // tone: tô cả dòng ("danger" đỏ nhạt, "warn" vàng nhạt) để dòng cần chú ý nổi lên
 const rowTone = { danger: "bg-danger-soft/60 hover:bg-danger-soft", warn: "bg-amber-50/70 hover:bg-amber-50 dark:bg-amber-500/10 dark:hover:bg-amber-500/15" } as const;
 const cardTone = { danger: "border-l-4 border-l-danger", warn: "border-l-4 border-l-amber-500" } as const;
+const ColWidths = ({ columns }: { columns: { width?: string }[] }) =>
+  columns.some((c) => c.width) ? <colgroup>{columns.map((c, i) => <col key={i} style={c.width ? { width: c.width } : undefined} />)}</colgroup> : null;
+
 export function DataTable<T extends { id: string }>({ rows, columns, href, empty, emptyAction, tone }: { rows: T[]; columns: Column<T>[]; href?: (row: T) => string; empty?: string; emptyAction?: React.ReactNode; tone?: (row: T) => keyof typeof rowTone | undefined | null | false }) {
   // Trống: máy tính vẫn hiện đủ cột + 1 dòng thông báo (như bản mẫu TRÍ ĐỨC ONE), điện thoại hiện lời nhắn gọn
   if (!rows.length) return (
     <>
       <div className="hidden lg:block card overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className={`w-full text-sm ${columns.some((c) => c.width) ? "table-fixed" : ""}`}>
+          <ColWidths columns={columns} />
           <thead className="bg-soft/70"><tr>{columns.map((c) => <th key={c.header} className={`px-4 py-3 text-left text-[13px] font-medium text-muted ${c.className ?? ""}`}>{c.header}</th>)}</tr></thead>
           <tbody><tr><td colSpan={columns.length} className="px-4 py-4 text-muted">{empty ?? "Chưa có dữ liệu"}{emptyAction && <span className="ml-3 inline-block align-middle">{emptyAction}</span>}</td></tr></tbody>
         </table>
@@ -118,12 +122,13 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
   return (
     <>
       <div className="hidden lg:block card overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className={`w-full text-sm ${columns.some((c) => c.width) ? "table-fixed" : ""}`}>
+          <ColWidths columns={columns} />
           <thead className="bg-soft/70">
             <tr>
               {columns.map((c) => (
                 <th key={c.header} className={`px-4 py-3 text-left text-[13px] font-medium text-muted ${c.header === "Thao tác" ? "w-px whitespace-nowrap" : ""} ${c.className ?? ""}`}>
-                  {c.header === "Thao tác" || rows.length < 2 ? c.header : <span className="inline-flex items-center gap-1.5">{c.header}<ColumnFilter col={columns.indexOf(c)} title={c.header} /></span>}
+                  {c.header === "Thao tác" ? c.header : <span className="inline-flex items-center gap-1.5 whitespace-nowrap">{c.header}<ColumnFilter col={columns.indexOf(c)} title={c.header} /></span>}
                 </th>
               ))}
             </tr>

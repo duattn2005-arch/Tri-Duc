@@ -166,7 +166,7 @@ export function StockForm({ items, lots, warehouses, suppliers, customers, today
       </div>
 
       <section className="card p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div><span className="label">Số phiếu</span><p className="input bg-soft text-primary-strong font-semibold text-sm flex items-center">{kind === "in" ? "PN" : "PX"}-{head.doc_date.slice(2, 4)}{head.doc_date.slice(5, 7)}-… (tự đánh khi lưu)</p></div>
+        <label className="block"><span className="label">Số phiếu</span><span className="input bg-soft text-primary-strong font-semibold text-sm flex items-center whitespace-nowrap overflow-hidden" title="Số phiếu tự đánh khi lưu">{kind === "in" ? "PN" : "PX"}-{head.doc_date.slice(2, 4)}{head.doc_date.slice(5, 7)}-… (tự đánh)</span></label>
         {field("Ngày", <input type="date" value={head.doc_date} onChange={set("doc_date")} className="input" required />)}
         {field(kind === "in" ? "Nhập tại kho *" : "Xuất tại kho *", (
           <select value={head.warehouse_id} className="input" onChange={(e) => {
@@ -200,7 +200,7 @@ export function StockForm({ items, lots, warehouses, suppliers, customers, today
         {field(kind === "in" ? "Lý do nhập" : "Lý do xuất", (
           <select value={head.reason} onChange={set("reason")} className="input">{reasons[kind].map((r) => <option key={r}>{r}</option>)}</select>
         ))}
-        <label className="block sm:col-span-2 lg:col-span-4"><span className="label">Ghi chú (không bắt buộc)</span><input value={head.note} onChange={set("note")} className="input" placeholder={kind === "out" ? "VD: Giao tại khoa Xét nghiệm, thanh toán CK…" : ""} /></label>
+        <label className="block sm:col-span-2 lg:col-span-4"><span className="label">Ghi chú</span><input value={head.note} onChange={set("note")} className="input" placeholder={kind === "out" ? "VD: Giao tại khoa Xét nghiệm, thanh toán CK…" : ""} /></label>
       </section>
 
       <section className="card p-3 sm:p-4">

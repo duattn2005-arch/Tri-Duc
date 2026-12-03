@@ -104,11 +104,11 @@ export default async function ReorderPage({ searchParams }: { searchParams: Prom
               tone={(i) => (i.qty <= 0 ? "danger" : soon7(i) ? "warn" : null)}
               columns={[
                 { header: "Mặt hàng", cell: (i) => <span><span className="block font-semibold leading-snug">{i.name}</span><span className="font-mono text-xs text-primary-strong">{i.code}</span> <span className="text-xs text-muted">· {i.unit}</span></span> },
-                { header: "Tồn hiện tại", label: true, className: "text-right tabular-nums", cell: (i) => <b className="text-danger">{fmtQty(i.qty)}</b> },
-                { header: "Tồn tối thiểu", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.min_stock) },
-                { header: "Cần đặt thêm", label: true, className: "text-right", cell: (i) => <span className="inline-flex min-w-8 justify-center rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200 font-bold px-2 tabular-nums">{fmtQty(i.need)}</span> },
-                { header: "Thành tiền ước tính", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => fmtVND(i.need * i.cost) },
-                { header: "Dự kiến hết", mobile: "badge", cell: (i) => <Pill className={daysLeftStyle(i)}>{daysLeftLabel(i)}</Pill> },
+                { header: "Tồn hiện tại", width: "9rem", label: true, className: "text-right tabular-nums", cell: (i) => <b className="text-danger">{fmtQty(i.qty)}</b> },
+                { header: "Tồn tối thiểu", width: "9rem", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.min_stock) },
+                { header: "Cần đặt thêm", width: "9rem", label: true, className: "text-right", cell: (i) => <span className="inline-flex min-w-8 justify-center rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200 font-bold px-2 tabular-nums">{fmtQty(i.need)}</span> },
+                { header: "Thành tiền ước tính", width: "11.5rem", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => fmtVND(i.need * i.cost) },
+                { header: "Dự kiến hết", width: "11.5rem", mobile: "badge", cell: (i) => <Pill className={daysLeftStyle(i)}>{daysLeftLabel(i)}</Pill> },
               ]}
             />
           </Card>
