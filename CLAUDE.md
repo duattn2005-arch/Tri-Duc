@@ -47,6 +47,7 @@ Hosting CloudLinux + Passenger giới hạn 100 "processes" và tính MỖI LU�
   PassengerMinInstances 1
   ```
   deploy.yml tự ghi lại node-lite và thêm/sửa các dòng này (không ghi đè cả .htaccess bằng file trong repo).
+- Sửa tay khi app sập vì hết luồng: Terminal Web Panel chạy `bash ~/triduc-app/current/tu-sua.sh` (scripts/tu-sua.sh: ghi lại node-lite, sửa .htaccess, touch restart.txt, kiểm tra 200 + uv_thread_create). Terminal Web Panel bị cách ly: không thấy tiến trình node của Passenger (ps/pgrep trống).
 - `next.config.ts` luôn giữ `experimental.cpus = 1`, `experimental.workerThreads = false`, `images.unoptimized = true`. Không thêm `sharp`.
 - Code app không dùng `worker_threads`, `child_process`, `cluster`, `pm2`, không tạo thêm server phụ.
 - Không chạy `npm run build` hay `npm install` trên hosting. Chỉ build trong GitHub Actions rồi upload bản standalone.
