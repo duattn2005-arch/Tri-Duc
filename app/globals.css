@@ -354,3 +354,16 @@ html, body { overscroll-behavior-y: none; }
   [data-density="compact"] td a:not(.btn-primary):not(.btn-outline):hover { text-decoration: underline; }
   [data-density="compact"] aside a[aria-current="page"], [data-density="compact"] aside a[aria-current="page"] svg { background: var(--c-primary); color: #fff; }
 }
+
+/* Nhãn trạng thái kiểu VNPT (giao diện sáng): nền màu đậm, chữ trắng, góc vuông nhẹ; "xong/đúng" có dấu ✓.
+   Màu suy từ lớp chữ text-* mà Pill đang có, nên mọi bảng trạng thái cũ tự đổi theo. */
+:root:not([data-theme="dark"]) .pill { border-radius: 3px; border: 0; min-height: 0; padding: 2px 7px; font-size: 12px; font-weight: 700; line-height: 1.35; color: #fff; background: #6c757d; text-decoration: none; }
+:root:not([data-theme="dark"]) .pill::before { display: none; }
+:root:not([data-theme="dark"]) .pill svg { width: 12px; height: 12px; }
+:root:not([data-theme="dark"]) .pill:is([class*="text-emerald-"], [class*="text-green-"], [class*="text-teal-"]) { background: #28a745; }
+:root:not([data-theme="dark"]) .pill:is([class*="text-emerald-"], [class*="text-green-"], [class*="text-teal-"])::before { display: inline; content: "✓"; width: auto; height: auto; background: none; opacity: 1; border-radius: 0; }
+:root:not([data-theme="dark"]) .pill:is([class*="text-amber-"], [class*="text-yellow-"], [class*="text-orange-"]) { background: #f0932b; }
+:root:not([data-theme="dark"]) .pill:is([class*="text-blue-"], [class*="text-sky-"], [class*="text-cyan-"], [class*="text-primary"]) { background: #1a73d9; }
+:root:not([data-theme="dark"]) .pill:is([class*="text-violet-"], [class*="text-purple-"], [class*="text-indigo-"], [class*="text-fuchsia-"]) { background: #7048c8; }
+:root:not([data-theme="dark"]) .pill:is([class*="text-rose-"], [class*="text-red-"], [class*="text-pink-"], [class*="text-danger"]) { background: #dc3545; }
+:root:not([data-theme="dark"]) .pill.line-through { text-decoration: line-through; }

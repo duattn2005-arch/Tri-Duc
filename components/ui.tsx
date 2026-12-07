@@ -10,7 +10,7 @@ import { priorityLabel, priorityStyle, statusLabel, statusStyle, type Priority, 
 
 // Badge thống nhất toàn app: chấm màu + chữ
 export const Pill = ({ className, children }: { className: string; children: React.ReactNode }) => (
-  <span className={`inline-flex items-center gap-1 whitespace-nowrap min-h-6 px-2 py-0.5 rounded-full border text-xs leading-tight font-semibold before:w-1.5 before:h-1.5 before:rounded-full before:bg-current before:opacity-80 ${className}`}>{children}</span>
+  <span className={`pill inline-flex items-center gap-1 whitespace-nowrap min-h-6 px-2 py-0.5 rounded-full border text-xs leading-tight font-semibold before:w-1.5 before:h-1.5 before:rounded-full before:bg-current before:opacity-80 ${className}`}>{children}</span>
 );
 export const StatusBadge = ({ s }: { s: TicketStatus }) => <Pill className={statusStyle[s]}>{statusLabel[s]}</Pill>;
 // Mức độ: pill có icon thay cho chấm (Khẩn cấp/Cao/Bình thường/Thấp)
@@ -18,7 +18,7 @@ const priorityIcon = { urgent: AlertCircle, high: AlertTriangle, normal: Minus, 
 export const PriorityBadge = ({ p }: { p: Priority }) => {
   const Icon = priorityIcon[p];
   // Khẩn cấp: glow + pulse nhẹ để nổi giữa danh sách
-  return <span className={`inline-flex items-center gap-1 whitespace-nowrap min-h-6 px-2 py-0.5 rounded-full border text-xs leading-tight font-semibold ${priorityStyle[p]} ${p === "urgent" ? "animate-pulse-dot shadow-[0_0_14px_-2px_rgba(229,57,53,0.45)]" : ""}`}><Icon className="w-3.5 h-3.5" />{priorityLabel[p]}</span>;
+  return <span className={`pill inline-flex items-center gap-1 whitespace-nowrap min-h-6 px-2 py-0.5 rounded-full border text-xs leading-tight font-semibold ${priorityStyle[p]} ${p === "urgent" ? "animate-pulse-dot shadow-[0_0_14px_-2px_rgba(229,57,53,0.45)]" : ""}`}><Icon className="w-3.5 h-3.5" />{priorityLabel[p]}</span>;
 };
 
 // Ảnh đại diện: chữ cái đầu nằm dưới, ảnh (bucket công khai "avatars") phủ lên; mất mạng/ảnh lỗi vẫn thấy chữ cái
