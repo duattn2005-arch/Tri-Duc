@@ -355,15 +355,15 @@ html, body { overscroll-behavior-y: none; }
   [data-density="compact"] aside a[aria-current="page"], [data-density="compact"] aside a[aria-current="page"] svg { background: var(--c-primary); color: #fff; }
 }
 
-/* Nhãn trạng thái kiểu VNPT (giao diện sáng): nền màu đậm, chữ trắng, góc vuông nhẹ; "xong/đúng" có dấu ✓.
+/* Nhãn trạng thái kiểu VNPT (giao diện sáng, giống nhãn Bootstrap 3): nền đậm, chữ trắng 11px đậm, bo 3px; "xong/đúng" có ✔.
    Màu suy từ lớp chữ text-* mà Pill đang có, nên mọi bảng trạng thái cũ tự đổi theo. */
-:root:not([data-theme="dark"]) .pill { border-radius: 3px; border: 0; min-height: 0; padding: 2px 7px; font-size: 12px; font-weight: 700; line-height: 1.35; color: #fff; background: #6c757d; text-decoration: none; }
+:root:not([data-theme="dark"]) .pill { display: inline-flex; align-items: center; gap: 3px; border-radius: 3px; border: 0; min-height: 0; padding: 2px 6px 3px; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; line-height: 1.1; color: #fff; background: #777; text-decoration: none; box-shadow: none; animation: none; }
 :root:not([data-theme="dark"]) .pill::before { display: none; }
-:root:not([data-theme="dark"]) .pill svg { width: 12px; height: 12px; }
-:root:not([data-theme="dark"]) .pill:is([class*="text-emerald-"], [class*="text-green-"], [class*="text-teal-"]) { background: #28a745; }
-:root:not([data-theme="dark"]) .pill:is([class*="text-emerald-"], [class*="text-green-"], [class*="text-teal-"])::before { display: inline; content: "✓"; width: auto; height: auto; background: none; opacity: 1; border-radius: 0; }
-:root:not([data-theme="dark"]) .pill:is([class*="text-amber-"], [class*="text-yellow-"], [class*="text-orange-"]) { background: #f0932b; }
-:root:not([data-theme="dark"]) .pill:is([class*="text-blue-"], [class*="text-sky-"], [class*="text-cyan-"], [class*="text-primary"]) { background: #1a73d9; }
-:root:not([data-theme="dark"]) .pill:is([class*="text-violet-"], [class*="text-purple-"], [class*="text-indigo-"], [class*="text-fuchsia-"]) { background: #7048c8; }
-:root:not([data-theme="dark"]) .pill:is([class*="text-rose-"], [class*="text-red-"], [class*="text-pink-"], [class*="text-danger"]) { background: #dc3545; }
+:root:not([data-theme="dark"]) .pill svg { width: 11px; height: 11px; stroke-width: 2.5; }
+:root:not([data-theme="dark"]) .pill:is([class*="text-emerald-"], [class*="text-green-"], [class*="text-teal-"]) { background: #5cb85c; }
+:root:not([data-theme="dark"]) .pill:is([class*="text-emerald-"], [class*="text-green-"], [class*="text-teal-"])::before { display: inline; content: "✔"; width: auto; height: auto; background: none; opacity: 1; border-radius: 0; font-size: 10px; }
+:root:not([data-theme="dark"]) .pill:is([class*="text-amber-"], [class*="text-yellow-"], [class*="text-orange-"]) { background: #f0ad4e; }
+:root:not([data-theme="dark"]) .pill:is([class*="text-blue-"], [class*="text-sky-"], [class*="text-cyan-"], [class*="text-primary"]) { background: #337ab7; }
+:root:not([data-theme="dark"]) .pill:is([class*="text-violet-"], [class*="text-purple-"], [class*="text-indigo-"], [class*="text-fuchsia-"]) { background: #7952b3; }
+:root:not([data-theme="dark"]) .pill:is([class*="text-rose-"], [class*="text-red-"], [class*="text-pink-"], [class*="text-danger"]) { background: #d9534f; }
 :root:not([data-theme="dark"]) .pill.line-through { text-decoration: line-through; }
