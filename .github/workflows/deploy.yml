@@ -55,6 +55,8 @@ jobs:
           for k in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY ANTHROPIC_API_KEY SITE_URL NEXT_PUBLIC_SITE_URL; do
             if [ -n "${!k}" ]; then printf '%s=%s\n' "$k" "${!k}" >> .next/standalone/.env; fi
           done
+          # Kho file (File của tôi, tài liệu, hồ sơ): ngoài current/ nên rsync --delete không xóa
+          echo "FILES_DIR=/home/zfsaojhkhosting/triduc-app/files" >> .next/standalone/.env
           echo "Đã ghi $(wc -l < .next/standalone/.env) biến vào .env"
       # ---- Hosting iNET (pm.ytetriduc.vn): dùng lại bản build ở trên ----
       # Secrets: INET_SSH_HOST, INET_SSH_PORT (65333), INET_SSH_USER, INET_SSH_KEY, INET_APP_DIR
@@ -88,6 +90,7 @@ jobs:
           sed -i 's/^[ \t]*//' "$APP/node-lite.tmp"
           chmod 755 "$APP/node-lite.tmp"
           mv -f "$APP/node-lite.tmp" "$APP/node-lite"
+          mkdir -p "$APP/files" && chmod 700 "$APP/files"
           echo "node-lite:"; cat "$APP/node-lite"
 
           # 2) .htaccess: thêm dòng thiếu hoặc sửa dòng sai, giữ nguyên các dòng khác

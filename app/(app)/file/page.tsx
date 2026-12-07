@@ -7,8 +7,8 @@ export default async function Page() {
   const profile = await getProfile();
   return (
     <>
-      <PageHeader title="File của tôi" subtitle="Ổ lưu trữ riêng: tải file, ảnh, thư mục, file .zip – chỉ mình bạn thấy" />
-      <FileBrowser bucket="ca-nhan" root={profile.id} rootLabel="File của tôi" />
+      <PageHeader title="File của tôi" subtitle="Ổ lưu trữ riêng trên máy chủ công ty: file, ảnh, thư mục, .zip – xem trước, in, tải về; chỉ mình bạn thấy" />
+      <FileBrowser root={`ca-nhan/${profile.id}`} rootLabel="File của tôi" />
     </>
   );
 }

@@ -1,18 +1,17 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
-import { OpenFile } from "@/components/OpenFile";
+import { Download, Eye, Search } from "lucide-react";
+import { search as searchFiles, who } from "@/lib/fileStore";
 import { PageHeader } from "@/components/PageHeader";
 import { getProfile } from "@/lib/auth";
 import { modules, resources } from "@/lib/records";
 import { createClient } from "@/lib/supabase/server";
 
-const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^\w .()-]+/g, " ").trim();
 const like = (s: string) => `%${s.replace(/[%_,()]/g, " ").trim()}%`;
 const tableLabel: Record<string, string> = Object.fromEntries(Object.values(resources).map((r) => [r.table, r.title]));
 
 // Nơi chứa file (thư mục đầu của đường dẫn) → nhãn + link trang
-function place(bucket: string, path: string, me: string): { label: string; href?: string } {
-  const [a, b] = path.split("/");
+function place(full: string, me: string): { label: string; href?: string } {
+  const [bucket, a, b] = full.split("/");
   if (bucket === "ca-nhan") return { label: a === me ? "File của tôi" : "File cá nhân", href: "/file" };
   if (a.startsWith("tai-lieu-")) return { label: `Tài liệu bộ phận › ${modules.find((m) => m.key === a.slice(9))?.label ?? a.slice(9)}`, href: "/tai-lieu" };
   if (a === "sign_requests") return { label: "Trình ký", href: `/trinh-ky/${b}` };
@@ -27,11 +26,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   const term = q.trim();
   const supabase = await createClient();
   const [files, docs, signs] = term.length >= 2 ? await Promise.all([
-    supabase.rpc("search_files", { p_q: plain(term) }),
+    who().then((w) => (w ? searchFiles(w, term) : [])),
     supabase.from("legal_doc_status").select("id, code, title, doc_no, expiry_date, state").or(`title.ilike.${like(term)},doc_no.ilike.${like(term)},code.ilike.${like(term)}`).limit(50),
     supabase.from("sign_requests").select("id, code, title, status").or(`title.ilike.${like(term)},code.ilike.${like(term)}`).limit(50),
   ]) : [{ data: [] }, { data: [] }, { data: [] }];
-  const fileRows = (files.data ?? []) as { bucket: string; path: string; size: number; created_at: string }[];
+  const fileRows = (Array.isArray(files) ? files : []) as { path: string; size: number; at: string }[];
   const docRows = (docs.data ?? []) as { id: string; code: string; title: string; doc_no: string | null; expiry_date: string | null }[];
   const signRows = (signs.data ?? []) as { id: string; code: string; title: string; status: string }[];
   const none = term.length >= 2 && !fileRows.length && !docRows.length && !signRows.length;
@@ -58,15 +57,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
           <h2 className="font-semibold mb-2">File ({fileRows.length}{fileRows.length >= 200 ? "+" : ""})</h2>
           <ul className="divide-y divide-line text-sm">
             {fileRows.map((f) => {
-              const p = place(f.bucket, f.path, me.id);
+              const p = place(f.path, me.id);
               return (
-                <li key={f.bucket + f.path} className="flex items-center gap-2 py-2">
+                <li key={f.path} className="flex items-center gap-2 py-2">
                   <div className="flex-1 min-w-0">
                     <div className="font-medium break-all">{f.path.split("/").pop()}</div>
-                    <div className="text-xs text-muted">{p.href ? <Link href={p.href} className="hover:underline">{p.label}</Link> : p.label} · {Math.max(1, Math.round(f.size / 1024))} KB · {new Date(f.created_at).toLocaleDateString("vi-VN")}</div>
+                    <div className="text-xs text-muted">{p.href ? <Link href={p.href} className="hover:underline">{p.label}</Link> : p.label} · {Math.max(1, Math.round(f.size / 1024))} KB · {new Date(f.at).toLocaleDateString("vi-VN")}</div>
                   </div>
-                  <OpenFile bucket={f.bucket} path={f.path} />
-                  <OpenFile bucket={f.bucket} path={f.path} download />
+                  <a className="btn-outline px-2" title="Mở" href={`/api/files?p=${encodeURIComponent(f.path)}`} target="_blank" rel="noopener"><Eye className="w-4 h-4" /></a>
+                  <a className="btn-outline px-2" title="Tải về" href={`/api/files?p=${encodeURIComponent(f.path)}&dl=1`}><Download className="w-4 h-4" /></a>
                 </li>
               );
             })}

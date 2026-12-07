@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui";
 import { getProfile } from "@/lib/auth";
 import { BackupButton } from "./BackupButton";
+import { MigrateFiles } from "./MigrateFiles";
 
 // Nhập / xuất dữ liệu: sao lưu toàn bộ ra JSON, lối tắt nhập Excel từng danh mục
 export default async function BackupPage() {
@@ -23,6 +24,10 @@ export default async function BackupPage() {
         <Card title="Sao lưu (JSON)">
           <p className="text-sm text-muted mb-3">Tải toàn bộ dữ liệu nghiệp vụ (khách hàng, thiết bị, phiếu, báo giá, kho, công nợ, kế toán, XNK, giao hàng…) về một file JSON để lưu trữ. Supabase cũng tự sao lưu hằng ngày.</p>
           <BackupButton />
+        </Card>
+        <Card title="Kho file trên hosting">
+          <p className="text-sm text-muted mb-3">File của tôi, tài liệu bộ phận và hồ sơ đính kèm nay lưu trên ổ máy chủ hosting (không giới hạn 50 MB/file). File đã tải lên Supabase trước đây: bấm nút để chép về (chạy lại nhiều lần vẫn an toàn). Nhớ sao lưu thư mục <code>triduc-app/files</code> định kỳ.</p>
+          <MigrateFiles />
         </Card>
         <Card title="Nhập từ Excel" icon={FileSpreadsheet}>
           <p className="text-sm text-muted mb-3">Mỗi danh mục có nút <b>Tải mẫu</b> và <b>Up Excel</b> ở đầu trang:</p>

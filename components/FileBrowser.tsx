@@ -1,40 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
-  ChevronRight, Download, File as FileIcon, FileArchive, FileImage, FileSpreadsheet, FileText, FileVideo, Folder, FolderPlus,
-  FolderUp, LayoutGrid, List, Loader2, PackageOpen, Pencil, Search, Trash2, Upload, X,
+  ChevronRight, Download, Eye, File as FileIcon, FileArchive, FileImage, FileSpreadsheet, FileText, FileVideo, Folder, FolderPlus,
+  FolderUp, LayoutGrid, List, Loader2, PackageOpen, Pencil, Printer, Search, Trash2, Upload,
 } from "lucide-react";
+import { canPreview, canPrint, FilePreview, previewKind, printFile } from "@/components/FilePreview";
 import { toast } from "@/components/Toaster";
-import { createClient } from "@/lib/supabase/client";
+import { deleteFile, downloadBlob, fileUrl, listFiles, mkdirFile, moveFile, treeFiles, uploadFile, type FileEntry } from "@/lib/files";
 import { makeZip, readZip, type ZipEntry } from "@/lib/zip";
 
-type Item = { name: string; folder: boolean; size: number; at?: string };
-const KEEP = ".keep"; // Storage không có thư mục rỗng: tạo thư mục = tải 1 file giữ chỗ
-const MAX = 50 * 1024 * 1024;
-// Khóa Storage không nhận dấu tiếng Việt: bỏ dấu, giữ khoảng trắng
-export const safeName = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^\w .()-]+/g, "_").trim();
+// Tên file/thư mục: giữ chữ tiếng Việt, bỏ ký tự cấm trong tên file
+export const safeName = (s: string) => s.normalize("NFC").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/^\.+/, "").trim().slice(0, 180);
 const safePath = (p: string) => p.split("/").map(safeName).filter(Boolean).join("/");
-const ext = (n: string) => n.split(".").pop()?.toLowerCase() ?? "";
-const IMG = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "heic"];
-const kindOf = (n: string) => {
-  const e = ext(n);
-  if (IMG.includes(e)) return "img";
-  if (e === "pdf") return "pdf";
-  if (["mp4", "webm", "mov", "m4v"].includes(e)) return "video";
-  if (["mp3", "wav", "m4a", "ogg"].includes(e)) return "audio";
-  if (["txt", "csv", "json", "md", "log", "xml"].includes(e)) return "text";
-  if (["zip"].includes(e)) return "zip";
-  if (["xls", "xlsx"].includes(e)) return "sheet";
-  return "other";
-};
-const sizeText = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const sizeText = (b: number) => (b >= 1073741824 ? `${(b / 1073741824).toFixed(2)} GB` : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 function Icon({ name, folder, className = "w-5 h-5" }: { name: string; folder?: boolean; className?: string }) {
   if (folder) return <Folder className={`${className} text-amber-500`} />;
-  const k = kindOf(name);
-  const I = k === "img" ? FileImage : k === "pdf" || k === "text" ? FileText : k === "video" ? FileVideo : k === "zip" ? FileArchive : k === "sheet" ? FileSpreadsheet : FileIcon;
-  const c = k === "pdf" ? "text-rose-600" : k === "img" ? "text-sky-600" : k === "zip" ? "text-violet-600" : k === "sheet" ? "text-emerald-600" : "text-muted";
+  const k = previewKind(name), e = name.split(".").pop()?.toLowerCase() ?? "";
+  const I = k === "img" ? FileImage : k === "video" ? FileVideo : k === "zip" ? FileArchive : k === "sheet" || e === "xls" || e === "csv" ? FileSpreadsheet : k === "pdf" || k === "text" || k === "office" ? FileText : FileIcon;
+  const c = k === "pdf" ? "text-rose-600" : k === "img" ? "text-sky-600" : k === "zip" ? "text-violet-600" : I === FileSpreadsheet ? "text-emerald-600" : k === "office" ? "text-blue-600" : "text-muted";
   return <I className={`${className} ${c}`} />;
 }
 
@@ -54,41 +38,31 @@ async function readEntry(entry: FileSystemEntry, prefix: string, out: Up[]) {
   }
 }
 
-export function FileBrowser({ bucket: bucketId, root, rootLabel, canWrite = true }: { bucket: string; root: string; rootLabel: string; canWrite?: boolean }) {
-  const bucket = useCallback(() => createClient().storage.from(bucketId), [bucketId]);
+// Trình quản lý file kiểu máy tính trên kho file hosting. root: "ca-nhan/<uid>" hoặc "ho-so/tai-lieu-<phân hệ>"
+export function FileBrowser({ root, rootLabel, canWrite = true }: { root: string; rootLabel: string; canWrite?: boolean }) {
   const [path, setPath] = useState<string[]>([]);
-  const [items, setItems] = useState<Item[]>();
-  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const [items, setItems] = useState<FileEntry[]>();
   const [busy, setBusy] = useState("");
   const [view, setView] = useState<"grid" | "list">("list");
   const [q, setQ] = useState("");
-  const [preview, setPreview] = useState<{ name: string; url: string }>();
+  const [preview, setPreview] = useState<string>();
   const [drag, setDrag] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const dirInput = useRef<HTMLInputElement>(null);
   const base = [root, ...path].join("/");
+  const at = (name: string) => `${base}/${name}`;
 
   useEffect(() => { const v = localStorage.getItem("file-view"); if (v === "grid" || v === "list") setView(v); }, []);
   const pickView = (v: "grid" | "list") => { setView(v); localStorage.setItem("file-view", v); };
 
   const reload = useCallback(async () => {
     setItems(undefined);
-    const { data, error } = await bucket().list(base, { limit: 1000, sortBy: { column: "name", order: "asc" } });
-    if (error) toast("Không tải được danh sách file", true);
-    const list = (data ?? []).filter((f) => f.name !== KEEP)
-      .map((f) => ({ name: f.name, folder: !f.id, size: Number(f.metadata?.size ?? 0), at: f.created_at ?? undefined }))
-      .sort((a, b) => Number(b.folder) - Number(a.folder));
-    setItems(list);
-    const imgs = list.filter((f) => !f.folder && kindOf(f.name) === "img").map((f) => `${base}/${f.name}`);
-    if (imgs.length) {
-      const { data: urls } = await bucket().createSignedUrls(imgs, 3600);
-      setThumbs(Object.fromEntries((urls ?? []).filter((u) => u.signedUrl).map((u) => [u.path!.split("/").pop()!, u.signedUrl as string])));
-    } else setThumbs({});
-  }, [base, bucket]);
+    try { setItems(await listFiles(base)); } catch (e) { toast(e instanceof Error ? e.message : "Không tải được danh sách file", true); setItems([]); }
+  }, [base]);
   useEffect(() => { reload(); }, [reload]);
 
   const shown = useMemo(() => {
-    const t = safeName(q).toLowerCase();
+    const t = q.trim().toLowerCase();
     return (items ?? []).filter((f) => !t || f.name.toLowerCase().includes(t));
   }, [items, q]);
 
@@ -96,88 +70,59 @@ export function FileBrowser({ bucket: bucketId, root, rootLabel, canWrite = true
     if (!ups.length) return;
     let ok = 0, n = 0;
     for (const u of ups) {
-      setBusy(`Đang tải lên ${++n}/${ups.length}…`);
-      if (u.file.size > MAX) { toast(`${u.file.name}: quá 50 MB`, true); continue; }
-      const key = `${base}/${safePath(u.path) || "file"}`;
-      const { error } = await bucket().upload(key, u.file, { contentType: u.file.type || undefined, upsert: true });
-      if (error) toast(`${u.file.name}: không tải lên được`, true); else ok++;
+      n++;
+      try {
+        await uploadFile(`${base}/${safePath(u.path) || "file"}`, u.file, (d, t) => setBusy(`Đang tải lên ${n}/${ups.length}: ${u.file.name} (${Math.round((d / t) * 100)}%)`));
+        ok++;
+      } catch (e) { toast(`${u.file.name}: ${e instanceof Error ? e.message : "không tải lên được"}`, true); }
     }
     setBusy("");
     if (ok) toast(`Đã tải lên ${ok} file`);
     reload();
   };
 
-  const signed = async (name: string, download = false) => {
-    const { data } = await bucket().createSignedUrl(`${base}/${name}`, 600, download ? { download: name } : undefined);
-    return data?.signedUrl;
-  };
-  const open = async (f: Item) => {
+  const open = (f: FileEntry) => {
     if (f.folder) { setPath([...path, f.name]); setQ(""); return; }
-    const url = await signed(f.name);
-    if (!url) return toast("Không mở được file", true);
-    if (["img", "pdf", "video", "audio", "text"].includes(kindOf(f.name))) setPreview({ name: f.name, url });
-    else window.open(await signed(f.name, true), "_blank", "noopener");
+    if (canPreview(f.name)) setPreview(f.name);
+    else location.href = fileUrl(at(f.name), true);
   };
 
-  // Liệt kê toàn bộ file trong 1 thư mục (đệ quy)
-  const listTree = async (dir: string, rel = ""): Promise<{ key: string; rel: string }[]> => {
-    const { data, error } = await bucket().list(dir, { limit: 1000 });
-    if (error) throw error;
-    const out: { key: string; rel: string }[] = [];
-    for (const f of data ?? []) {
-      if (!f.id) out.push(...(await listTree(`${dir}/${f.name}`, `${rel}${f.name}/`)));
-      else if (f.name !== KEEP) out.push({ key: `${dir}/${f.name}`, rel: rel + f.name });
-    }
-    return out;
-  };
-  const removeTree = async (dir: string) => {
-    const { data } = await bucket().list(dir, { limit: 1000 });
-    for (const d of (data ?? []).filter((f) => !f.id)) await removeTree(`${dir}/${d.name}`);
-    const files = (data ?? []).filter((f) => f.id).map((f) => `${dir}/${f.name}`);
-    if (files.length) { const { error } = await bucket().remove(files); if (error) throw error; }
-  };
-
-  const zipFolder = async (f: Item) => {
+  const zipFolder = async (f: FileEntry) => {
     setBusy("Đang nén thư mục…");
     try {
-      const files = await listTree(`${base}/${f.name}`);
+      const files = await treeFiles(at(f.name));
       if (!files.length) return toast("Thư mục trống", true);
       const entries: ZipEntry[] = [];
-      for (const x of files) {
-        const { data, error } = await bucket().download(x.key);
-        if (error || !data) throw error ?? new Error("download");
-        entries.push({ name: `${f.name}/${x.rel}`, data: new Uint8Array(await data.arrayBuffer()) });
+      for (const [i, x] of files.entries()) {
+        setBusy(`Đang nén ${i + 1}/${files.length}…`);
+        entries.push({ name: `${f.name}/${x.rel}`, data: new Uint8Array(await (await downloadBlob(`${at(f.name)}/${x.rel}`)).arrayBuffer()) });
       }
       const a = document.createElement("a");
       a.href = URL.createObjectURL(makeZip(entries));
       a.download = `${f.name}.zip`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    } catch { toast("Không nén được thư mục", true); } finally { setBusy(""); }
+    } catch (e) { toast(e instanceof Error ? e.message : "Không nén được thư mục", true); } finally { setBusy(""); }
   };
 
-  const unzip = async (f: Item) => {
+  const unzip = async (f: FileEntry) => {
     setBusy("Đang giải nén…");
     try {
-      const { data, error } = await bucket().download(`${base}/${f.name}`);
-      if (error || !data) throw new Error("Không tải được file zip");
-      const entries = await readZip(await data.arrayBuffer());
+      const entries = await readZip(await (await downloadBlob(at(f.name))).arrayBuffer());
       const dir = f.name.replace(/\.zip$/i, "");
       await uploadAll(entries.map((e) => ({ file: new File([e.data as BlobPart], e.name.split("/").pop()!), path: `${dir}/${e.name}` })));
     } catch (e) { toast(e instanceof Error ? e.message : "Không giải nén được", true); } finally { setBusy(""); }
   };
 
-  const rename = async (f: Item) => {
+  const rename = async (f: FileEntry) => {
     const to = safeName(window.prompt("Tên mới", f.name) ?? "");
     if (!to || to === f.name) return;
-    const { error } = await bucket().move(`${base}/${f.name}`, `${base}/${to}`);
-    if (error) toast("Không đổi tên được (tên đã có?)", true); else reload();
+    try { await moveFile(at(f.name), at(to)); reload(); } catch (e) { toast(e instanceof Error ? e.message : "Không đổi tên được", true); }
   };
-  const remove = async (f: Item) => {
+  const remove = async (f: FileEntry) => {
     if (!window.confirm(f.folder ? `Xóa thư mục "${f.name}" và toàn bộ file bên trong?` : `Xóa file "${f.name}"?`)) return;
-    setBusy("Đang xóa…");
-    try { if (f.folder) await removeTree(`${base}/${f.name}`); else { const { error } = await bucket().remove([`${base}/${f.name}`]); if (error) throw error; } }
-    catch { toast("Không xóa được", true); } finally { setBusy(""); reload(); }
+    try { await deleteFile(at(f.name)); } catch (e) { toast(e instanceof Error ? e.message : "Không xóa được", true); }
+    reload();
   };
 
   const onDrop = async (e: React.DragEvent) => {
@@ -191,12 +136,14 @@ export function FileBrowser({ bucket: bucketId, root, rootLabel, canWrite = true
   const total = (items ?? []).reduce((s, f) => s + f.size, 0);
   const act = "inline-flex items-center justify-center w-8 h-8 rounded-lg text-muted hover:bg-soft hover:text-primary";
 
-  const actions = (f: Item) => (
+  const actions = (f: FileEntry) => (
     <>
+      {!f.folder && canPreview(f.name) && <button type="button" className={act} title="Xem trước" aria-label={`Xem trước ${f.name}`} onClick={() => setPreview(f.name)}><Eye className="w-4 h-4" /></button>}
+      {!f.folder && canPrint(f.name) && <button type="button" className={act} title="In" aria-label={`In ${f.name}`} onClick={() => printFile(fileUrl(at(f.name)), f.name)}><Printer className="w-4 h-4" /></button>}
       {f.folder ? <button type="button" className={act} title="Tải thư mục (.zip)" onClick={() => zipFolder(f)}><Download className="w-4 h-4" /></button>
-        : <button type="button" className={act} title="Tải về" onClick={async () => { const u = await signed(f.name, true); if (u) window.open(u, "_blank", "noopener"); }}><Download className="w-4 h-4" /></button>}
-      {canWrite && !f.folder && kindOf(f.name) === "zip" && <button type="button" className={act} title="Giải nén vào thư mục cùng tên" onClick={() => unzip(f)}><PackageOpen className="w-4 h-4" /></button>}
-      {canWrite && !f.folder && <button type="button" className={act} title="Đổi tên" onClick={() => rename(f)}><Pencil className="w-4 h-4" /></button>}
+        : <a className={act} title="Tải về" href={fileUrl(at(f.name), true)} download={f.name}><Download className="w-4 h-4" /></a>}
+      {canWrite && !f.folder && previewKind(f.name) === "zip" && <button type="button" className={act} title="Giải nén vào thư mục cùng tên" onClick={() => unzip(f)}><PackageOpen className="w-4 h-4" /></button>}
+      {canWrite && <button type="button" className={act} title="Đổi tên" onClick={() => rename(f)}><Pencil className="w-4 h-4" /></button>}
       {canWrite && <button type="button" className={`${act} hover:text-danger`} title="Xóa" onClick={() => remove(f)}><Trash2 className="w-4 h-4" /></button>}
     </>
   );
@@ -225,8 +172,7 @@ export function FileBrowser({ bucket: bucketId, root, rootLabel, canWrite = true
             <button type="button" className="btn-outline" onClick={async () => {
               const name = safeName(window.prompt("Tên thư mục mới") ?? "");
               if (!name) return;
-              const { error } = await bucket().upload(`${base}/${name}/${KEEP}`, new Blob([""]), { upsert: true });
-              if (error) toast("Không tạo được thư mục", true); else reload();
+              try { await mkdirFile(at(name)); reload(); } catch (e) { toast(e instanceof Error ? e.message : "Không tạo được thư mục", true); }
             }}><FolderPlus className="w-4 h-4" />Thư mục mới</button>
             <button type="button" className="btn-outline" disabled={!!busy} onClick={() => dirInput.current?.click()}><FolderUp className="w-4 h-4" />Tải thư mục</button>
             <button type="button" className="btn-primary" disabled={!!busy} onClick={() => fileInput.current?.click()}><Upload className="w-4 h-4" />Tải file lên</button>
@@ -249,7 +195,10 @@ export function FileBrowser({ bucket: bucketId, root, rootLabel, canWrite = true
           <ul className="divide-y divide-line">
             {shown.map((f) => (
               <li key={f.name} className="flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-soft/60 rounded-lg">
-                {thumbs[f.name] ? <img src={thumbs[f.name]} alt="" className="w-8 h-8 rounded object-cover shrink-0" /> : <Icon name={f.name} folder={f.folder} className="w-6 h-6 shrink-0" />}
+                {previewKind(f.name) === "img" && !f.folder
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={fileUrl(at(f.name))} alt="" loading="lazy" className="w-8 h-8 rounded object-cover shrink-0" />
+                  : <Icon name={f.name} folder={f.folder} className="w-6 h-6 shrink-0" />}
                 <button type="button" className="text-left text-fg hover:text-primary hover:underline break-all flex-1" onClick={() => open(f)}>{f.name}</button>
                 {!f.folder && <span className="text-xs text-muted whitespace-nowrap hidden sm:inline">{sizeText(f.size)}{f.at ? ` · ${new Date(f.at).toLocaleDateString("vi-VN")}` : ""}</span>}
                 <span className="flex shrink-0">{actions(f)}</span>
@@ -259,38 +208,26 @@ export function FileBrowser({ bucket: bucketId, root, rootLabel, canWrite = true
         ) : (
           <ul className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
             {shown.map((f) => (
-              <li key={f.name} className="group border border-line rounded-xl overflow-hidden bg-surface">
+              <li key={f.name} className="border border-line rounded-xl overflow-hidden bg-surface">
                 <button type="button" onClick={() => open(f)} className="w-full aspect-[4/3] flex items-center justify-center bg-soft/60 overflow-hidden" title={f.name}>
-                  {thumbs[f.name] ? <img src={thumbs[f.name]} alt={f.name} className="w-full h-full object-cover" loading="lazy" /> : <Icon name={f.name} folder={f.folder} className="w-12 h-12" />}
+                  {previewKind(f.name) === "img" && !f.folder
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={fileUrl(at(f.name))} alt={f.name} className="w-full h-full object-cover" loading="lazy" />
+                    : <Icon name={f.name} folder={f.folder} className="w-12 h-12" />}
                 </button>
                 <div className="px-2 pt-1.5 text-xs font-medium text-fg break-all line-clamp-2" title={f.name}>{f.name}</div>
-                <div className="flex items-center justify-between px-1 pb-1">
+                <div className="flex flex-wrap items-center justify-between px-1 pb-1">
                   <span className="text-[11px] text-muted pl-1">{f.folder ? "Thư mục" : sizeText(f.size)}</span>
-                  <span className="flex">{actions(f)}</span>
+                  <span className="flex flex-wrap">{actions(f)}</span>
                 </div>
               </li>
             ))}
           </ul>
         )}
       </div>
-      {!!items?.length && <p className="text-xs text-muted">{items.filter((f) => f.folder).length} thư mục · {items.filter((f) => !f.folder).length} file · {sizeText(total)} trong thư mục này. Mỗi file tối đa 50 MB; file .zip bấm <PackageOpen className="w-3.5 h-3.5 inline" /> để giải nén.</p>}
+      {!!items?.length && <p className="text-xs text-muted">{items.filter((f) => f.folder).length} thư mục · {items.filter((f) => !f.folder).length} file · {sizeText(total)} trong thư mục này. File .zip bấm <PackageOpen className="w-3.5 h-3.5 inline" /> để giải nén.</p>}
 
-      {preview && createPortal(
-        <div className="fixed inset-0 z-[110] bg-black/80 flex flex-col" role="dialog" aria-modal="true" aria-label={preview.name} onClick={(e) => e.target === e.currentTarget && setPreview(undefined)}>
-          <div className="flex items-center gap-2 p-3 text-white">
-            <span className="flex-1 font-semibold break-all">{preview.name}</span>
-            <a href={preview.url} download={preview.name} target="_blank" rel="noopener" className="inline-flex items-center gap-1 px-3 h-9 rounded-lg bg-white/15 hover:bg-white/25 text-sm"><Download className="w-4 h-4" />Tải về</a>
-            <button type="button" onClick={() => setPreview(undefined)} className="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center" aria-label="Đóng"><X className="w-5 h-5" /></button>
-          </div>
-          <div className="flex-1 min-h-0 flex items-center justify-center p-3 pt-0" onClick={(e) => e.target === e.currentTarget && setPreview(undefined)}>
-            {kindOf(preview.name) === "img" ? <img src={preview.url} alt={preview.name} className="max-w-full max-h-full object-contain" />
-              : kindOf(preview.name) === "video" ? <video src={preview.url} controls className="max-w-full max-h-full" />
-              : kindOf(preview.name) === "audio" ? <audio src={preview.url} controls />
-              : <iframe src={preview.url} title={preview.name} className="w-full h-full bg-white rounded" />}
-          </div>
-        </div>,
-        document.body,
-      )}
+      {preview && <FilePreview url={fileUrl(at(preview))} downloadUrl={fileUrl(at(preview), true)} name={preview} onClose={() => setPreview(undefined)} />}
     </div>
   );
 }

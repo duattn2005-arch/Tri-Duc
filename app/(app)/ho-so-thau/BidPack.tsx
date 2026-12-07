@@ -6,7 +6,7 @@ import { AlertTriangle, FileArchive, Loader2, Search } from "lucide-react";
 import { toast } from "@/components/Toaster";
 import { brand } from "@/config/brand";
 import { elementsToPdfBlob, mountHtml, plainName, saveBlob } from "@/lib/docExport";
-import { createClient } from "@/lib/supabase/client";
+import { downloadBlob, listFiles } from "@/lib/files";
 import { makeZip, type ZipEntry } from "@/lib/zip";
 
 type Product = { id: string; code: string; name: string };
@@ -38,7 +38,6 @@ export function BidPack({ products, docs }: { products: Product[]; docs: Doc[] }
 
   const build = async () => {
     if (!sel.length) return toast("Chọn ít nhất 1 hàng hóa", true);
-    const bucket = createClient().storage.from("ho-so");
     const entries: ZipEntry[] = [];
     const toc: { no: string; product: string; kind: string; title: string; file: string; note: string }[] = [];
     try {
@@ -47,12 +46,10 @@ export function BidPack({ products, docs }: { products: Product[]; docs: Doc[] }
         let k = 0;
         for (const d of docsOf.get(p.id) ?? []) {
           setBusy(`Đang lấy hồ sơ ${p.code}…`);
-          const { data: list } = await bucket.list(`legal_docs/${d.id}`, { limit: 200 });
-          const files = (list ?? []).filter((f) => f.id);
+          const files = (await listFiles(`ho-so/legal_docs/${d.id}`).catch(() => [])).filter((f) => !f.folder);
           if (!files.length) toc.push({ no: `${i + 1}`, product: `${p.code} · ${p.name}`, kind: KIND[d.kind] ?? d.kind, title: d.title, file: "(chưa tải file)", note: d.state === "het_han" ? "HẾT HẠN" : "" });
           for (const f of files) {
-            const { data: blob, error } = await bucket.download(`legal_docs/${d.id}/${f.name}`);
-            if (error || !blob) throw new Error(`Không tải được ${f.name}`);
+            const blob = await downloadBlob(`ho-so/legal_docs/${d.id}/${f.name}`);
             const name = `${dir}/${pad(++k)}-${plainName(KIND[d.kind] ?? d.kind)}-${f.name}`;
             entries.push({ name, data: new Uint8Array(await blob.arrayBuffer()) });
             toc.push({ no: `${i + 1}.${k}`, product: `${p.code} · ${p.name}`, kind: KIND[d.kind] ?? d.kind, title: `${d.title}${d.doc_no ? ` (số ${d.doc_no})` : ""}${d.expiry_date ? ` – hạn ${dmy(d.expiry_date)}` : ""}`, file: name, note: d.state === "het_han" ? "HẾT HẠN" : "" });

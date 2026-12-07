@@ -15,7 +15,7 @@ export function DocBrowser({ depts }: { depts: Dept[] }) {
           <button key={d.key} type="button" onClick={() => setDept(d)} className={d.key === dept.key ? "btn-primary" : "btn-outline"}>{d.label}</button>
         ))}
       </div>
-      <FileBrowser key={dept.key} bucket="ho-so" root={`tai-lieu-${dept.key}`} rootLabel={dept.label} canWrite={dept.canWrite} />
+      <FileBrowser key={dept.key} root={`ho-so/tai-lieu-${dept.key}`} rootLabel={dept.label} canWrite={dept.canWrite} />
     </div>
   );
 }
