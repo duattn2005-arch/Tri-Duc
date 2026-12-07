@@ -376,3 +376,11 @@ html, body { overscroll-behavior-y: none; }
 .dt-dense th:first-child, .dt-dense td:first-child { padding-left: 10px; }
 .dt-dense .btn-outline, [data-density] .dt-dense .btn-outline { min-height: 1.75rem; padding: 0 5px; }
 .dt-dense th > span { gap: 2px; }
+
+/* Cột Thao tác: nút nhỏ vuông 30px, 1 dòng, cách nhau 4px; nút chữ (Trả tiền…) không xuống dòng, tô màu chính */
+.row-acts { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.row-acts .btn-outline, [data-density] .row-acts .btn-outline { min-height: 30px; height: 30px; min-width: 30px; padding: 0 7px; border-radius: 8px; white-space: nowrap; box-shadow: none; }
+[data-density="compact"] .row-acts .btn-outline { border-radius: 4px; }
+.row-acts .btn-outline svg { width: 16px; height: 16px; }
+.row-acts .act-pay { padding: 0 10px; color: var(--c-primary); border-color: var(--c-primary-line, currentColor); font-size: 13px; }
+.row-acts .act-pay:hover { background: var(--c-primary); color: #fff; }
