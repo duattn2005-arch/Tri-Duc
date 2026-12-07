@@ -5,27 +5,27 @@
 
 /* ===== Design tokens: đổi màu toàn app chỉ ở đây ===== */
 :root {
-  /* Medical SaaS: nền phẳng #F4F8FB, thẻ trắng viền mảnh, màu chính cyan y tế */
-  --c-primary: #0891b2;
-  --c-primary-strong: #0e7490;
-  --c-primary-soft: #e6f6fa;
-  --c-primary-line: #a5e3ef;
+  /* Kiểu phần mềm VNPT: nền sáng, xanh dương đậm, chữ đen rõ */
+  --c-primary: #1a73d9;
+  --c-primary-strong: #135cb3;
+  --c-primary-soft: #eaf2fc;
+  --c-primary-line: #b3d1f4;
   --c-medical: #0d9488;
   --c-success: #10b981;
   --c-warning: #f59e0b;
   --c-danger: #ef4444;
   --c-danger-soft: #fef2f2;
-  --c-bg: #f4f8fb;
+  --c-bg: #f5f7fa;
   --c-surface: #ffffff;
   --c-soft: #f1f5f9;
-  --c-line: #e2e8f0;
-  --c-line-strong: #cbd5e1;
-  --c-fg: #102a43;
-  --c-muted: #334e68;
-  --c-subtle: #486581; /* ≥7:1 trên nền trắng (WCAG AA) */
+  --c-line: #e3e6ea;
+  --c-line-strong: #cfd4da;
+  --c-fg: #212529;
+  --c-muted: #3d4650;
+  --c-subtle: #5a6470; /* ≥7:1 trên nền trắng (WCAG AA) */
   --c-brand: #283891;
   --c-accent: #e31e24; /* đỏ logo Trí Đức: điểm nhấn (badge, chấm báo) */
-  --bg-mesh: #f4f8fb;
+  --bg-mesh: #f5f7fa;
   --blob-1: transparent;
   --blob-2: transparent;
   --blob-3: transparent;
@@ -35,10 +35,10 @@
   --glass-line: #e2e8f0;
   --glass-edge: transparent;
   --glass-shadow: 0 1px 2px rgba(16, 42, 67, 0.04), 0 6px 18px -10px rgba(16, 42, 67, 0.1);
-  --glow: 0 6px 16px -8px rgba(8, 145, 178, 0.5);
-  --grad-brand: linear-gradient(135deg, #0891b2 0%, #0b8aa6 55%, #0d9488 100%);
-  --grad-hero: linear-gradient(115deg, #e3f5fa 0%, #eaf7f6 55%, #f5fbfd 100%);
-  --grad-text: linear-gradient(90deg, #102a43, #102a43);
+  --glow: 0 6px 16px -8px rgba(26, 115, 217, 0.45);
+  --grad-brand: linear-gradient(135deg, #1a73d9 0%, #1a73d9 100%);
+  --grad-hero: linear-gradient(115deg, #eaf2fc 0%, #f3f7fd 100%);
+  --grad-text: linear-gradient(90deg, #212529, #212529);
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -182,9 +182,9 @@ body {
 @keyframes moon-sway { from { transform: rotate(-10deg); } to { transform: rotate(8deg); } }
 @keyframes shimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
 @keyframes qr-ring {
-  0% { box-shadow: 0 0 0 0 rgba(8, 145, 178, 0.45), 0 10px 24px -6px rgba(8, 145, 178, 0.6); }
-  70% { box-shadow: 0 0 0 14px rgba(8, 145, 178, 0), 0 10px 24px -6px rgba(8, 145, 178, 0.6); }
-  100% { box-shadow: 0 0 0 0 rgba(8, 145, 178, 0), 0 10px 24px -6px rgba(8, 145, 178, 0.6); }
+  0% { box-shadow: 0 0 0 0 rgba(26, 115, 217, 0.45), 0 10px 24px -6px rgba(26, 115, 217, 0.6); }
+  70% { box-shadow: 0 0 0 14px rgba(26, 115, 217, 0), 0 10px 24px -6px rgba(26, 115, 217, 0.6); }
+  100% { box-shadow: 0 0 0 0 rgba(26, 115, 217, 0), 0 10px 24px -6px rgba(26, 115, 217, 0.6); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -279,7 +279,7 @@ html, body { overscroll-behavior-y: none; }
     radial-gradient(60% 50% at 20% 100%, rgba(13, 148, 136, 0.14), transparent 70%),
     linear-gradient(160deg, #F2FAFD 0%, #DDF1F8 100%);
 }
-.login-headline { background: linear-gradient(90deg, #0891B2, #0D9488 60%, #22D3EE); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.login-headline { background: linear-gradient(90deg, #135cb3, #1a73d9 60%, #3b8ef0); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .login-chip {
   display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 18px; white-space: nowrap;
   background: rgba(255, 255, 255, 0.92); box-shadow: 0 18px 40px -18px rgba(11, 85, 102, 0.35), 0 0 0 1px rgba(226, 232, 240, 0.8);
@@ -291,14 +291,14 @@ html, body { overscroll-behavior-y: none; }
 /* Nút khối nổi (đăng nhập): gradient + gờ dưới, nhấn xuống khi bấm */
 .btn-3d {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1rem; border-radius: 14px;
-  color: #fff; font-weight: 700; font-size: 15px; background: linear-gradient(180deg, #14A8C9, #0891B2 55%, #0A7F9C);
-  box-shadow: 0 4px 0 #066A82, 0 14px 24px -10px rgba(8, 145, 178, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: #fff; font-weight: 700; font-size: 15px; background: linear-gradient(180deg, #3184e4, #1a73d9 55%, #155fb8);
+  box-shadow: 0 4px 0 #0f4f9a, 0 14px 24px -10px rgba(26, 115, 217, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
 }
 .btn-3d:hover { filter: brightness(1.05); }
-.btn-3d:active { transform: translateY(3px); box-shadow: 0 1px 0 #066A82, 0 6px 12px -8px rgba(8, 145, 178, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.btn-3d:active { transform: translateY(3px); box-shadow: 0 1px 0 #0f4f9a, 0 6px 12px -8px rgba(26, 115, 217, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 .btn-3d:disabled { opacity: 0.6; transform: none; }
-.btn-3d:focus-visible { outline: 3px solid rgba(8, 145, 178, 0.4); outline-offset: 2px; }
+.btn-3d:focus-visible { outline: 3px solid rgba(26, 115, 217, 0.4); outline-offset: 2px; }
 
 /* Chế độ Gọn (kiểu phần mềm bệnh viện: dày thông tin, bảng kẻ ô, nút vuông) – chỉ máy tính; bật ở nút thanh bên, lưu localStorage "density" */
 @media (min-width: 1024px) {
@@ -319,7 +319,7 @@ html, body { overscroll-behavior-y: none; }
   [data-density="compact"] .input { min-height: 2rem; padding-top: 0.25rem; padding-bottom: 0.25rem; border-radius: 4px; }
   [data-density="compact"] .label { margin-bottom: 2px; }
   /* Chữ hệ thống gọn, đậm nét như phần mềm bệnh viện (Be Vietnam Pro rộng, mảnh) */
-  [data-density="compact"] body { font-family: "Segoe UI", Arial, Tahoma, sans-serif; font-size: 14px; color: var(--c-fg); }
+  [data-density="compact"] body { background: #fff; font-family: "Segoe UI", Arial, Tahoma, sans-serif; font-size: 14px; color: var(--c-fg); }
   [data-density="compact"] main h1 { font-size: 1.25rem; line-height: 1.75rem; }
   [data-density="compact"] main h2, [data-density="compact"] main h3 { font-size: 1rem; }
   [data-density="compact"] .text-muted { color: color-mix(in srgb, var(--c-muted) 70%, var(--c-fg)); }
@@ -344,4 +344,13 @@ html, body { overscroll-behavior-y: none; }
   :has(> .tra-cuu) > :has(> :nth-child(3)):not(.tra-cuu ~ *) .stat-box > span:nth-child(3) { display: none; }
   .tra-cuu ~ :not(.fixed, dialog, [role="dialog"], script, style) { margin-left: 16rem; }
   .tra-cuu label, .tra-cuu label:has(> .label + .input) { display: block; }
+}
+
+/* Màu kiểu VNPT ở chế độ Gọn (máy tính): khung Tra cứu viền xanh, tiêu đề trang đậm đen, liên kết trong bảng xanh dương */
+@media (min-width: 1024px) {
+  [data-density="compact"] .tra-cuu > * { border-color: var(--c-primary-line); }
+  [data-density="compact"] main h1 { font-weight: 700; color: #212529; }
+  [data-density="compact"] td a:not(.btn-primary):not(.btn-outline) { color: var(--c-primary); }
+  [data-density="compact"] td a:not(.btn-primary):not(.btn-outline):hover { text-decoration: underline; }
+  [data-density="compact"] aside a[aria-current="page"], [data-density="compact"] aside a[aria-current="page"] svg { background: var(--c-primary); color: #fff; }
 }

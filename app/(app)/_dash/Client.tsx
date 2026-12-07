@@ -76,7 +76,7 @@ export function TrendChart({ months }: { months: DashData["months"] }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted mb-2">
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#0891b2]" />Phiếu mới</span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#1a73d9]" />Phiếu mới</span>
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#10b981]" />Hoàn thành</span>
         <span className="ml-auto">Tháng này: <b className="text-fg tabular-nums">{last.done}/{last.created}</b></span>
       </div>
@@ -85,14 +85,14 @@ export function TrendChart({ months }: { months: DashData["months"] }) {
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={months} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
               <defs>
-                <linearGradient id="gCreated" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0891b2" stopOpacity={0.22} /><stop offset="100%" stopColor="#0891b2" stopOpacity={0} /></linearGradient>
+                <linearGradient id="gCreated" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#1a73d9" stopOpacity={0.22} /><stop offset="100%" stopColor="#1a73d9" stopOpacity={0} /></linearGradient>
                 <linearGradient id="gDone" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#10b981" stopOpacity={0.18} /><stop offset="100%" stopColor="#10b981" stopOpacity={0} /></linearGradient>
               </defs>
               <CartesianGrid vertical={false} stroke="var(--c-line)" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "var(--c-subtle)" }} />
               <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} tick={{ fontSize: 12, fill: "var(--c-subtle)" }} />
               <Tooltip content={<Tip />} />
-              <Area type="monotone" dataKey="created" name="Phiếu mới" stroke="#0891b2" strokeWidth={2.25} fill="url(#gCreated)" dot={{ r: 3, fill: "#0891b2" }} />
+              <Area type="monotone" dataKey="created" name="Phiếu mới" stroke="#1a73d9" strokeWidth={2.25} fill="url(#gCreated)" dot={{ r: 3, fill: "#1a73d9" }} />
               <Area type="monotone" dataKey="done" name="Hoàn thành" stroke="#10b981" strokeWidth={2.25} fill="url(#gDone)" dot={{ r: 3, fill: "#10b981" }} />
             </AreaChart>
           </ResponsiveContainer>
@@ -102,7 +102,7 @@ export function TrendChart({ months }: { months: DashData["months"] }) {
   );
 }
 
-export const stateColor: Record<DeviceState, string> = { ok: "#10b981", pending: "#0891b2", repair: "#8b5cf6", parts: "#f59e0b" };
+export const stateColor: Record<DeviceState, string> = { ok: "#10b981", pending: "#1a73d9", repair: "#8b5cf6", parts: "#f59e0b" };
 
 // Donut tình trạng thiết bị + chú thích có số lượng và %
 export function DeviceDonut({ devices }: { devices: DashData["devices"] }) {

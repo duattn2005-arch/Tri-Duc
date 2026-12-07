@@ -8,7 +8,7 @@ export function initNativeAppBridge() {
   // Cấu hình Status Bar
   if (plugins?.StatusBar) {
     try {
-      plugins.StatusBar.setBackgroundColor({ color: "#0891B2" });
+      plugins.StatusBar.setBackgroundColor({ color: "#1a73d9" });
       plugins.StatusBar.setOverlaysWebView({ overlay: false });
     } catch {}
   }

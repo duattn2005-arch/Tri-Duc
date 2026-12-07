@@ -24,7 +24,7 @@ export function InOutChart({ months, empty = "Chưa có phiếu kho trong 12 th�
   return (
     <>
       <div className="flex gap-4 text-xs text-muted mb-2">
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#0891b2]" />{names[0]}</span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#1a73d9]" />{names[0]}</span>
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#f97316]" />{names[1]}</span>
       </div>
       <div className="h-[230px] -ml-2">
@@ -34,7 +34,7 @@ export function InOutChart({ months, empty = "Chưa có phiếu kho trong 12 th�
             <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "var(--c-subtle)" }} />
             <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={fmtShortVND} tick={{ fontSize: 12, fill: "var(--c-subtle)" }} />
             <Tooltip content={<Tip names={names} />} cursor={{ fill: "var(--c-soft)" }} />
-            <Bar dataKey="in" name={names[0]} fill="#0891b2" radius={[5, 5, 0, 0]} maxBarSize={22} />
+            <Bar dataKey="in" name={names[0]} fill="#1a73d9" radius={[5, 5, 0, 0]} maxBarSize={22} />
             <Bar dataKey="out" name={names[1]} fill="#f97316" radius={[5, 5, 0, 0]} maxBarSize={22} />
           </BarChart>
         </ResponsiveContainer>
@@ -66,7 +66,7 @@ export function BarList({ data, count, empty = "Chưa có dữ liệu" }: { data
   );
 }
 
-const colors = ["#0891b2", "#10b981", "#8b5cf6", "#f59e0b", "#f43f5e", "#0ea5e9", "#64748b"];
+const colors = ["#1a73d9", "#10b981", "#8b5cf6", "#f59e0b", "#f43f5e", "#0ea5e9", "#64748b"];
 
 // Giá trị tồn theo nhóm hàng
 // count = số lượng (không phải tiền); caption = chữ dưới số ở giữa vòng
