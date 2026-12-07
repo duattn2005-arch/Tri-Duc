@@ -10,7 +10,8 @@
     "lint": "tsc --noEmit",
     "test:db": "node supabase/test.mjs",
     "test:e2e": "playwright test",
-    "test": "npm run test:db && npm run test:e2e"
+    "test": "npm run test:db && npm run test:e2e",
+    "day-len": "git push origin main && gh workflow run deploy.yml --ref main && echo Da gui lenh deploy. Xem tien do: gh run list --workflow=deploy.yml --limit 1"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.11.0",
