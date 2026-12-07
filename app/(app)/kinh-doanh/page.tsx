@@ -254,7 +254,7 @@ export default async function SalesOverviewPage() {
                   <li key={x.id}>
                     <Link
                       href={`/bao-gia/${x.id}`}
-                      className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:text-primary"
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:text-primary sm:grid sm:grid-cols-[9.5rem_minmax(0,1fr)_8.5rem_9.5rem]"
                     >
                       <span className="font-mono text-[13px] font-semibold text-primary whitespace-nowrap">
                         {x.code}
@@ -267,8 +267,9 @@ export default async function SalesOverviewPage() {
                           </span>
                         )}
                       </span>
-                      <span className="text-sm font-semibold tabular-nums">{fmtVND(x.total)}</span>
-                      <Pill className={quoteStatusStyle[x.status]}>{quoteStatusLabel[x.status]}</Pill>
+                      <span className="text-sm font-semibold tabular-nums sm:text-right">{fmtVND(x.total)}</span>
+                      <span className="sm:justify-self-start">
+                      <Pill className={quoteStatusStyle[x.status]}>{quoteStatusLabel[x.status]}</Pill></span>
                     </Link>
                   </li>
                 ))}
