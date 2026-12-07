@@ -2,7 +2,8 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Plus, RotateCcw, Save, X } from "lucide-react";
+import { AlertCircle, FileCode2, Plus, RotateCcw, Save, X } from "lucide-react";
+import { matchItem, parseEInvoice } from "@/lib/einvoice";
 import { toast } from "@/components/Toaster";
 import { fmtVND } from "@/lib/sales";
 import { stockReasons as reasons } from "@/lib/stock-labels";
@@ -10,7 +11,7 @@ import { createStockDoc } from "../actions";
 
 type Item = { id: string; code: string; name: string; unit: string; cost: number; price: number; track_lot: boolean; track_serial: boolean; warehouse_id: string | null };
 type Lot = { item_id: string; warehouse_id: string; lot_no: string; serial: string; expiry_date: string | null; qty: number };
-type Opt = { id: string; name: string; code?: string; contact?: string | null };
+type Opt = { id: string; name: string; code?: string; contact?: string | null; tax?: string | null };
 type Line = { key: number; text: string; item_id: string; quantity: string; unit_price: string; lot_no: string; expiry_date: string; serial: string };
 type Kind = "in" | "out";
 
@@ -111,6 +112,32 @@ export function StockForm({ items, lots, warehouses, suppliers, customers, today
     router.push(`/in/kho/${res.id}`);
   });
 
+  // Đọc file XML hóa đơn điện tử của NCC: điền NCC (theo MST), số HĐ, ngày, dòng hàng (ghép theo mã/tên); dòng chưa ghép được để người dùng chọn
+  const [xmlNote, setXmlNote] = useState("");
+  const readXml = async (file: File) => {
+    try {
+      const inv = parseEInvoice(await file.text());
+      const sup = suppliers.find((s) => s.tax && s.tax.replace(/\D/g, "") === inv.seller.tax.replace(/\D/g, ""));
+      if (kind !== "in") switchKind("in");
+      setHead((h) => ({
+        ...h, doc_date: /^\d{4}-\d{2}-\d{2}$/.test(inv.date) ? inv.date : h.doc_date, supplier_id: sup?.id ?? h.supplier_id,
+        partner_name: h.partner_name || sup?.contact || "", invoice_no: `${inv.form}${inv.series} ${inv.number}`.trim(),
+        note: h.note || `Hóa đơn điện tử ${inv.seller.name}`,
+      }));
+      const missing: string[] = [];
+      setLines(inv.lines.map((l) => {
+        const it = matchItem(l, items);
+        if (!it) missing.push(l.name);
+        return { ...blank(), text: it ? label(it) : l.name, item_id: it?.id ?? "", quantity: String(l.quantity || 1), unit_price: String(Math.round(l.price || l.amount / (l.quantity || 1))) };
+      }));
+      setXmlNote([
+        `Đã đọc HĐ ${inv.series} số ${inv.number} của ${inv.seller.name} (MST ${inv.seller.tax}), ${inv.lines.length} dòng, tổng thanh toán ${fmtVND(inv.total)}.`,
+        !sup && `Chưa có nhà cung cấp MST ${inv.seller.tax}: thêm ở Kho › Nhà cung cấp rồi chọn lại.`,
+        missing.length && `${missing.length} dòng chưa có trong danh mục, chọn mặt hàng: ${missing.join("; ")}.`,
+      ].filter(Boolean).join(" "));
+    } catch (e) { toast(e instanceof Error ? e.message : "Không đọc được file XML", true); }
+  };
+
   const field = (lbl: string, el: React.ReactNode) => <label className="block"><span className="label">{lbl}</span>{el}</label>;
   const set = (k: keyof typeof head) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setHead((h) => ({ ...h, [k]: e.target.value }));
 
@@ -164,6 +191,11 @@ export function StockForm({ items, lots, warehouses, suppliers, customers, today
           </button>
         ))}
       </div>
+      <label className="btn-outline cursor-pointer sm:ml-2" title="Chọn file .xml hóa đơn điện tử nhà cung cấp gửi để tự điền phiếu nhập">
+        <FileCode2 className="w-4 h-4" />Đọc hóa đơn điện tử (XML)
+        <input type="file" accept=".xml,text/xml,application/xml" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) readXml(f); }} />
+      </label>
+      {xmlNote && <p className="text-sm text-primary-strong bg-primary-soft border border-primary-line rounded-lg px-3 py-2">{xmlNote}</p>}
 
       <section className="card p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <label className="block"><span className="label">Số phiếu</span><span className="input bg-soft text-primary-strong font-semibold text-sm flex items-center whitespace-nowrap overflow-hidden" title="Số phiếu tự đánh khi lưu">{kind === "in" ? "PN" : "PX"}-{head.doc_date.slice(2, 4)}{head.doc_date.slice(5, 7)}-… (tự đánh)</span></label>

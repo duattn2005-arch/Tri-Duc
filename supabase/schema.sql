@@ -1895,7 +1895,7 @@ grant execute on function stock_doc_delete(uuid) to authenticated;
 -- Chỉ áp cho các bảng mới bên dưới; bảng cũ (phiếu, kho, báo giá) giữ RLS riêng.
 create table if not exists user_perms (
   user_id uuid not null references profiles on delete cascade,
-  module text not null check (module in ('cong_no', 'ke_toan', 'xnk', 'giao_hang', 'ky_thuat', 'kinh_doanh', 'kho')),
+  module text not null check (module in ('cong_no', 'ke_toan', 'xnk', 'giao_hang', 'ky_thuat', 'kinh_doanh', 'kho', 'ho_so')),
   level smallint not null check (level between 0 and 3),
   primary key (user_id, module)
 );
@@ -1911,7 +1911,8 @@ alter type user_role add value if not exists 'import_export';
 
 create or replace function module_default(p_role text, p_mod text) returns smallint
 language sql immutable as $$
-  select (case p_role
+  -- ho_so (Hồ sơ – giấy tờ): mọi bộ phận dùng; quản lý duyệt, KTV chỉ xem
+  select (case when p_mod = 'ho_so' then case p_role when 'admin' then 3 when 'manager' then 3 when 'sales_manager' then 3 when 'accountant' then 3 when 'technician' then 1 else 2 end else case p_role
     when 'admin' then 3
     when 'manager' then case p_mod when 'ky_thuat' then 3 when 'kho' then 2 else 0 end
     when 'technician' then case p_mod when 'ky_thuat' then 2 else 0 end
@@ -1920,7 +1921,7 @@ language sql immutable as $$
     when 'warehouse' then case p_mod when 'kho' then 3 when 'giao_hang' then 3 else 0 end
     when 'accountant' then case p_mod when 'ke_toan' then 3 when 'cong_no' then 3 else 0 end
     when 'import_export' then case p_mod when 'xnk' then 3 else 0 end
-    else 0 end)::smallint
+    else 0 end end)::smallint
 $$;
 create or replace function module_level(p_mod text) returns smallint
 language sql stable security definer set search_path = public as $$
@@ -1929,7 +1930,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 create or replace function my_module_levels() returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_object_agg(m, module_level(m)) from unnest(array['cong_no', 'ke_toan', 'xnk', 'giao_hang', 'ky_thuat', 'kinh_doanh', 'kho']) m
+  select jsonb_object_agg(m, module_level(m)) from unnest(array['cong_no', 'ke_toan', 'xnk', 'giao_hang', 'ky_thuat', 'kinh_doanh', 'kho', 'ho_so']) m
 $$;
 grant execute on function module_level(text) to authenticated;
 grant execute on function my_module_levels() to authenticated;
@@ -2404,7 +2405,7 @@ language sql immutable as $$
   -- tai-lieu-<phân hệ>/...: kho tài liệu của bộ phận (trang /tai-lieu)
   select case when p_folder like 'tai-lieu-%' then substr(p_folder, 10) else case p_folder when 'purchase_orders' then 'xnk' when 'new_products' then 'xnk' when 'shipments' then 'giao_hang'
     when 'tech_requests' then 'ky_thuat' when 'payment_requests' then 'ke_toan' when 'invoices' then 'ke_toan' when 'loans' then 'ke_toan'
-    when 'sales_projects' then 'kinh_doanh' end end
+    when 'sales_projects' then 'kinh_doanh' when 'legal_docs' then 'ho_so' end end
 $$;
 do $$ begin
   insert into storage.buckets (id, name, public) values ('ho-so', 'ho-so', false) on conflict (id) do nothing;
@@ -2713,3 +2714,208 @@ begin
   return n;
 end $$;
 grant execute on function debt_balance_import(text, date, jsonb) to authenticated;
+
+-- ===== Hồ sơ – Giấy tờ (07/12/2026): phân hệ ho_so, giấy tờ có hạn + nhắc hạn, trình ký nhiều cấp, File cá nhân, tìm hồ sơ =====
+alter table user_perms drop constraint if exists user_perms_module_check;
+alter table user_perms add constraint user_perms_module_check check (module in ('cong_no', 'ke_toan', 'xnk', 'giao_hang', 'ky_thuat', 'kinh_doanh', 'kho', 'ho_so'));
+
+-- Giấy tờ có hạn: hợp đồng, bảo hành, giấy phép lưu hành, kiểm định, CO/CQ, catalogue... (file ở ho-so/legal_docs/<id>/)
+create sequence if not exists legal_doc_seq;
+create table if not exists legal_docs (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('GT-' || lpad(nextval('legal_doc_seq')::text, 4, '0')),
+  kind text not null default 'hop_dong' check (kind in ('hop_dong', 'bao_hanh', 'giay_phep', 'kiem_dinh', 'co_cq', 'catalogue', 'khac')),
+  title text not null check (length(trim(title)) > 0),
+  doc_no text,
+  customer_id uuid references customers on delete set null,
+  supplier_id uuid references suppliers on delete set null,
+  product_id uuid references product_services on delete set null,
+  device_id uuid references devices on delete set null,
+  issue_date date,
+  expiry_date date,
+  remind_days int not null default 30 check (remind_days between 0 and 365),
+  owner_id uuid references profiles on delete set null default auth.uid(),
+  note text,
+  created_at timestamptz not null default now(),
+  check (expiry_date is null or issue_date is null or expiry_date >= issue_date)
+);
+create index if not exists legal_docs_expiry_idx on legal_docs (expiry_date);
+create index if not exists legal_docs_product_idx on legal_docs (product_id);
+select apply_module_rls('legal_docs', 'ho_so');
+
+create or replace view legal_doc_status with (security_invoker = true) as
+  select d.*, (d.expiry_date - (now() at time zone 'Asia/Ho_Chi_Minh')::date) as days_left,
+    case when d.expiry_date is null then 'khong_han'
+      when d.expiry_date < (now() at time zone 'Asia/Ho_Chi_Minh')::date then 'het_han'
+      when d.expiry_date - (now() at time zone 'Asia/Ho_Chi_Minh')::date <= d.remind_days then 'sap_het'
+      else 'con_han' end as state
+  from legal_docs d;
+grant select on legal_doc_status to authenticated;
+
+-- Nhắc hạn: báo người phụ trách (không có thì admin) vào các mốc remind_days, 15, 7, 3, 1, 0 ngày và ngày quá hạn đầu tiên; mỗi ngày 1 lần
+create or replace function remind_legal_docs() returns int
+language plpgsql security definer set search_path = public as $$
+declare r record; v_today date := (now() at time zone 'Asia/Ho_Chi_Minh')::date; v_left int; v_n int := 0; v_title text; v_uid uuid;
+begin
+  for r in select d.* from legal_docs d where d.expiry_date is not null and d.expiry_date between v_today - 1 and v_today + 365 loop
+    v_left := r.expiry_date - v_today;
+    continue when not (v_left = -1 or (v_left <= r.remind_days and v_left in (r.remind_days, 15, 7, 3, 1, 0)));
+    v_title := case when v_left < 0 then 'Giấy tờ đã hết hạn' when v_left = 0 then 'Giấy tờ hết hạn hôm nay' else 'Giấy tờ sắp hết hạn' end;
+    for v_uid in
+      select p.id from profiles p where p.active and (p.id = r.owner_id or (r.owner_id is null and p.role::text = 'admin'))
+    loop
+      if not exists (select 1 from notifications n where n.user_id = v_uid and n.link = '/giay-to?q=' || r.code
+                     and n.created_at >= (v_today::timestamp at time zone 'Asia/Ho_Chi_Minh')) then
+        insert into notifications (user_id, title, body, link) values (v_uid, v_title,
+          r.code || ' · ' || r.title || case when v_left >= 0 then ' – còn ' || v_left || ' ngày' else '' end || ' (hạn ' || to_char(r.expiry_date, 'DD/MM/YYYY') || ')',
+          '/giay-to?q=' || r.code);
+        v_n := v_n + 1;
+      end if;
+    end loop;
+  end loop;
+  return v_n;
+end $$;
+grant execute on function remind_legal_docs() to authenticated;
+
+-- Trình ký nhiều cấp: người lập chọn tối đa 5 người duyệt theo thứ tự; chỉ người đang tới lượt mới duyệt/từ chối
+create sequence if not exists sign_request_seq;
+create table if not exists sign_requests (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default ('TK-' || to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMM') || '-' || lpad(nextval('sign_request_seq')::text, 4, '0')),
+  title text not null check (length(trim(title)) > 0),
+  kind text not null default 'khac' check (kind in ('hop_dong', 'thanh_toan', 'mua_hang', 'cong_van', 'khac')),
+  content text,
+  amount numeric(18, 0) check (amount is null or amount >= 0),
+  approvers uuid[] not null check (cardinality(approvers) between 1 and 5),
+  step int not null default 1,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'cancelled')),
+  created_by uuid references profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  done_at timestamptz
+);
+create index if not exists sign_requests_approvers_idx on sign_requests using gin (approvers);
+create table if not exists sign_steps (
+  id bigserial primary key,
+  request_id uuid not null references sign_requests on delete cascade,
+  step int not null,
+  actor_id uuid references profiles on delete set null default auth.uid(),
+  action text not null check (action in ('submit', 'approve', 'reject', 'cancel', 'comment')),
+  note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists sign_steps_req_idx on sign_steps (request_id, id);
+alter table sign_requests enable row level security;
+alter table sign_steps enable row level security;
+drop policy if exists sign_requests_sel on sign_requests;
+create policy sign_requests_sel on sign_requests for select to authenticated
+  using (my_role() is not null and (created_by = auth.uid() or auth.uid() = any (approvers) or my_role()::text = 'admin'));
+drop policy if exists sign_requests_ins on sign_requests;
+create policy sign_requests_ins on sign_requests for insert to authenticated with check (my_role() is not null);
+drop policy if exists sign_requests_del on sign_requests;
+create policy sign_requests_del on sign_requests for delete to authenticated
+  using (my_role()::text = 'admin' or (created_by = auth.uid() and status <> 'approved'));
+drop policy if exists sign_steps_sel on sign_steps;
+create policy sign_steps_sel on sign_steps for select to authenticated using (exists (select 1 from sign_requests s where s.id = request_id));
+
+create or replace function sign_requests_init() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.created_by := auth.uid(); new.step := 1; new.status := 'pending'; new.done_at := null;
+  if exists (select 1 from unnest(new.approvers) a left join profiles p on p.id = a where p.id is null or not p.active) then
+    raise exception 'Người duyệt không hợp lệ';
+  end if;
+  return new;
+end $$;
+drop trigger if exists sign_requests_init on sign_requests;
+create trigger sign_requests_init before insert on sign_requests for each row execute function sign_requests_init();
+
+create or replace function sign_requests_submitted() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into sign_steps (request_id, step, actor_id, action) values (new.id, 0, new.created_by, 'submit');
+  insert into notifications (user_id, title, body, link)
+    values (new.approvers[1], 'Có hồ sơ chờ bạn ký', new.code || ' · ' || new.title, '/trinh-ky/' || new.id);
+  return new;
+end $$;
+drop trigger if exists sign_requests_submitted on sign_requests;
+create trigger sign_requests_submitted after insert on sign_requests for each row execute function sign_requests_submitted();
+
+create or replace function sign_action(p_id uuid, p_action text, p_note text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare r sign_requests; v_uid uuid := auth.uid();
+begin
+  select * into r from sign_requests where id = p_id for update;
+  if r.id is null or not (r.created_by = v_uid or v_uid = any (r.approvers) or my_role()::text = 'admin') then raise exception 'Không tìm thấy hồ sơ trình ký'; end if;
+  if p_action = 'comment' then
+    if coalesce(trim(p_note), '') = '' then raise exception 'Nhập nội dung ý kiến'; end if;
+    insert into sign_steps (request_id, step, action, note) values (p_id, r.step, 'comment', p_note);
+    return r.status;
+  end if;
+  if r.status <> 'pending' then raise exception 'Hồ sơ đã kết thúc, không thao tác được'; end if;
+  if p_action = 'cancel' then
+    if r.created_by <> v_uid then raise exception 'Chỉ người trình mới rút hồ sơ'; end if;
+    update sign_requests set status = 'cancelled', done_at = now() where id = p_id;
+  elsif p_action in ('approve', 'reject') then
+    if r.approvers[r.step] <> v_uid then raise exception 'Chưa tới lượt bạn ký hồ sơ này'; end if;
+    if p_action = 'reject' then
+      update sign_requests set status = 'rejected', done_at = now() where id = p_id;
+      insert into notifications (user_id, title, body, link) values (r.created_by, 'Hồ sơ bị từ chối', r.code || ' · ' || r.title || coalesce(' – ' || nullif(trim(p_note), ''), ''), '/trinh-ky/' || p_id);
+    elsif r.step >= cardinality(r.approvers) then
+      update sign_requests set status = 'approved', done_at = now() where id = p_id;
+      insert into notifications (user_id, title, body, link) values (r.created_by, 'Hồ sơ đã được ký duyệt', r.code || ' · ' || r.title, '/trinh-ky/' || p_id);
+    else
+      update sign_requests set step = step + 1 where id = p_id;
+      insert into notifications (user_id, title, body, link) values (r.approvers[r.step + 1], 'Có hồ sơ chờ bạn ký', r.code || ' · ' || r.title, '/trinh-ky/' || p_id);
+    end if;
+  else
+    raise exception 'Thao tác không hợp lệ';
+  end if;
+  insert into sign_steps (request_id, step, action, note) values (p_id, r.step, p_action, nullif(trim(p_note), ''));
+  return (select status from sign_requests where id = p_id);
+end $$;
+grant execute on function sign_action(uuid, text, text) to authenticated;
+
+-- File đính kèm trình ký: ho-so/sign_requests/<id>/ – ai thấy hồ sơ thì xem được; người trình + người duyệt tải lên; người trình xóa
+do $$ begin
+  drop policy if exists sign_files_select on storage.objects;
+  create policy sign_files_select on storage.objects for select to authenticated
+    using (bucket_id = 'ho-so' and (storage.foldername(name))[1] = 'sign_requests'
+      and exists (select 1 from public.sign_requests s where s.id::text = (storage.foldername(name))[2]));
+  drop policy if exists sign_files_insert on storage.objects;
+  create policy sign_files_insert on storage.objects for insert to authenticated
+    with check (bucket_id = 'ho-so' and (storage.foldername(name))[1] = 'sign_requests'
+      and exists (select 1 from public.sign_requests s where s.id::text = (storage.foldername(name))[2] and (s.created_by = auth.uid() or auth.uid() = any (s.approvers))));
+  drop policy if exists sign_files_delete on storage.objects;
+  create policy sign_files_delete on storage.objects for delete to authenticated
+    using (bucket_id = 'ho-so' and (storage.foldername(name))[1] = 'sign_requests'
+      and exists (select 1 from public.sign_requests s where s.id::text = (storage.foldername(name))[2] and s.created_by = auth.uid() and s.status = 'pending'));
+
+  -- Đổi tên file trong kho hồ sơ (move cần quyền update)
+  drop policy if exists ho_so_update on storage.objects;
+  create policy ho_so_update on storage.objects for update to authenticated
+    using (bucket_id = 'ho-so' and coalesce(public.module_level(public.file_module((storage.foldername(name))[1])), 0) >= 2);
+
+  -- File cá nhân: bucket ca-nhan, thư mục đầu = id người dùng, chỉ chủ tài khoản thấy
+  insert into storage.buckets (id, name, public) values ('ca-nhan', 'ca-nhan', false) on conflict (id) do nothing;
+  drop policy if exists ca_nhan_select on storage.objects;
+  create policy ca_nhan_select on storage.objects for select to authenticated using (bucket_id = 'ca-nhan' and (storage.foldername(name))[1] = auth.uid()::text);
+  drop policy if exists ca_nhan_insert on storage.objects;
+  create policy ca_nhan_insert on storage.objects for insert to authenticated with check (bucket_id = 'ca-nhan' and (storage.foldername(name))[1] = auth.uid()::text and public.my_role() is not null);
+  drop policy if exists ca_nhan_update on storage.objects;
+  create policy ca_nhan_update on storage.objects for update to authenticated using (bucket_id = 'ca-nhan' and (storage.foldername(name))[1] = auth.uid()::text);
+  drop policy if exists ca_nhan_delete on storage.objects;
+  create policy ca_nhan_delete on storage.objects for delete to authenticated using (bucket_id = 'ca-nhan' and (storage.foldername(name))[1] = auth.uid()::text);
+exception when insufficient_privilege or undefined_table then null;
+end $$;
+
+-- Tìm file theo tên trong kho hồ sơ + file cá nhân (theo quyền người tìm: RLS của storage.objects)
+create or replace function search_files(p_q text) returns table (bucket text, path text, size bigint, created_at timestamptz)
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  return query select o.bucket_id::text, o.name::text, coalesce((o.metadata ->> 'size')::bigint, 0), o.created_at
+  from storage.objects o
+  where o.bucket_id in ('ho-so', 'ca-nhan') and o.name not like '%/.keep' and length(trim(p_q)) >= 2
+    and o.name ilike '%' || replace(replace(trim(p_q), '%', ''), '_', '\_') || '%'
+  order by o.created_at desc limit 200;
+end $$;
+grant execute on function search_files(text) to authenticated;

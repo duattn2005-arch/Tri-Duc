@@ -640,6 +640,24 @@ console.log("lots ok");
   console.log("misa import ok");
 }
 
+
+// Hồ sơ – giấy tờ: nhắc hạn + trình ký nhiều cấp
+{
+  const g = (await as(ADMIN, `insert into legal_docs (title, kind, expiry_date, remind_days) values ('HĐ bảo trì test', 'hop_dong', (now() at time zone 'Asia/Ho_Chi_Minh')::date + 7, 30) returning id, code`)).rows[0];
+  assert.equal((await as(ADMIN, `select state from legal_doc_status where id = $1`, [g.id])).rows[0].state, "sap_het");
+  assert.ok((await db.query(`select remind_legal_docs() n`)).rows[0].n >= 1);
+  assert.equal((await db.query(`select remind_legal_docs() n`)).rows[0].n, 0); // không báo trùng trong ngày
+  assert.equal((await as(KTV1, `select count(*)::int n from legal_docs`)).rows[0].n >= 1, true); // KTV xem được
+  await assert.rejects(as(KTV1, `insert into legal_docs (title) values ('x')`)); // KTV không thêm
+  const s = (await as(KD1, `insert into sign_requests (title, approvers) values ('Trình HĐ', array[$1, $2]::uuid[]) returning id`, [QL, ADMIN])).rows[0];
+  await assert.rejects(as(ADMIN, `select sign_action($1, 'approve')`, [s.id])); // chưa tới lượt
+  assert.equal((await as(KTV1, `select count(*)::int n from sign_requests where id = $1`, [s.id])).rows[0].n, 0); // người ngoài không thấy
+  assert.equal((await as(QL, `select sign_action($1, 'approve', 'ok') st`, [s.id])).rows[0].st, "pending");
+  assert.equal((await as(ADMIN, `select sign_action($1, 'approve') st`, [s.id])).rows[0].st, "approved");
+  assert.equal((await as(KD1, `select count(*)::int n from sign_steps where request_id = $1`, [s.id])).rows[0].n, 3);
+  await assert.rejects(as(KD1, `update sign_requests set status = 'approved' where id = $1 returning id`, [s.id]).then((r) => { if (!r.rows.length) throw new Error("blocked"); }));
+  console.log("ho so ok");
+}
 // Xóa tài khoản (nút Xóa ở /ky-thuat-vien → auth.admin.deleteUser): Auth xóa auth.users bằng phiên supabase_auth_admin,
 // FK set null kích hoạt trigger của phiếu/báo giá/đi viện -> phải không chặn. Xóa mọi tài khoản có dữ liệu trừ 1 admin
 {

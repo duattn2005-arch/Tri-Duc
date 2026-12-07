@@ -33,7 +33,7 @@ export default async function NewStockDocPage({ searchParams }: { searchParams: 
         items={stock.filter((i) => i.active || i.qty > 0).map((i) => ({ id: i.id, code: i.code, name: i.name, unit: i.unit, cost: i.cost, price: i.price, track_lot: i.track_lot, track_serial: i.track_serial, warehouse_id: i.warehouse_id }))}
         lots={lots}
         warehouses={warehouses.filter((w) => w.active).map((w) => ({ id: w.id, code: w.code, name: w.name }))}
-        suppliers={suppliers.filter((s) => s.active).map((s) => ({ id: s.id, code: s.code, name: s.name, contact: s.contact_name }))}
+        suppliers={suppliers.filter((s) => s.active).map((s) => ({ id: s.id, code: s.code, name: s.name, contact: s.contact_name, tax: s.tax_code }))}
         customers={(customers ?? []) as { id: string; code: string; name: string }[]}
       />
     </>

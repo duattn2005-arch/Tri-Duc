@@ -1,13 +1,13 @@
 import {
   LayoutDashboard, ClipboardList, QrCode, ScanLine, KeyRound,
-  History, Users, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, MapPinned, Warehouse, Boxes, FilePlus2, Files, ShoppingCart, Truck, Landmark, Wallet, Receipt, HandCoins, BookOpen, Ship, CalendarRange, PackagePlus, Send, Bus, ChartColumn, Wrench, Route, FolderKanban, Tag, Gift, ShieldCheck, ScrollText, DatabaseBackup, FolderOpen, FileSpreadsheet, type LucideIcon,
+  History, Users, CalendarClock, Bell, CloudUpload, BriefcaseBusiness, Building2, FileText, Package, Settings2, Target, BarChart3, MapPinned, Warehouse, Boxes, FilePlus2, Files, ShoppingCart, Truck, Landmark, Wallet, Receipt, HandCoins, BookOpen, Ship, CalendarRange, PackagePlus, Send, Bus, ChartColumn, Wrench, Route, FolderKanban, Tag, Gift, ShieldCheck, ScrollText, DatabaseBackup, FolderOpen, FileSpreadsheet, HardDrive, FileClock, FileSignature, FilePen, FileArchive, FileSearch, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/types";
 import type { Levels, ModKey } from "@/lib/records";
 
 export type NavItem = { href: string; label: string; short: string; icon: LucideIcon; group: NavGroup; roles?: Role[]; mod?: ModKey; sub?: true }; // sub: ẩn khỏi menu, mở từ nút trong trang / Ctrl K
-export type NavGroup = "Vận hành" | "Thiết bị & QR" | "Kinh doanh" | "Kho" | "Tài chính" | "XNK" | "Giao hàng" | "Hệ thống";
-export const navGroups: NavGroup[] = ["Vận hành", "Thiết bị & QR", "Kinh doanh", "Kho", "Tài chính", "XNK", "Giao hàng", "Hệ thống"];
+export type NavGroup = "Vận hành" | "Thiết bị & QR" | "Kinh doanh" | "Kho" | "Tài chính" | "XNK" | "Giao hàng" | "Hồ sơ" | "Hệ thống";
+export const navGroups: NavGroup[] = ["Vận hành", "Thiết bị & QR", "Kinh doanh", "Kho", "Tài chính", "XNK", "Giao hàng", "Hồ sơ", "Hệ thống"];
 
 const TECH: Role[] = ["admin", "manager", "technician"];
 const SALES: Role[] = ["admin", "sales_manager", "sales"];
@@ -63,7 +63,13 @@ export const navItems: NavItem[] = [
   { href: "/giao-hang/nha-xe", label: "Nhà xe", short: "Nhà xe", icon: Bus, group: "Giao hàng", mod: "giao_hang" },
   { href: "/giao-hang/bao-cao", label: "Báo cáo gửi hàng", short: "BC gửi", icon: ChartColumn, group: "Giao hàng", mod: "giao_hang" },
   { href: "/ky-thuat-vien", label: "Nhân viên", short: "Nhân viên", icon: Users, group: "Hệ thống", roles: ["admin", "manager"] },
-  { href: "/tai-lieu", label: "Tài liệu bộ phận", short: "Tài liệu", icon: FolderOpen, group: "Hệ thống" },
+  { href: "/file", label: "File của tôi", short: "File", icon: HardDrive, group: "Hồ sơ" },
+  { href: "/tai-lieu", label: "Tài liệu bộ phận", short: "Tài liệu", icon: FolderOpen, group: "Hồ sơ" },
+  { href: "/giay-to", label: "Giấy tờ & hạn", short: "Giấy tờ", icon: FileClock, group: "Hồ sơ", mod: "ho_so" },
+  { href: "/trinh-ky", label: "Trình ký", short: "Trình ký", icon: FileSignature, group: "Hồ sơ" },
+  { href: "/van-ban", label: "Văn bản mẫu", short: "Văn bản", icon: FilePen, group: "Hồ sơ" },
+  { href: "/ho-so-thau", label: "Hồ sơ thầu", short: "Hồ sơ thầu", icon: FileArchive, group: "Hồ sơ", mod: "ho_so" },
+  { href: "/tim-ho-so", label: "Tìm hồ sơ", short: "Tìm hồ sơ", icon: FileSearch, group: "Hồ sơ" },
   { href: "/bieu-mau", label: "Biểu mẫu Excel", short: "Biểu mẫu", icon: FileSpreadsheet, group: "Hệ thống" },
   { href: "/thong-bao", label: "Thông báo", short: "Thông báo", icon: Bell, group: "Hệ thống" },
   { href: "/phan-quyen-phan-he", label: "Phân quyền phân hệ", short: "Quyền", icon: ShieldCheck, group: "Hệ thống", roles: ["admin"] },
@@ -109,6 +115,7 @@ export const navGroupMeta: Record<NavGroup, { icon: LucideIcon; tone: string }> 
   "Tài chính": { icon: Landmark, tone: T.emerald },
   "XNK": { icon: Ship, tone: T.cyan },
   "Giao hàng": { icon: Truck, tone: T.orange },
+  "Hồ sơ": { icon: FolderOpen, tone: T.amber },
   "Hệ thống": { icon: Settings2, tone: T.slate },
 };
 

@@ -1,23 +1,23 @@
 // Danh mục các bảng của phân hệ TRÍ ĐỨC ONE dùng chung 1 khung danh sách (RecordPage): cột, ô nhập, trạng thái, nhập/xuất Excel.
 // Khớp bảng + module_level() trong supabase/schema.sql. Dùng được cả phía server lẫn trình duyệt (chỉ dữ liệu).
 
-export type ModKey = "cong_no" | "ke_toan" | "xnk" | "giao_hang" | "ky_thuat" | "kinh_doanh" | "kho";
+export type ModKey = "cong_no" | "ke_toan" | "xnk" | "giao_hang" | "ky_thuat" | "kinh_doanh" | "kho" | "ho_so";
 export type Levels = Partial<Record<ModKey, number>>;
 export const modules: { key: ModKey; label: string }[] = [
   { key: "kinh_doanh", label: "Kinh doanh" }, { key: "ky_thuat", label: "Kỹ thuật" }, { key: "kho", label: "Kho hàng" },
-  { key: "cong_no", label: "Công nợ" }, { key: "ke_toan", label: "Kế toán" }, { key: "xnk", label: "Xuất nhập khẩu" }, { key: "giao_hang", label: "Giao hàng" },
+  { key: "cong_no", label: "Công nợ" }, { key: "ke_toan", label: "Kế toán" }, { key: "xnk", label: "Xuất nhập khẩu" }, { key: "giao_hang", label: "Giao hàng" }, { key: "ho_so", label: "Hồ sơ – giấy tờ" },
 ];
 export const levelLabel = ["Không", "Xem", "Nhập", "Duyệt"];
 // Khớp module_default() trong schema.sql
 const defaults: Record<string, Levels> = {
-  admin: { cong_no: 3, ke_toan: 3, xnk: 3, giao_hang: 3, ky_thuat: 3, kinh_doanh: 3, kho: 3 },
-  manager: { ky_thuat: 3, kho: 2 },
-  technician: { ky_thuat: 2 },
-  sales_manager: { kinh_doanh: 3 },
-  sales: { kinh_doanh: 2 },
-  warehouse: { kho: 3, giao_hang: 3 },
-  accountant: { ke_toan: 3, cong_no: 3 },
-  import_export: { xnk: 3 },
+  admin: { cong_no: 3, ke_toan: 3, xnk: 3, giao_hang: 3, ky_thuat: 3, kinh_doanh: 3, kho: 3, ho_so: 3 },
+  manager: { ky_thuat: 3, kho: 2, ho_so: 3 },
+  technician: { ky_thuat: 2, ho_so: 1 },
+  sales_manager: { kinh_doanh: 3, ho_so: 3 },
+  sales: { kinh_doanh: 2, ho_so: 2 },
+  warehouse: { kho: 3, giao_hang: 3, ho_so: 2 },
+  accountant: { ke_toan: 3, cong_no: 3, ho_so: 3 },
+  import_export: { xnk: 3, ho_so: 2 },
 };
 export const defaultLevel = (role: string, mod: ModKey) => defaults[role]?.[mod] ?? 0;
 
@@ -137,6 +137,33 @@ export const resources = {
       { name: "bank_name", label: "Ngân hàng" },
       { name: "loan_id", label: "Khoản vay (giải ngân)", type: "ref", ref: "loans" },
       { name: "content", label: "Nội dung", wide: true, list: true },
+    ],
+  },
+  legal_docs: {
+    table: "legal_docs", view: "legal_doc_status", mod: "ho_so", title: "Giấy tờ & hạn", noun: "giấy tờ", files: true,
+    subtitle: "Hợp đồng, bảo hành, giấy phép lưu hành, kiểm định, CO/CQ, catalogue – tự nhắc trước khi hết hạn",
+    order: { col: "expiry_date", asc: true },
+    status: {
+      field: "state",
+      labels: { het_han: "Hết hạn", sap_het: "Sắp hết hạn", con_han: "Còn hạn", khong_han: "Không thời hạn" },
+      tones: { het_han: tone.red, sap_het: tone.amber, con_han: tone.green, khong_han: tone.slate },
+    },
+    fields: [
+      { name: "code", label: "Mã", list: true },
+      { name: "kind", label: "Loại", type: "select", required: true, list: true, def: "hop_dong",
+        options: { hop_dong: "Hợp đồng", bao_hanh: "Bảo hành", giay_phep: "Giấy phép lưu hành / số đăng ký", kiem_dinh: "Hiệu chuẩn / kiểm định", co_cq: "CO / CQ", catalogue: "Catalogue / tài liệu kỹ thuật", khac: "Khác" } },
+      { name: "title", label: "Tên giấy tờ", required: true, wide: true, list: true },
+      { name: "doc_no", label: "Số hiệu", list: true },
+      { name: "customer_id", label: "Khách hàng", type: "ref", ref: "customers", list: true },
+      { name: "supplier_id", label: "Nhà cung cấp", type: "ref", ref: "suppliers" },
+      { name: "product_id", label: "Hàng hóa (dùng cho hồ sơ thầu)", type: "ref", ref: "product_services" },
+      { name: "device_id", label: "Thiết bị", type: "ref", ref: "devices" },
+      { name: "issue_date", label: "Ngày cấp / ký", type: "date" },
+      { name: "expiry_date", label: "Ngày hết hạn", type: "date", list: true },
+      { name: "days_left", label: "Còn (ngày)", type: "number", list: true, readonly: true },
+      { name: "remind_days", label: "Nhắc trước (ngày)", type: "number", def: "30" },
+      { name: "owner_id", label: "Người phụ trách (nhận nhắc hạn)", type: "ref", ref: "profiles" },
+      { name: "note", label: "Ghi chú", type: "textarea", wide: true },
     ],
   },
   bank_lines: {

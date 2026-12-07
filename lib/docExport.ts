@@ -118,11 +118,14 @@ async function addElement(pdf: Pdf, el: HTMLElement, first: boolean, pad: number
 }
 
 // Tải PDF từ các tờ giấy (mỗi phần tử bắt đầu trang mới)
-export async function elementsToPdf(els: HTMLElement[], fileName: string, landscape = false) {
+export async function elementsToPdfBlob(els: HTMLElement[], landscape = false): Promise<Blob> {
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: landscape ? "landscape" : "portrait", compress: true });
   for (let i = 0; i < els.length; i++) await addElement(pdf, els[i], i === 0, 12);
-  await saveBlob(pdf.output("blob"), fileName.endsWith(".pdf") ? fileName : `${fileName}.pdf`);
+  return pdf.output("blob");
+}
+export async function elementsToPdf(els: HTMLElement[], fileName: string, landscape = false) {
+  await saveBlob(await elementsToPdfBlob(els, landscape), fileName.endsWith(".pdf") ? fileName : `${fileName}.pdf`);
 }
 
 // Tải Word: Word mở được tệp HTML lưu đuôi .doc (giữ bảng, chữ đậm, căn lề)
