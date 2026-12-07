@@ -7,6 +7,7 @@ import { toast } from "@/components/Toaster";
 import { brand } from "@/config/brand";
 import { elementsToPdf, mountHtml, plainName as plain, printHtml, saveBlob } from "@/lib/docExport";
 import { writeTable } from "@/lib/excel";
+import { confirmSpelling } from "@/components/SpellCheck";
 
 type Cell = string | number;
 
@@ -69,11 +70,13 @@ export function PrintPreview({ title, subtitle, header, rows, fileName, landscap
 
   const [busy, setBusy] = useState("");
   const name = plain(fileName.replace(/\.\w+$/, ""));
+  const texts = () => [title, subtitle, ...header, ...rows.flat()];
   const job = (kind: string, fn: () => Promise<void>) => async () => {
+    if (!(await confirmSpelling(texts(), `tải ${kind}`))) return;
     setBusy(kind);
     try { await fn(); } catch { toast(`Không tạo được file ${kind}`, true); } finally { setBusy(""); }
   };
-  const print = () => printHtml(sheetHtml(props));
+  const print = async () => { if (await confirmSpelling(texts(), "in")) printHtml(sheetHtml(props)); };
   const word = job("Word", () => saveBlob(new Blob(["﻿" + sheetHtml(props)], { type: "application/msword" }), `${name}.doc`));
   const pdf = job("PDF", async () => {
     const f = await mountHtml(sheetHtml({ ...props, pdf: true }), land ? 297 : 210);
