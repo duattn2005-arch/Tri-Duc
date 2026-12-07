@@ -158,13 +158,13 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
             );
           })}
         </nav>
-        {/* Chân thanh bên: dòng 1 ảnh + tên (vai trò xem trong menu tài khoản / rê chuột), dòng 2 các nút nhỏ */}
-        <div className={`border-t border-line p-2.5 flex flex-col items-center gap-1 ${collapsed ? "" : "lg:items-stretch"}`}>
-          <button type="button" onClick={() => setMenu(true)} className="flex items-center gap-2.5 rounded-xl p-1.5 hover:bg-soft transition text-left min-w-0" aria-label="Tài khoản" title={`${user.name} · ${user.role}`}>
+        {/* Chân thanh bên: ảnh + tên và các nút nhỏ trên cùng 1 dòng (thu gọn thì xếp dọc) */}
+        <div className={`border-t border-line p-2 flex flex-col items-center gap-1 ${collapsed ? "" : "lg:flex-row lg:gap-0"}`}>
+          <button type="button" onClick={() => setMenu(true)} className={`flex items-center gap-2 rounded-xl p-1 hover:bg-soft transition text-left min-w-0 ${collapsed ? "" : "lg:flex-1"}`} aria-label="Tài khoản" title={`${user.name} · ${user.role}`}>
             <UserBadge user={user} size={28} />
             <span className={`min-w-0 flex-1 text-sm font-semibold whitespace-nowrap overflow-hidden text-ellipsis ${showWide}`}>{user.name}</span>
           </button>
-          <div className={`flex flex-col items-center gap-1 ${collapsed ? "" : "lg:flex-row lg:justify-end"}`}>
+          <div className={`flex flex-col items-center gap-1 ${collapsed ? "" : "lg:flex-row lg:gap-0 lg:shrink-0"}`}>
           <ThemeButton className="w-9 h-9 hover:bg-soft" />
           <DensityButton className="hidden lg:inline-flex w-9 h-9 hover:bg-soft" />
           <button type="button" onClick={toggleCollapsed} className="hidden lg:inline-flex w-9 h-9 items-center justify-center rounded-2xl text-muted hover:text-primary hover:bg-soft transition" aria-label={collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"} title={collapsed ? "Mở rộng" : "Thu gọn"}>
