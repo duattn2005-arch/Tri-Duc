@@ -29,7 +29,7 @@ test.describe("Giao diện & điều hướng", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Tổng quan: KPI và bảng phiếu khớp dữ liệu seed", async ({ page }) => {
+  test("Tổng quan: KPI và biểu đồ khớp dữ liệu seed", async ({ page }) => {
     await login(page, "admin@triduc.vn");
     const kpi = (label: string | RegExp) => page.locator("a.card").filter({ has: page.locator("p", { hasText: label }) }).first();
     // Seed: 5 phiếu mở, 1 hoàn thành trong tháng, 6 thiết bị (1 không có phiếu mở)
@@ -37,16 +37,11 @@ test.describe("Giao diện & điều hướng", () => {
     await expect(kpi(/^Hoàn thành T\d+$/)).toContainText("1");
     await expect(kpi("Thiết bị đang hoạt động")).toContainText("trên 6 thiết bị");
     await expect(kpi("Phiếu đang mở")).toHaveAttribute("href", "/phieu?trang_thai=mo");
-    // Bảng phiếu gần đây: tab lọc + tìm kiếm
-    const table = page.locator("section[aria-labelledby='recent-h']");
-    const rows = table.locator("a[href^='/phieu/3']:visible");
-    await expect(rows).toHaveCount(6);
-    await table.getByRole("tab", { name: /Đang sửa/ }).click();
-    await expect(rows).toHaveCount(1);
-    await expect(table).toContainText("Máy thở");
-    await table.getByRole("tab", { name: /Tất cả/ }).click();
-    await table.getByLabel("Tìm trong phiếu gần đây").fill("sieu am");
-    await expect(rows).toHaveCount(1);
+    // Tổng quan toàn biểu đồ: đủ các ô biểu đồ, có hình vẽ
+    for (const t of ["Biến động phiếu theo ngày", "Phiếu theo trạng thái", "Thiết bị theo tình trạng", "Số phiếu theo khách hàng", "Phiếu theo tháng"]) {
+      await expect(page.locator("h2", { hasText: t }).first()).toBeVisible();
+    }
+    await expect(page.locator(".recharts-surface").first()).toBeVisible();
   });
 
   test("Tạo phiếu mới từ Tổng quan mở form tạo phiếu", async ({ page }) => {

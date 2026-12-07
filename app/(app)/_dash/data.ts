@@ -28,6 +28,12 @@ export type DashData = {
   techs: { id: string; name: string; avatar: string | null; state: "repair" | "busy" | "free"; open: number; done: number }[] | null;
   rows: Row[];
   today: { id: string; time: string; title: string; tech: string; place: string; live: boolean; status: TicketStatus }[];
+  // Biểu đồ (trang Tổng quan dạng toàn biểu đồ)
+  daily: { d: string; label: string; created: number; done: number }[]; // 60 ngày gần nhất
+  byStatus: { k: TicketStatus; n: number }[]; // phiếu tạo trong 90 ngày, theo trạng thái hiện tại (trừ hủy)
+  byPriority: { k: Priority; n: number }[]; // phiếu đang mở theo mức độ
+  byCustomer: { name: string; n: number }[]; // 90 ngày, 8 khách nhiều nhất + "Khác"
+  topDevices: { name: string; n: number }[]; // thiết bị sửa nhiều nhất 90 ngày
 };
 
 const rank: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
@@ -123,7 +129,30 @@ export function buildDashboard(
   const scheduledToday = tickets.filter((t) => t.status !== "cancelled" && t.scheduled_start && dayKey(t.scheduled_start) === today)
     .sort((a, b) => a.scheduled_start!.localeCompare(b.scheduled_start!));
 
+  // Số liệu biểu đồ
+  const since90 = now - 90 * DAY;
+  const recent = tickets.filter((t) => t.status !== "cancelled" && ms(t.created_at) > since90);
+  const doneByDay = new Map<string, number>();
+  for (const x of doneDays) doneByDay.set(x.d, (doneByDay.get(x.d) ?? 0) + 1);
+  const createdByDay = new Map<string, number>();
+  for (const t of tickets) { const d = dayKey(t.created_at); createdByDay.set(d, (createdByDay.get(d) ?? 0) + 1); }
+  const daily = Array.from({ length: 60 }, (_, i) => {
+    const d = addDay(today, i - 59);
+    return { d, label: `${+d.slice(8)}/${+d.slice(5, 7)}`, created: createdByDay.get(d) ?? 0, done: doneByDay.get(d) ?? 0 };
+  });
+  const tally = (keys: string[]) => { const m = new Map<string, number>(); for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+  const top = (pairs: [string, number][], k: number) => {
+    const head = pairs.slice(0, k).map(([name, n]) => ({ name, n }));
+    const rest = pairs.slice(k).reduce((a, [, n]) => a + n, 0);
+    return rest ? [...head, { name: "Khác", n: rest }] : head;
+  };
+  const byStatus = (["new", "assigned", "in_progress", "waiting_parts", "done"] as TicketStatus[]).map((k) => ({ k, n: recent.filter((t) => t.status === k).length }));
+  const byPriority = (["urgent", "high", "normal", "low"] as Priority[]).map((k) => ({ k, n: open.filter((t) => t.priority === k).length }));
+  const byCustomer = top(tally(recent.map((t) => t.customers?.name ?? "Chưa ghi khách")), 8);
+  const topDevices = top(tally(recent.filter((t) => t.device_id).map((t) => devName.get(t.device_id!)?.name ?? t.devices?.name ?? "Thiết bị")), 8).filter((x) => x.name !== "Khác");
+
   return {
+    daily, byStatus, byPriority, byCustomer, topDevices,
     kpi: {
       open: { n: openN, delta: openN - count(openAt, now - 7 * DAY), sub: "so với 7 ngày trước" },
       overdue: { n: overdueN, delta: overdueN - count(overdueAt, now - 7 * DAY), sub: "so với 7 ngày trước" },
