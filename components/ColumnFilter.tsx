@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { matcher } from "@/lib/search";
-import { ArrowDownAZ, ArrowUpZA, ChevronDown, Filter, FilterX } from "lucide-react";
+import { ArrowDownAZ, ArrowUpZA, ChevronDown, ChevronLeft, ChevronRight, Filter, FilterX } from "lucide-react";
 
 // Bộ lọc cột kiểu AutoFilter của Excel cho bảng DataTable (máy tính): nút ▾ ở tiêu đề cột → sắp xếp, tìm, tick giá trị.
 // Lọc ngay trên trình duyệt theo chữ đang hiện trong ô; nhiều cột lọc cùng lúc (AND). Trạng thái giữ theo bảng, tự áp lại khi bảng tải lại.
@@ -129,6 +129,9 @@ function Popup({ table, col, anchor, onClose }: { table: HTMLTableElement; col: 
   const [range, setRange] = useState<Range>(() => s.ranges.get(col) ?? { from: "", to: "" });
   const inRange = (v: string, r: Range) => { const d = isoOf(v); return !!d && (!r.from || d >= r.from) && (!r.to || d <= r.to); };
   // Chọn khoảng: tick đúng các ngày trong khoảng. Chỉ chọn "Từ ngày" thì Đến ngày = cùng ngày (lọc đúng 1 ngày)
+  const dayCounts = new Map<string, number>();
+  if (isDate) for (const v of values) { const d = isoOf(v); if (d) dayCounts.set(d, (dayCounts.get(d) ?? 0) + (counts.get(v) ?? 0)); }
+  const [showList, setShowList] = useState(!isDate);
   const pickRange = (r: Range) => { setRange(r); setPicked(new Set(values.filter((v) => inRange(v, r)))); };
 
   const rect = anchor.getBoundingClientRect();
@@ -161,7 +164,7 @@ function Popup({ table, col, anchor, onClose }: { table: HTMLTableElement; col: 
   const item = "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-soft";
 
   return createPortal(
-    <div ref={box} style={{ position: "fixed", top: rect.bottom + 4, left, zIndex: 70 }}
+    <div ref={box} style={{ position: "fixed", top: rect.bottom + 4, left, zIndex: 70, maxHeight: window.innerHeight - rect.bottom - 12, overflowY: "auto" }}
       className="w-[280px] rounded-md border border-line bg-white p-2 text-[13px] font-normal text-fg shadow-lg dark:bg-slate-900">
       <button type="button" className={item} onClick={() => sort(1)}><ArrowDownAZ className="h-4 w-4 text-muted" />Sắp xếp A → Z (nhỏ → lớn)</button>
       <button type="button" className={item} onClick={() => sort(-1)}><ArrowUpZA className="h-4 w-4 text-muted" />Sắp xếp Z → A (lớn → nhỏ)</button>
@@ -169,19 +172,14 @@ function Popup({ table, col, anchor, onClose }: { table: HTMLTableElement; col: 
       <div className="my-1.5 border-t border-line" />
       {isDate && (
         <div className="mb-2 space-y-1.5">
-          <div className="grid grid-cols-2 gap-1.5">
-            <label className="block"><span className="text-xs text-muted">Từ ngày</span>
-              <input type="date" className="input h-8 text-[13px]" value={range.from} max={range.to || undefined}
-                onChange={(e) => pickRange({ from: e.target.value, to: !range.to || range.to < e.target.value ? e.target.value : range.to })} /></label>
-            <label className="block"><span className="text-xs text-muted">Đến ngày</span>
-              <input type="date" className="input h-8 text-[13px]" value={range.to} min={range.from || undefined}
-                onChange={(e) => pickRange({ from: range.from || e.target.value, to: e.target.value })} /></label>
-          </div>
+          <MonthGrid range={range} has={dayCounts} onPick={pickRange} />
           <div className="flex flex-wrap gap-1">
             {presets.map(([label, r]) => <button key={label} type="button" className="rounded border border-line px-2 py-0.5 text-xs hover:border-primary hover:text-primary" onClick={() => quick(r())}>{label}</button>)}
           </div>
         </div>
       )}
+      {isDate && <button type="button" className="mb-1 text-xs text-primary hover:underline" onClick={() => setShowList((x) => !x)}>{showList ? "Ẩn danh sách từng ngày" : "Chọn từng ngày theo danh sách"}</button>}
+      {showList && <>
       <input autoFocus={!isDate} className="input h-8 text-[13px]" placeholder="Tìm" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="mt-1.5 max-h-60 overflow-y-auto rounded border border-line py-1">
         <label className="flex items-center gap-2 px-2 py-1 font-medium">
@@ -196,11 +194,62 @@ function Popup({ table, col, anchor, onClose }: { table: HTMLTableElement; col: 
         ))}
         {!shown.length && <p className="px-2 py-1 text-muted">Không có giá trị phù hợp</p>}
       </div>
+      </>}
       <div className="mt-2 flex justify-end gap-2">
         <button type="button" className="btn-primary h-8 px-4" disabled={!picked.size} onClick={ok}>OK</button>
         <button type="button" className="btn-outline h-8 px-4" onClick={onClose}>Hủy</button>
       </div>
     </div>,
     document.body,
+  );
+}
+
+// Tờ lịch tháng dạng ô vuông: bấm 1 ô = chọn đúng ngày đó; bấm ô thứ 2 = khoảng từ ngày → ngày; bấm tên tháng = cả tháng.
+// Ngày có dữ liệu in đậm + chấm; số dòng hiện khi rê chuột.
+const WEEK = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+function MonthGrid({ range, has, onPick }: { range: Range; has: Map<string, number>; onPick: (r: Range) => void }) {
+  const latest = [...has.keys()].sort().pop();
+  const init = (range.from || latest || iso(new Date())).slice(0, 7);
+  const [ym, setYm] = useState(init); // yyyy-mm đang xem
+  const [waiting, setWaiting] = useState(false); // đã bấm ngày đầu, chờ ngày cuối
+  const [y, m] = ym.split("-").map(Number);
+  const first = new Date(y, m - 1, 1);
+  const lead = (first.getDay() + 6) % 7; // T2 đầu tuần
+  const days = new Date(y, m, 0).getDate();
+  const move = (d: number) => { const t = new Date(y, m - 1 + d, 1); setYm(iso(t).slice(0, 7)); };
+  const today = iso(new Date());
+  const click = (d: string) => {
+    if (waiting && range.from) { onPick(d < range.from ? { from: d, to: range.from } : { from: range.from, to: d }); setWaiting(false); }
+    else { onPick({ from: d, to: d }); setWaiting(true); }
+  };
+  const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`)];
+  return (
+    <div className="rounded border border-line p-1.5 select-none">
+      <div className="mb-1 flex items-center justify-between">
+        <button type="button" className="flex h-7 w-7 items-center justify-center rounded hover:bg-soft" onClick={() => move(-1)} aria-label="Tháng trước"><ChevronLeft className="h-4 w-4" /></button>
+        <button type="button" className="rounded px-2 py-0.5 font-semibold hover:bg-soft" title="Chọn cả tháng"
+          onClick={() => { onPick({ from: `${ym}-01`, to: `${ym}-${String(days).padStart(2, "0")}` }); setWaiting(false); }}>Tháng {m}/{y}</button>
+        <button type="button" className="flex h-7 w-7 items-center justify-center rounded hover:bg-soft" onClick={() => move(1)} aria-label="Tháng sau"><ChevronRight className="h-4 w-4" /></button>
+      </div>
+      <div className="grid grid-cols-7 gap-0.5 text-center">
+        {WEEK.map((w) => <span key={w} className={`py-0.5 text-[11px] font-semibold ${w === "CN" ? "text-danger" : "text-muted"}`}>{w}</span>)}
+        {cells.map((d, i) => {
+          if (!d) return <span key={`e${i}`} />;
+          const n = has.get(d) ?? 0;
+          const edge = d === range.from || d === range.to;
+          const inside = !!range.from && !!range.to && d > range.from && d < range.to;
+          return (
+            <button key={d} type="button" onClick={() => click(d)} title={n ? `${n} dòng` : "Không có dữ liệu"}
+              className={`relative h-8 rounded border text-[13px] tabular-nums transition ${edge ? "border-primary bg-primary font-bold text-white" : inside ? "border-primary-line bg-primary-soft text-primary-strong" : "border-line hover:border-primary"} ${!edge && !inside && n ? "font-bold text-fg" : ""} ${!edge && !inside && !n ? "text-subtle" : ""} ${d === today && !edge ? "ring-1 ring-primary" : ""}`}>
+              {Number(d.slice(8))}
+              {n > 0 && <span className={`absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${edge ? "bg-white" : "bg-primary"}`} />}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-1 text-[11px] text-muted">
+        {range.from ? (range.from === range.to ? <>Ngày <b className="text-fg">{range.from.split("-").reverse().join("/")}</b>{waiting && " · bấm ngày khác để chọn khoảng"}</> : <>Từ <b className="text-fg">{range.from.split("-").reverse().join("/")}</b> đến <b className="text-fg">{range.to.split("-").reverse().join("/")}</b></>) : "Bấm 1 ngày, hoặc 2 ngày để chọn khoảng"}
+      </p>
+    </div>
   );
 }
