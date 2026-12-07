@@ -1,6 +1,6 @@
 import { Check, CircleDollarSign, FolderOpen, Layers, Pencil, Plus, Trash2, X } from "lucide-react";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
-import { ListToolbar } from "@/components/ListToolbar";
+import { ListToolbar, SearchInput } from "@/components/ListToolbar";
 import { PageHeader } from "@/components/PageHeader";
 import { PrintPreview } from "@/components/PrintPreview";
 import { MiniStat } from "@/components/StatTiles";
@@ -150,6 +150,14 @@ export async function RecordPage({ res: key, params, path, actions, above, rowAc
         </>}
       />
       {above}
+      {/* Không có lọc trạng thái: số liệu + ô tìm chung 1 dòng (đỡ trống bên phải) */}
+      {!st ? (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-3">
+          <div className="flex w-full sm:w-auto sm:flex-1 sm:max-w-md"><SearchInput placeholder={`Tìm ${res.noun}…`} /></div>
+          <span className="text-sm text-muted">Tổng số {res.noun}: <b className="text-fg tabular-nums">{all.length}</b></span>
+          {res.sum && <span className="text-sm text-muted">Tổng {res.fields.find((f) => f.name === res.sum)?.label.toLowerCase()}: <b className="text-fg tabular-nums">{fmtVND(total)}</b></span>}
+        </div>
+      ) : <>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <MiniStat label={`Tổng số ${res.noun}`} value={all.length} icon={Layers} tone="primary" href={link({ trang_thai: undefined })} />
         {res.sum && <MiniStat label={`Tổng ${res.fields.find((f) => f.name === res.sum)?.label.toLowerCase()}`} value={fmtVND(total)} note={`${rows.length} dòng đang lọc`} icon={CircleDollarSign} tone="emerald" />}
@@ -166,6 +174,7 @@ export async function RecordPage({ res: key, params, path, actions, above, rowAc
           </label>
         )}
       />
+      </>}
       <FilterChips chips={[
         q && { label: `Tìm: ${q}`, href: link({ q: undefined }) },
         trang_thai && st && { label: st.labels[trang_thai] ?? trang_thai, href: link({ trang_thai: undefined }) },
