@@ -158,14 +158,11 @@ export function AppShell({ children, user, account, unread = 0 }: { children: Re
             );
           })}
         </nav>
-        {/* Chân thanh bên: dòng 1 tài khoản (tên + vai trò mỗi thứ 1 dòng), dòng 2 các nút nhỏ – không chen chúc */}
+        {/* Chân thanh bên: dòng 1 ảnh + tên (vai trò xem trong menu tài khoản / rê chuột), dòng 2 các nút nhỏ */}
         <div className={`border-t border-line p-2.5 flex flex-col items-center gap-1 ${collapsed ? "" : "lg:items-stretch"}`}>
           <button type="button" onClick={() => setMenu(true)} className="flex items-center gap-2.5 rounded-xl p-1.5 hover:bg-soft transition text-left min-w-0" aria-label="Tài khoản" title={`${user.name} · ${user.role}`}>
-            <UserBadge user={user} size={32} />
-            <span className={`min-w-0 flex-1 ${showWide}`}>
-              <span className="block text-sm font-semibold leading-tight whitespace-nowrap overflow-hidden text-ellipsis">{user.name}</span>
-              <span className="block text-xs text-muted leading-tight whitespace-nowrap overflow-hidden text-ellipsis">{user.role}</span>
-            </span>
+            <UserBadge user={user} size={28} />
+            <span className={`min-w-0 flex-1 text-sm font-semibold whitespace-nowrap overflow-hidden text-ellipsis ${showWide}`}>{user.name}</span>
           </button>
           <div className={`flex flex-col items-center gap-1 ${collapsed ? "" : "lg:flex-row lg:justify-end"}`}>
           <ThemeButton className="w-9 h-9 hover:bg-soft" />
