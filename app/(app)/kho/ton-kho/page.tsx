@@ -12,7 +12,7 @@ import { DataTable, Pill } from "@/components/ui";
 import { canStock, getProfile, isStockKeeper } from "@/lib/auth";
 import { dayKey } from "@/lib/format";
 import { fmtVND, productKindLabel } from "@/lib/sales";
-import { daysLeftLabel, daysLeftStyle, expiryState, fmtQty, loadLots, loadStock, loadSuppliers, loadWarehouses, monthEnd, monthStart, type Lot, type StockItem } from "@/lib/stock";
+import { daysLeftLabel, daysLeftStyle, daysLeftTitle, expiryState, fmtQty, loadLots, loadStock, loadSuppliers, loadWarehouses, monthEnd, monthStart, type Lot, type StockItem } from "@/lib/stock";
 import { ExportExcel } from "@/components/ExportExcel";
 import { LOSS_REASON } from "@/lib/stock-labels";
 import { saveStockCount, saveStockSetting } from "../actions";
@@ -124,17 +124,17 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
         tone={(i) => (i.below || (i.qty <= 0 && i.min_stock > 0) ? "danger" : i.daysLeft != null && i.daysLeft < 30 ? "warn" : null)}
         empty={all.length ? "Không có mặt hàng phù hợp" : "Chưa có hàng hóa. Thêm ở mục Hàng hóa & dịch vụ."}
         columns={[
-          { header: "Mặt hàng", cell: (i) => <span><span className="block font-semibold leading-snug">{i.name}</span><span className="font-mono text-xs text-primary-strong">{i.code}</span> <span className="text-xs text-muted">· {i.unit} · {productKindLabel[i.kind]}</span></span> },
-          { header: "Tồn đầu kỳ", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.opening) },
-          { header: "Tổng nhập", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.qty_in) },
-          { header: "Tổng xuất", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.qty_out) },
-          { header: "Tồn sổ kho KT", label: true, className: "text-right", cell: (i) => <Level i={i} /> },
-          { header: "Tồn kho hiện tại", label: true, className: "text-right tabular-nums", cell: (i) => (i.counted_at ? fmtQty(i.actual) : <span className="text-subtle" title="Chưa kiểm kê: coi như bằng tồn sổ">{fmtQty(i.actual)}</span>) },
-          { header: "Lệch chờ XL hủy", label: true, className: "text-right tabular-nums", cell: (i) => (i.loss ? <b className={i.loss > 0 ? "text-danger" : "text-amber-700"} title={i.loss < 0 ? "Thực tế nhiều hơn sổ" : undefined}>{fmtQty(i.loss)}</b> : <span className="text-subtle">—</span>) },
-          { header: "Giá trị lệch", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => (i.loss ? fmtVND(i.loss_value) : <span className="text-subtle">—</span>) },
-          { header: "Tồn tối thiểu", label: true, className: "text-right tabular-nums", cell: (i) => (i.min_stock ? fmtQty(i.min_stock) : <span className="text-subtle">—</span>) },
+          { header: "Mặt hàng", cell: (i) => <span className="block min-w-[13rem]"><span className="block font-semibold leading-snug">{i.name}</span><span className="font-mono text-xs text-primary-strong">{i.code}</span> <span className="text-xs text-muted">· {i.unit} · {productKindLabel[i.kind]}</span></span> },
+          { header: "Tồn đầu", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.opening) },
+          { header: "Nhập", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.qty_in) },
+          { header: "Xuất", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.qty_out) },
+          { header: "Tồn sổ KT", label: true, className: "text-right", cell: (i) => <Level i={i} /> },
+          { header: "Tồn thực", label: true, className: "text-right tabular-nums", cell: (i) => (i.counted_at ? fmtQty(i.actual) : <span className="text-subtle" title="Chưa kiểm kê: coi như bằng tồn sổ">{fmtQty(i.actual)}</span>) },
+          { header: "Lệch", label: true, className: "text-right tabular-nums", cell: (i) => (i.loss ? <b className={i.loss > 0 ? "text-danger" : "text-amber-700"} title={i.loss < 0 ? "Thực tế nhiều hơn sổ" : undefined}>{fmtQty(i.loss)}</b> : <span className="text-subtle">—</span>) },
+          { header: "GT lệch", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => (i.loss ? fmtVND(i.loss_value) : <span className="text-subtle">—</span>) },
+          { header: "Tối thiểu", label: true, className: "text-right tabular-nums", cell: (i) => (i.min_stock ? fmtQty(i.min_stock) : <span className="text-subtle">—</span>) },
           { header: "Giá trị tồn", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => fmtVND(i.value) },
-          { header: "Dự kiến hết", mobile: "badge", cell: (i) => <Pill className={daysLeftStyle(i)}>{daysLeftLabel(i)}</Pill> },
+          { header: "Dự kiến hết", mobile: "badge", cell: (i) => <span title={daysLeftTitle(i)}><Pill className={daysLeftStyle(i)}>{daysLeftLabel(i)}</Pill></span> },
           ...(keeper ? [{ header: "Thao tác", cell: (i: StockItem) => (
             <span className="inline-flex gap-1.5">
             <Modal title={`Kiểm kê · ${i.code}`} triggerClassName="btn-outline px-2.5" label="Kiểm kê" trigger={<><ClipboardCheck className="w-4 h-4" /><span className="lg:sr-only">Kiểm kê</span></>}>
@@ -168,14 +168,11 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   );
 }
 
-// Số tồn + thanh mức so với định mức (đỏ khi dưới tồn tối thiểu)
+// Số tồn (đỏ khi dưới tồn tối thiểu); mức so với định mức hiện khi rê chuột
 function Level({ i }: { i: StockItem }) {
   const pct = i.min_stock ? Math.min(100, (Math.max(i.qty, 0) / (i.min_stock * 2)) * 100) : 100;
   return (
-    <span className="inline-flex flex-col items-end gap-1 min-w-16">
-      <b className={`tabular-nums ${i.below ? "text-danger" : ""}`}>{fmtQty(i.qty)}</b>
-      {i.min_stock > 0 && <span className="w-16 h-1.5 rounded-full bg-soft overflow-hidden"><span className={`block h-full rounded-full ${i.below ? "bg-danger" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} /></span>}
-    </span>
+    <b className={`tabular-nums ${i.below ? "text-danger" : ""}`} title={i.min_stock ? `${Math.round(pct / 2)}% so với 2 lần tồn tối thiểu${i.below ? " – dưới tồn tối thiểu" : ""}` : undefined}>{fmtQty(i.qty)}</b>
   );
 }
 

@@ -18,7 +18,10 @@ export const monthEnd = (ym: string) => {
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 };
 export const daysLeftLabel = (it: StockItem) =>
-  it.qty <= 0 ? "Đã hết" : it.daysLeft == null ? "Không xuất 90 ngày" : it.daysLeft < 1 ? "Dưới 1 ngày" : `~${Math.floor(it.daysLeft)} ngày`;
+  it.qty <= 0 ? "Đã hết" : it.daysLeft == null ? "Không xuất" : it.daysLeft < 1 ? "Dưới 1 ngày" : it.daysLeft > 365 ? "> 1 năm" : `~${Math.floor(it.daysLeft)} ngày`;
+// Giải thích đầy đủ khi rê chuột (nhãn ngắn để bảng gọn)
+export const daysLeftTitle = (it: StockItem) =>
+  it.qty <= 0 ? "Đã hết hàng" : it.daysLeft == null ? "Không xuất trong 90 ngày gần nhất: không ước được ngày hết" : `Ước còn ${Math.floor(it.daysLeft)} ngày theo mức xuất 90 ngày gần nhất`;
 export const daysLeftStyle = (it: StockItem) =>
   it.qty <= 0 || (it.daysLeft != null && it.daysLeft < 7) ? "bg-danger-soft text-danger border-danger/30"
     : it.daysLeft != null && it.daysLeft < 30 ? "bg-amber-50 text-amber-700 border-amber-200"
