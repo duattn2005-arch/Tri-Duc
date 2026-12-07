@@ -8,7 +8,8 @@ import { ArrowDownAZ, ArrowUpZA, ChevronDown, Filter, FilterX } from "lucide-rea
 // Bộ lọc cột kiểu AutoFilter của Excel cho bảng DataTable (máy tính): nút ▾ ở tiêu đề cột → sắp xếp, tìm, tick giá trị.
 // Lọc ngay trên trình duyệt theo chữ đang hiện trong ô; nhiều cột lọc cùng lúc (AND). Trạng thái giữ theo bảng, tự áp lại khi bảng tải lại.
 
-type State = { filters: Map<number, Set<string>>; sort?: { col: number; dir: 1 | -1 } };
+type Range = { from: string; to: string }; // yyyy-mm-dd (ô date)
+type State = { filters: Map<number, Set<string>>; ranges: Map<number, Range>; sort?: { col: number; dir: 1 | -1 } };
 const states = new WeakMap<HTMLTableElement, State>();
 const watched = new WeakSet<HTMLTableElement>();
 const applying = new WeakSet<HTMLTableElement>();
@@ -16,7 +17,7 @@ const EMPTY = "(Trống)";
 
 const stateOf = (t: HTMLTableElement) => {
   let s = states.get(t);
-  if (!s) states.set(t, (s = { filters: new Map() }));
+  if (!s) states.set(t, (s = { filters: new Map(), ranges: new Map() }));
   return s;
 };
 const bodyRows = (t: HTMLTableElement) => [...(t.tBodies[0]?.rows ?? [])].filter((r) => r.cells.length > 1);
@@ -29,6 +30,22 @@ function sortKey(v: string): number | string {
   if (/^-?[\d.,\s]+(₫|đ|%)?$/.test(v) && /\d/.test(v)) return Number(v.replace(/[^\d,-]/g, "").replace(",", "."));
   return v.toLocaleLowerCase("vi");
 }
+// Ngày dd/mm/yyyy ở đầu ô → "yyyy-mm-dd" (so được với ô date), không phải ngày → null
+const isoOf = (v: string) => {
+  const d = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return d ? `${d[3]}-${d[2].padStart(2, "0")}-${d[1].padStart(2, "0")}` : null;
+};
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+// Nút chọn nhanh khoảng ngày
+const presets: [string, () => Range][] = [
+  ["Hôm nay", () => { const t = iso(new Date()); return { from: t, to: t }; }],
+  ["Hôm qua", () => { const d = new Date(); d.setDate(d.getDate() - 1); const t = iso(d); return { from: t, to: t }; }],
+  ["7 ngày qua", () => { const d = new Date(); d.setDate(d.getDate() - 6); return { from: iso(d), to: iso(new Date()) }; }],
+  ["Tháng này", () => { const d = new Date(); return { from: iso(new Date(d.getFullYear(), d.getMonth(), 1)), to: iso(new Date(d.getFullYear(), d.getMonth() + 1, 0)) }; }],
+  ["Tháng trước", () => { const d = new Date(); return { from: iso(new Date(d.getFullYear(), d.getMonth() - 1, 1)), to: iso(new Date(d.getFullYear(), d.getMonth(), 0)) }; }],
+  ["Năm nay", () => { const y = new Date().getFullYear(); return { from: `${y}-01-01`, to: `${y}-12-31` }; }],
+];
+
 const compare = (a: string, b: string) => {
   const x = sortKey(a), y = sortKey(b);
   if (a === EMPTY) return 1;
@@ -106,6 +123,13 @@ function Popup({ table, col, anchor, onClose }: { table: HTMLTableElement; col: 
   const box = useRef<HTMLDivElement>(null);
   const shown = q ? values.filter(matcher(q)) : values;
   const allOn = shown.every((v) => picked.has(v));
+  // Cột ngày (đa số ô là dd/mm/yyyy): thêm ô Từ ngày – Đến ngày + nút chọn nhanh
+  const dated = values.filter((v) => v !== EMPTY);
+  const isDate = dated.length > 0 && dated.filter((v) => isoOf(v)).length >= dated.length * 0.8;
+  const [range, setRange] = useState<Range>(() => s.ranges.get(col) ?? { from: "", to: "" });
+  const inRange = (v: string, r: Range) => { const d = isoOf(v); return !!d && (!r.from || d >= r.from) && (!r.to || d <= r.to); };
+  // Chọn khoảng: tick đúng các ngày trong khoảng. Chỉ chọn "Từ ngày" thì Đến ngày = cùng ngày (lọc đúng 1 ngày)
+  const pickRange = (r: Range) => { setRange(r); setPicked(new Set(values.filter((v) => inRange(v, r)))); };
 
   const rect = anchor.getBoundingClientRect();
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - 288));
@@ -126,9 +150,14 @@ function Popup({ table, col, anchor, onClose }: { table: HTMLTableElement; col: 
     // Đang tìm: chỉ giữ giá trị khớp ô tìm (như Excel)
     const keep = new Set([...picked].filter((v) => !q || shown.includes(v)));
     if (keep.size === values.length) s.filters.delete(col); else s.filters.set(col, keep);
+    if (isDate && (range.from || range.to) && s.filters.has(col)) s.ranges.set(col, range); else s.ranges.delete(col);
     done();
   };
-  const clear = () => { s.filters.delete(col); if (s.sort?.col === col) s.sort = undefined; done(); };
+  const quick = (r: Range) => {
+    const keep = new Set(values.filter((v) => inRange(v, r)));
+    s.filters.set(col, keep); s.ranges.set(col, r); done();
+  };
+  const clear = () => { s.filters.delete(col); s.ranges.delete(col); if (s.sort?.col === col) s.sort = undefined; done(); };
   const item = "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-soft";
 
   return createPortal(
@@ -138,7 +167,22 @@ function Popup({ table, col, anchor, onClose }: { table: HTMLTableElement; col: 
       <button type="button" className={item} onClick={() => sort(-1)}><ArrowUpZA className="h-4 w-4 text-muted" />Sắp xếp Z → A (lớn → nhỏ)</button>
       <button type="button" className={`${item} disabled:opacity-40`} disabled={!s.filters.has(col) && s.sort?.col !== col} onClick={clear}><FilterX className="h-4 w-4 text-muted" />Xóa lọc cột này</button>
       <div className="my-1.5 border-t border-line" />
-      <input autoFocus className="input h-8 text-[13px]" placeholder="Tìm" value={q} onChange={(e) => setQ(e.target.value)} />
+      {isDate && (
+        <div className="mb-2 space-y-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
+            <label className="block"><span className="text-xs text-muted">Từ ngày</span>
+              <input type="date" className="input h-8 text-[13px]" value={range.from} max={range.to || undefined}
+                onChange={(e) => pickRange({ from: e.target.value, to: !range.to || range.to < e.target.value ? e.target.value : range.to })} /></label>
+            <label className="block"><span className="text-xs text-muted">Đến ngày</span>
+              <input type="date" className="input h-8 text-[13px]" value={range.to} min={range.from || undefined}
+                onChange={(e) => pickRange({ from: range.from || e.target.value, to: e.target.value })} /></label>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {presets.map(([label, r]) => <button key={label} type="button" className="rounded border border-line px-2 py-0.5 text-xs hover:border-primary hover:text-primary" onClick={() => quick(r())}>{label}</button>)}
+          </div>
+        </div>
+      )}
+      <input autoFocus={!isDate} className="input h-8 text-[13px]" placeholder="Tìm" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="mt-1.5 max-h-60 overflow-y-auto rounded border border-line py-1">
         <label className="flex items-center gap-2 px-2 py-1 font-medium">
           <input type="checkbox" checked={allOn} onChange={() => setPicked((p) => { const n = new Set(p); shown.forEach((v) => (allOn ? n.delete(v) : n.add(v))); return n; })} />
