@@ -7,6 +7,8 @@ import { ChartBox, DailyLine, DevicePie, MonthBars, PriorityPie, RankBars, Statu
 // Tổng quan dạng bảng biểu đồ (theo mẫu báo cáo người dùng gửi 07/12/2026): 4 ô số + toàn biểu đồ, ít chữ
 export function DashboardView({ data, staff }: { data: DashData; staff: boolean; products?: Product[] }) {
   const { kpi } = data;
+  // Bảng KTV chỉ hiện khi có tài khoản KTV đang hoạt động; trống thì nhường chỗ biểu đồ khác
+  const techs = data.techs?.length ? data.techs : null;
   return (
     <div className="animate-page-in max-w-[1600px] mx-auto">
       <Topbar summary={data.summary} staff={staff} />
@@ -23,16 +25,16 @@ export function DashboardView({ data, staff }: { data: DashData; staff: boolean;
         <ChartBox title="Phiếu theo trạng thái · 90 ngày" className="lg:col-span-5"><StatusPie data={data.byStatus} /></ChartBox>
 
         <ChartBox title="Thiết bị theo tình trạng" className="lg:col-span-5"><DevicePie devices={data.devices} /></ChartBox>
-        {data.techs
-          ? <ChartBox title="Kỹ thuật viên" className="lg:col-span-7"><TechTable techs={data.techs} /></ChartBox>
+        {techs
+          ? <ChartBox title="Kỹ thuật viên" className="lg:col-span-7"><TechTable techs={techs} /></ChartBox>
           : <ChartBox title="Phiếu đang mở theo mức độ" className="lg:col-span-7"><PriorityPie data={data.byPriority} /></ChartBox>}
 
         {/* 2 biểu đồ thanh ngang đặt cạnh nhau để không trống nửa phải */}
         <ChartBox title="Số phiếu theo khách hàng · 90 ngày" className="lg:col-span-6"><RankBars data={data.byCustomer} /></ChartBox>
         <ChartBox title="Thiết bị sửa nhiều nhất · 90 ngày" className="lg:col-span-6"><RankBars data={data.topDevices} /></ChartBox>
 
-        {data.techs && <ChartBox title="Phiếu đang mở theo mức độ" className="lg:col-span-5"><PriorityPie data={data.byPriority} /></ChartBox>}
-        <ChartBox title="Phiếu theo tháng" className={data.techs ? "lg:col-span-7" : "lg:col-span-12"}><MonthBars months={data.months} /></ChartBox>
+        {techs && <ChartBox title="Phiếu đang mở theo mức độ" className="lg:col-span-5"><PriorityPie data={data.byPriority} /></ChartBox>}
+        <ChartBox title="Phiếu theo tháng" className={techs ? "lg:col-span-7" : "lg:col-span-12"}><MonthBars months={data.months} /></ChartBox>
       </div>
     </div>
   );
