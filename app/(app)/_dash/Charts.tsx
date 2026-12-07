@@ -24,8 +24,9 @@ export function ChartBox({ title, className = "", children }: { title: string; c
   );
 }
 
-function Tip({ active, payload, label }: { active?: boolean; payload?: { name: string; value: number; color?: string; payload?: { fill?: string } }[]; label?: string }) {
+function Tip({ active, payload, label, full }: { active?: boolean; payload?: { name: string; value: number; color?: string; payload?: { fill?: string; name?: string } }[]; label?: string; full?: boolean }) {
   if (!active || !payload?.length) return null;
+  if (full) label = payload[0].payload?.name ?? label; // thanh ngang: tên đầy đủ thay tên viết tắt
   return (
     <div className="rounded-md bg-surface border border-line shadow-lg px-2.5 py-1.5 text-xs">
       {label && <p className="font-semibold mb-0.5">{label}</p>}
@@ -104,21 +105,21 @@ export const DevicePie = ({ devices }: { devices: DashData["devices"] }) =>
 
 // Thanh ngang xếp hạng (khách hàng, thiết bị); "Khác" tô màu nhạt
 export function RankBars({ data, unit = "phiếu" }: { data: { name: string; n: number }[]; unit?: string }) {
-  // Điện thoại: cột tên hẹp + cắt tên dài để thanh không bị bé
+  // Tên viết tắt BV/PK/TTYT/ĐK cho gọn 1 dòng (tên đủ hiện khi rê chuột); điện thoại cột tên hẹp hơn
   const [narrow, setNarrow] = useState(false);
   useEffect(() => { const q = matchMedia("(max-width: 639px)"); setNarrow(q.matches); const on = () => setNarrow(q.matches); q.addEventListener("change", on); return () => q.removeEventListener("change", on); }, []);
   if (!data.length) return <Empty bare>Chưa có dữ liệu</Empty>;
-  const max = narrow ? 22 : 34;
-  const short = (n: string) => (narrow ? n.replace(/^Bệnh viện /i, "BV ").replace(/^Phòng khám /i, "PK ").replace(/^Trung tâm Y tế /i, "TTYT ").replace(/Đa khoa /gi, "ĐK ") : n);
+  const max = narrow ? 22 : 28;
+  const short = (n: string) => (n.replace(/^Bệnh viện /i, "BV ").replace(/^Phòng khám /i, "PK ").replace(/^Trung tâm Y tế /i, "TTYT ").replace(/Đa khoa /gi, "ĐK "));
   const rows = data.map((x) => { const n = short(x.name); return { ...x, label: n.length > max ? `${n.slice(0, max - 1)}…` : n }; });
   return (
     <div style={{ height: rows.length * 30 + 24 }}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={rows} layout="vertical" margin={{ top: 0, right: 36, bottom: 0, left: 0 }} barCategoryGap={6}>
+        <BarChart data={rows} layout="vertical" margin={{ top: 0, right: 26, bottom: 0, left: 0 }} barCategoryGap={6}>
           <CartesianGrid horizontal={false} stroke="var(--c-line)" />
-          <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} tick={axis} />
-          <YAxis type="category" dataKey="label" width={narrow ? 150 : 210} tickLine={false} axisLine={false} tick={{ fontSize: narrow ? 11 : 12, fill: "var(--c-fg)" }} />
-          <Tooltip content={<Tip />} cursor={{ fill: "var(--c-soft)" }} />
+          <XAxis type="number" allowDecimals={false} domain={[0, "dataMax"]} tickLine={false} axisLine={false} tick={axis} />
+          <YAxis type="category" dataKey="label" width={narrow ? 150 : 180} tickLine={false} axisLine={false} tick={{ fontSize: narrow ? 11 : 12, fill: "var(--c-fg)" }} />
+          <Tooltip content={<Tip full />} cursor={{ fill: "var(--c-soft)" }} />
           <Bar dataKey="n" name={`Số ${unit}`} radius={[0, 4, 4, 0]} isAnimationActive={false}>
             {rows.map((x) => <Cell key={x.name} fill={x.name === "Khác" ? "#f0b429" : BAR} />)}
             <LabelList dataKey="n" position="right" fontSize={11} fill="var(--c-muted)" />
