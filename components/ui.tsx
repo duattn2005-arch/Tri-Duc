@@ -100,11 +100,12 @@ const cardTone = { danger: "border-l-4 border-l-danger", warn: "border-l-4 borde
 const ColWidths = ({ columns }: { columns: { width?: string }[] }) =>
   columns.some((c) => c.width) ? <colgroup>{columns.map((c, i) => <col key={i} style={c.width ? { width: c.width } : undefined} />)}</colgroup> : null;
 
-export function DataTable<T extends { id: string }>({ rows, columns, href, empty, emptyAction, tone }: { rows: T[]; columns: Column<T>[]; href?: (row: T) => string; empty?: string; emptyAction?: React.ReactNode; tone?: (row: T) => keyof typeof rowTone | undefined | null | false }) {
+export function DataTable<T extends { id: string }>({ rows, columns, href, empty, emptyAction, tone, dense }: { rows: T[]; columns: Column<T>[]; href?: (row: T) => string; empty?: string; emptyAction?: React.ReactNode; tone?: (row: T) => keyof typeof rowTone | undefined | null | false; dense?: boolean }) {
+  // dense: bảng nhiều cột số – ô đệm nhỏ, tiêu đề được xuống dòng để vừa màn hình không phải kéo ngang
   // Trống: máy tính vẫn hiện đủ cột + 1 dòng thông báo (như bản mẫu TRÍ ĐỨC ONE), điện thoại hiện lời nhắn gọn
   if (!rows.length) return (
     <>
-      <div className="hidden lg:block card overflow-x-auto">
+      <div className={`hidden lg:block card overflow-x-auto ${dense ? "dt-dense" : ""}`}>
         <table className={`w-full text-sm ${columns.some((c) => c.width) ? "table-fixed" : ""}`}>
           <ColWidths columns={columns} />
           <thead className="bg-soft/70"><tr>{columns.map((c) => <th key={c.header} className={`px-4 py-3 text-left text-[13px] font-medium text-muted ${c.className ?? ""}`}>{c.header}</th>)}</tr></thead>
@@ -121,7 +122,7 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
   const actions = rest.find((c) => c.header === "Thao tác");
   return (
     <>
-      <div className="hidden lg:block card overflow-x-auto">
+      <div className={`hidden lg:block card overflow-x-auto ${dense ? "dt-dense" : ""}`}>
         <table className={`w-full text-sm ${columns.some((c) => c.width) ? "table-fixed" : ""}`}>
           <ColWidths columns={columns} />
           <thead className="bg-soft/70">

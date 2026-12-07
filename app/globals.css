@@ -367,3 +367,12 @@ html, body { overscroll-behavior-y: none; }
 :root:not([data-theme="dark"]) .pill:is([class*="text-violet-"], [class*="text-purple-"], [class*="text-indigo-"], [class*="text-fuchsia-"]) { background: #7952b3; }
 :root:not([data-theme="dark"]) .pill:is([class*="text-rose-"], [class*="text-red-"], [class*="text-pink-"], [class*="text-danger"]) { background: #d9534f; }
 :root:not([data-theme="dark"]) .pill.line-through { text-decoration: line-through; }
+
+/* Bảng dày (DataTable dense, vd Tồn kho): ô đệm nhỏ, tiêu đề xuống dòng để cả bảng vừa màn hình */
+.dt-dense th, [data-density] .dt-dense th { padding: 6px 6px; vertical-align: bottom; }
+.dt-dense td, [data-density] .dt-dense td { padding: 6px 6px; }
+.dt-dense th > span { white-space: normal; align-items: flex-end; line-height: 1.25; }
+.dt-dense th > span > button { flex-shrink: 0; }
+.dt-dense th:first-child, .dt-dense td:first-child { padding-left: 10px; }
+.dt-dense .btn-outline, [data-density] .dt-dense .btn-outline { min-height: 1.75rem; padding: 0 5px; }
+.dt-dense th > span { gap: 2px; }

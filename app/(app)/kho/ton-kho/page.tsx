@@ -120,18 +120,18 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
       <FilterChips chips={chips} />
       <p className="text-xs text-muted mb-2">{rows.length !== all.length && <>Đang lọc: <b className="text-fg">{rows.length}</b> / {all.length} mã · </>}Giá trị tồn <b className="text-fg">{fmtVND(rows.reduce((s, i) => s + i.value, 0))}</b></p>
       <DataTable
+        dense
         rows={rows}
         tone={(i) => (i.below || (i.qty <= 0 && i.min_stock > 0) ? "danger" : i.daysLeft != null && i.daysLeft < 30 ? "warn" : null)}
         empty={all.length ? "Không có mặt hàng phù hợp" : "Chưa có hàng hóa. Thêm ở mục Hàng hóa & dịch vụ."}
         columns={[
-          { header: "Mặt hàng", cell: (i) => <span className="block min-w-[13rem]"><span className="block font-semibold leading-snug">{i.name}</span><span className="font-mono text-xs text-primary-strong">{i.code}</span> <span className="text-xs text-muted">· {i.unit} · {productKindLabel[i.kind]}</span></span> },
+          { header: "Mặt hàng", cell: (i) => <span className="block min-w-[10rem]"><span className="block font-semibold leading-snug">{i.name}</span><span className="font-mono text-xs text-primary-strong">{i.code}</span> <span className="text-xs text-muted">· {i.unit} · {productKindLabel[i.kind]}</span></span> },
           { header: "Tồn đầu", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.opening) },
           { header: "Nhập", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.qty_in) },
           { header: "Xuất", label: true, className: "text-right tabular-nums", cell: (i) => fmtQty(i.qty_out) },
           { header: "Tồn sổ KT", label: true, className: "text-right", cell: (i) => <Level i={i} /> },
           { header: "Tồn thực", label: true, className: "text-right tabular-nums", cell: (i) => (i.counted_at ? fmtQty(i.actual) : <span className="text-subtle" title="Chưa kiểm kê: coi như bằng tồn sổ">{fmtQty(i.actual)}</span>) },
-          { header: "Lệch", label: true, className: "text-right tabular-nums", cell: (i) => (i.loss ? <b className={i.loss > 0 ? "text-danger" : "text-amber-700"} title={i.loss < 0 ? "Thực tế nhiều hơn sổ" : undefined}>{fmtQty(i.loss)}</b> : <span className="text-subtle">—</span>) },
-          { header: "GT lệch", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => (i.loss ? fmtVND(i.loss_value) : <span className="text-subtle">—</span>) },
+          { header: "Lệch chờ hủy", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => (i.loss ? <span title={i.loss < 0 ? "Thực tế nhiều hơn sổ" : "Tồn sổ KT − tồn thực"}><b className={i.loss > 0 ? "text-danger" : "text-amber-700"}>{fmtQty(i.loss)}</b><span className="block text-xs text-muted">{fmtVND(i.loss_value)}</span></span> : <span className="text-subtle">—</span>) },
           { header: "Tối thiểu", label: true, className: "text-right tabular-nums", cell: (i) => (i.min_stock ? fmtQty(i.min_stock) : <span className="text-subtle">—</span>) },
           { header: "Giá trị tồn", label: true, className: "text-right tabular-nums whitespace-nowrap", cell: (i) => fmtVND(i.value) },
           { header: "Dự kiến hết", mobile: "badge", cell: (i) => <span title={daysLeftTitle(i)}><Pill className={daysLeftStyle(i)}>{daysLeftLabel(i)}</Pill></span> },
