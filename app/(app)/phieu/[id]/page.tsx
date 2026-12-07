@@ -10,7 +10,7 @@ import { requireTech, isStaff } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
 import { getOptions } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
-import { statusLabel, techStatuses, ticketSelect, type Ticket, type TicketStatus } from "@/lib/types";
+import { isLegacyGpsDenial, statusLabel, techStatuses, ticketSelect, type Ticket, type TicketStatus } from "@/lib/types";
 import { addPart, changeStatus, deletePart, deletePhoto, deleteTicket, updateTicket } from "../actions";
 import { TicketFields } from "../TicketFields";
 import { EditTicketForm, PartForm, StatusForm } from "../OfflineForms";
@@ -24,12 +24,13 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
   if (!data) notFound();
   const t = data as Ticket;
 
-  const [{ data: photos }, { data: parts }, { data: logs }, o] = await Promise.all([
+  const [{ data: photos }, { data: parts }, { data: allLogs }, o] = await Promise.all([
     supabase.from("ticket_photos").select("id, path, created_by").eq("ticket_id", id).order("created_at"),
     supabase.from("ticket_parts").select("id, name, quantity, note, created_by").eq("ticket_id", id).order("created_at"),
     supabase.from("scan_logs").select("id, action, allowed, reason, created_at, technician:profiles!technician_id(full_name)").eq("ticket_id", id).order("created_at", { ascending: false }),
     staff ? getOptions() : null,
   ]);
+  const logs = (allLogs ?? []).filter((l) => !isLegacyGpsDenial(l)); // bỏ lượt từ chối vì GPS cũ
   const sigs = [
     { kind: "customer" as const, title: "Đại diện khách hàng", path: t.signature_path, name: t.signed_by, at: t.signed_at, canSign: true, who: "" },
     { kind: "technician" as const, title: "Kỹ thuật viên", path: t.tech_signature_path, name: t.technician?.full_name, at: t.tech_signed_at, canSign: !!t.technician_id && t.technician_id === profile.id, who: "Chỉ KTV được giao ký" },

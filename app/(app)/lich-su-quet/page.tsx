@@ -8,6 +8,7 @@ import { dayKey, fmtDateTime } from "@/lib/format";
 import { getOptions } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
 import { ListExport } from "@/components/ListExport";
+import { isLegacyGpsDenial } from "@/lib/types";
 
 type Log = {
   id: string; action: "check_in" | "check_out"; allowed: boolean; reason: string | null; created_at: string;
@@ -37,7 +38,7 @@ export default async function ScanHistoryPage({ searchParams }: { searchParams: 
   if (f.ket_qua === "tu_choi") query = query.eq("allowed", false);
   if (f.hanh_dong === "check_in" || f.hanh_dong === "check_out") query = query.eq("action", f.hanh_dong);
   const [{ data }, o] = await Promise.all([query, getOptions()]);
-  const logs = (data ?? []) as unknown as Log[];
+  const logs = ((data ?? []) as unknown as Log[]).filter((l) => !isLegacyGpsDenial(l)); // bỏ lượt từ chối vì GPS cũ
 
   return (
     <>

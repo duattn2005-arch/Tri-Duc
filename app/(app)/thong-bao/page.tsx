@@ -11,7 +11,8 @@ export default async function NotificationsPage() {
   const profile = await getProfile();
   const supabase = await createClient();
   const { data } = await supabase.from("notifications").select("*").eq("user_id", profile.id).order("created_at", { ascending: false }).limit(200);
-  const list = data ?? [];
+  // Ẩn thông báo "Lượt quét bị từ chối" vì GPS/bán kính cũ (đã gỡ 18/11/2026)
+  const list = (data ?? []).filter((n) => !(n.title === "Lượt quét bị từ chối" && /GPS|vị trí khách hàng|bán kính/i.test(n.body ?? "")));
   const unread = list.filter((n) => !n.read_at).length;
 
   return (

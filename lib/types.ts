@@ -50,3 +50,7 @@ export const scopeLabel: Record<ScanScope, string> = { device: "Thiết bị", c
 
 // Trạng thái KTV được tự chuyển (khớp trigger tickets_before_update)
 export const techStatuses: TicketStatus[] = ["in_progress", "waiting_parts", "done"];
+
+// Lượt quét bị từ chối vì quy tắc GPS/bán kính cũ (đã gỡ 18/11/2026): ẩn khỏi màn hình, dữ liệu vẫn giữ trong DB
+export const isLegacyGpsDenial = (l: { allowed: boolean; reason: string | null }) =>
+  !l.allowed && !!l.reason && /GPS|vị trí khách hàng|vị trí GPS|bán kính/i.test(l.reason);
