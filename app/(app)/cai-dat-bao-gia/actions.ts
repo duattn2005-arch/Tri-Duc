@@ -21,7 +21,7 @@ export async function saveQuoteSettings(fd: FormData) {
       if (isNaN(disc) || disc < 0 || disc > 100) throw new Error("Chiết khấu tối đa từ 0 đến 100%");
     }
     const logo = rows.find((r) => r.key === "company.logo")?.value;
-    if (logo && !/^https:\/\/[^\s"'<>]+$/.test(logo)) throw new Error("Logo phải là đường dẫn https");
+    if (logo && !/^https:\/\/[^\s"'<>]+$/.test(logo) && !/^\/api\/files\?p=branding%2F[\w.%-]+$/.test(logo)) throw new Error("Logo phải là đường dẫn https hoặc ảnh đã tải lên");
     const supabase = await createClient();
     must(await supabase.from("app_settings").upsert(rows, { onConflict: "key" }));
     revalidatePath("/cai-dat-bao-gia");

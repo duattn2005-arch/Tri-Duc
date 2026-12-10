@@ -1,5 +1,6 @@
 "use server";
 
+import { clean, remove as removeFile } from "@/lib/fileStore";
 import { revalidatePath } from "next/cache";
 import { getProfile, requireRole } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -107,7 +108,7 @@ export async function setAvatar(id: string, path: string | null) {
     const old = must(await admin.from("profiles").select("avatar_path").eq("id", id).maybeSingle());
     if (!old) throw new Error("Không tìm thấy tài khoản");
     must(await admin.from("profiles").update({ avatar_path: path }).eq("id", id));
-    if (old.avatar_path && old.avatar_path !== path) await admin.storage.from("avatars").remove([old.avatar_path]);
+    if (old.avatar_path && old.avatar_path !== path) await removeFile(clean(`avatars/${old.avatar_path}`)).catch(() => {});
     revalidatePath("/", "layout");
   });
 }
@@ -122,7 +123,7 @@ export async function deleteUser(id: string) {
     // Xóa qua hàm DB (auth.admin.deleteUser báo "Database error deleting user" trên DB thật)
     const { error } = await admin.rpc("delete_auth_user", { p_id: id });
     if (error) { console.error("deleteUser", id, error); throw new Error(`Không xóa được tài khoản (${error.message})`); }
-    if (p?.avatar_path) await admin.storage.from("avatars").remove([p.avatar_path]);
+    if (p?.avatar_path) await removeFile(clean(`avatars/${p.avatar_path}`)).catch(() => {});
     revalidatePath("/", "layout");
   });
 }

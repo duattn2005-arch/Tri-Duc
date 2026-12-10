@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { backupSoon } from "@/lib/backup";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { must } from "@/lib/action";
@@ -98,5 +99,6 @@ export async function POST(req: Request) {
     else await sb.from("sync_ops").delete().eq("id", op.id);
     results.push(out);
   }
+  if (results.some((r) => r.ok)) backupSoon();
   return NextResponse.json({ results });
 }

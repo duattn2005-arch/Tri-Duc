@@ -1,5 +1,6 @@
 "use server";
 
+import { clean, remove as removeFile } from "@/lib/fileStore";
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
@@ -93,7 +94,7 @@ export async function deleteProduct(id: string) {
     const p = must(await supabase.from("products").select("image").eq("id", id).maybeSingle());
     must(await supabase.from("products").delete().eq("id", id));
     // Ảnh tải lên (không phải ảnh tĩnh có sẵn) thì xóa khỏi Storage; thiết bị đang gắn dòng máy này sẽ tự đoán lại theo tên
-    if (p?.image && !p.image.startsWith("/") && !p.image.startsWith("http")) await supabase.storage.from("products").remove([p.image]);
+    if (p?.image && !p.image.startsWith("/") && !p.image.startsWith("http")) await removeFile(clean(`products/${p.image}`)).catch(() => {});
     revalidatePath("/thiet-bi");
     revalidatePath("/bao-tri");
   });

@@ -1,9 +1,11 @@
 import type { ActionResult } from "@/components/forms";
+import { backupSoon } from "@/lib/backup";
 
 // Chạy thân server action, chuyển lỗi thành { error } để form hiển thị
 export async function run(fn: () => Promise<unknown>): Promise<ActionResult> {
   try {
     await fn();
+    backupSoon(); // ghi thành công -> sao lưu lên hosting (gộp các lần ghi sát nhau)
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Có lỗi xảy ra" };
   }

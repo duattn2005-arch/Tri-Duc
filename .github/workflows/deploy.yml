@@ -90,7 +90,7 @@ jobs:
           sed -i 's/^[ \t]*//' "$APP/node-lite.tmp"
           chmod 755 "$APP/node-lite.tmp"
           mv -f "$APP/node-lite.tmp" "$APP/node-lite"
-          mkdir -p "$APP/files" && chmod 700 "$APP/files"
+          mkdir -p "$APP/files" "$APP/backups" && chmod 700 "$APP/files" "$APP/backups"
           echo "node-lite:"; cat "$APP/node-lite"
 
           # 2) .htaccess: thêm dòng thiếu hoặc sửa dòng sai, giữ nguyên các dòng khác

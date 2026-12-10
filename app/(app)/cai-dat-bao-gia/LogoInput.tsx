@@ -3,9 +3,9 @@
 import { useRef, useState } from "react";
 import { ImageUp, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "@/components/Toaster";
-import { createClient } from "@/lib/supabase/client";
+import { fileUrl, uploadFile } from "@/lib/files";
 
-// Logo trên trang in: tải ảnh lên bucket công khai "branding", lưu đường dẫn vào ô ẩn (bấm Lưu cài đặt để áp dụng)
+// Logo trên trang in: tải ảnh lên kho "branding" trên hosting, lưu đường dẫn vào ô ẩn (bấm Lưu cài đặt để áp dụng)
 export function LogoInput({ name, value }: { name: string; value: string }) {
   const [url, setUrl] = useState(value);
   const [busy, setBusy] = useState(false);
@@ -28,12 +28,11 @@ export function LogoInput({ name, value }: { name: string; value: string }) {
         if (!f) return;
         if (f.size > 2 * 1024 * 1024) return toast("Logo tối đa 2 MB", true);
         setBusy(true);
-        const bucket = createClient().storage.from("branding");
         const path = `logo-${Date.now()}.${f.name.split(".").pop()?.toLowerCase() || "png"}`;
-        const { error } = await bucket.upload(path, f, { contentType: f.type });
+        const error = await uploadFile(`branding/${path}`, f).then(() => null, (e) => e);
         setBusy(false);
         if (error) return toast("Không tải lên được logo", true);
-        setUrl(bucket.getPublicUrl(path).data.publicUrl);
+        setUrl(fileUrl(`branding/${path}`));
         toast("Đã tải logo lên – bấm Lưu cài đặt để áp dụng");
       }} />
     </div>

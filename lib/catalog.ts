@@ -44,7 +44,7 @@ export const isCategory = (v: string): v is Category => v in categories;
 export const productCategory = (p: Product): Category => (isCategory(p.category) ? p.category : "khac");
 // Ảnh: đường dẫn tĩnh (/devices/...) hoặc tệp trong bucket công khai "products"
 export const productImage = (p: Pick<Product, "image">) =>
-  !p.image ? null : p.image.startsWith("/") || p.image.startsWith("http") ? p.image : `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/products/${p.image}`;
+  !p.image ? null : p.image.startsWith("/") || p.image.startsWith("http") ? p.image : `/api/files?p=${encodeURIComponent(`products/${p.image}`)}`;
 
 type D = { catalog_id?: string | null; name?: string | null; model?: string | null };
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");

@@ -22,7 +22,7 @@ export const PriorityBadge = ({ p }: { p: Priority }) => {
 };
 
 // Ảnh đại diện: chữ cái đầu nằm dưới, ảnh (bucket công khai "avatars") phủ lên; mất mạng/ảnh lỗi vẫn thấy chữ cái
-export const avatarUrl = (path?: string | null) => (path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${path}` : null);
+export const avatarUrl = (path?: string | null) => (path ? `/api/files?p=${encodeURIComponent(`avatars/${path}`)}` : null);
 export const UserAvatar = ({ name, path, size = 36, className = "bg-primary-soft text-primary-strong" }: { name: string; path?: string | null; size?: number; className?: string }) => (
   <span style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }} className={`relative rounded-full overflow-hidden flex items-center justify-center font-bold shrink-0 select-none ${className}`}>
     {name.trim().split(" ").pop()?.[0]?.toUpperCase() || "?"}

@@ -1,5 +1,6 @@
 "use server";
 
+import { clean, remove as removeFile } from "@/lib/fileStore";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getProfile, isStaff, requireRole } from "@/lib/auth";
@@ -56,11 +57,8 @@ export async function deleteTicket(id: string) {
   const res = await run(async () => {
     await requireRole("admin", "manager");
     const supabase = await createClient();
-    const photos = must(await supabase.from("ticket_photos").select("path").eq("ticket_id", id)) ?? [];
-    const sig = must(await supabase.from("tickets").select("signature_path, tech_signature_path, company_signature_path").eq("id", id).single());
-    const paths = [...photos.map((p) => p.path), sig?.signature_path, sig?.tech_signature_path, sig?.company_signature_path].filter(Boolean) as string[];
-    if (paths.length) await supabase.storage.from("ticket-files").remove(paths);
     must(await supabase.from("tickets").delete().eq("id", id));
+    await removeFile(clean(`ticket-files/${id}`)).catch(() => {}); // cả thư mục ảnh + chữ ký của phiếu
     refresh();
   });
   if (res?.error) return res;
@@ -111,7 +109,7 @@ export async function deletePhoto(ticketId: string, photoId: string) {
     const supabase = await createClient();
     const rows = must(await supabase.from("ticket_photos").delete().eq("id", photoId).select("path"));
     if (!rows?.length) throw new Error("Bạn không có quyền xóa ảnh này");
-    await supabase.storage.from("ticket-files").remove(rows.map((r) => r.path));
+    for (const r of rows) await removeFile(clean(`ticket-files/${r.path}`)).catch(() => {});
     refresh(ticketId);
   });
 }

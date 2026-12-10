@@ -1,49 +1,30 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { DatabaseBackup, Loader2 } from "lucide-react";
 import { toast } from "@/components/Toaster";
-import { createClient } from "@/lib/supabase/client";
 
-const tables = [
-  "profiles", "customers", "devices", "tickets", "ticket_parts", "maintenance_plans", "scan_permissions", "scan_logs",
-  "product_services", "sales_opportunities", "sales_activities", "sales_visits", "quotations", "quotation_items",
-  "suppliers", "warehouses", "stock_docs", "stock_doc_items",
-  "invoices", "cash_vouchers", "payment_requests", "bank_lines", "loans", "purchase_orders", "import_plans", "new_products",
-  "carriers", "shipments", "tech_requests", "sales_plans", "sales_projects", "user_perms",
-];
-
-// Đọc từng bảng theo quyền admin (RLS), 1000 dòng/lượt, gộp vào 1 file JSON
+// Sao lưu ngay toàn bộ dữ liệu lên hosting (lib/backup.ts), xong thì danh sách bản sao lưu tự làm mới
 export function BackupButton() {
-  const [busy, setBusy] = useState("");
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
   return (
-    <button type="button" className="btn-primary" disabled={!!busy} onClick={async () => {
-      const supabase = createClient();
-      const out: Record<string, unknown[]> = {};
+    <button type="button" className="btn-primary" disabled={busy} onClick={async () => {
+      setBusy(true);
       try {
-        for (const t of tables) {
-          setBusy(t);
-          const rows: unknown[] = [];
-          for (let from = 0; ; from += 1000) {
-            const { data, error } = await supabase.from(t).select("*").range(from, from + 999);
-            if (error) { if (from === 0) break; throw error; }
-            rows.push(...(data ?? []));
-            if (!data || data.length < 1000) break;
-          }
-          out[t] = rows;
-        }
-        const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), tables: out }, null, 1)], { type: "application/json" });
-        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `tri-duc-sao-luu-${new Date().toISOString().slice(0, 10)}.json` });
-        a.click();
-        URL.revokeObjectURL(a.href);
-        toast("Đã tải file sao lưu");
-      } catch {
-        toast("Sao lưu bị lỗi giữa chừng, thử lại sau", true);
+        const res = await fetch("/api/sao-luu", { method: "POST" });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error);
+        toast(`Đã sao lưu: ${body.name}`);
+        router.refresh();
+      } catch (e) {
+        toast(e instanceof Error && e.message ? `Sao lưu lỗi: ${e.message}` : "Sao lưu lỗi, thử lại sau", true);
       } finally {
-        setBusy("");
+        setBusy(false);
       }
     }}>
-      {busy ? <><Loader2 className="w-4 h-4 animate-spin" />Đang đọc {busy}…</> : <><DatabaseBackup className="w-4 h-4" />Sao lưu (JSON)</>}
+      {busy ? <><Loader2 className="w-4 h-4 animate-spin" />Đang sao lưu…</> : <><DatabaseBackup className="w-4 h-4" />Sao lưu ngay</>}
     </button>
   );
 }

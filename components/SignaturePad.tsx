@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PenLine } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { uploadFile } from "@/lib/files";
 import { saveSignature, type SignKind } from "@/app/(app)/phieu/actions";
 
 // kind = customer thì hỏi tên người ký; KTV/công ty lấy tên từ tài khoản đang đăng nhập
@@ -45,7 +45,7 @@ function Pad({ ticketId, kind = "customer", signerName }: { ticketId: string; ki
     setBusy(true);
     const blob = await new Promise<Blob | null>((res) => canvas.current!.toBlob(res, "image/png"));
     const path = `${ticketId}/chu-ky-${kind}-${Date.now()}.png`;
-    const { error: upErr } = await createClient().storage.from("ticket-files").upload(path, blob!, { contentType: "image/png" });
+    const upErr = await uploadFile(`ticket-files/${path}`, blob!).then(() => null, (e) => e);
     const res = upErr ? { error: "Không tải được chữ ký lên, kiểm tra mạng rồi thử lại" } : await saveSignature(ticketId, kind, path, name);
     if (res?.error) setError(res.error);
     setBusy(false);

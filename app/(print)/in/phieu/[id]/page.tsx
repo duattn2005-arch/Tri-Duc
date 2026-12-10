@@ -72,8 +72,7 @@ export default async function PrintTicket({ params }: { params: Promise<{ id: st
   ];
   const paths = [...(photos ?? []).map((p) => p.path), ...signers.flatMap((s) => (s.path ? [s.path] : []))];
   const [yy, mm, dd] = dayKey(new Date()).split("-");
-  const { data: signed } = paths.length ? await supabase.storage.from("ticket-files").createSignedUrls(paths, 3600) : { data: [] };
-  const url = (p: string) => signed?.find((s) => s.path === p)?.signedUrl ?? undefined;
+  const url = (p: string) => `/api/files?p=${encodeURIComponent(`ticket-files/${p}`)}`; // ảnh lưu trên hosting
 
   // Ghép cặp check-in → check-out thành các lượt làm việc tại chỗ
   const visits: { in: string; out: string | null }[] = [];

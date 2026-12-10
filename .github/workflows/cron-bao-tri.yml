@@ -1,4 +1,4 @@
-name: Bảo trì định kỳ (06:00 giờ VN)
+name: Bảo trì định kỳ + sao lưu (06:00 giờ VN)
 
 # Thay Vercel Cron: mỗi sáng gọi /api/cron/bao-tri để tạo phiếu cho kế hoạch bảo trì tới hạn.
 # Secret CRON_SECRET (không bắt buộc) phải giống biến CRON_SECRET của app trên hosting.
@@ -13,3 +13,10 @@ jobs:
     steps:
       - run: |
           curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" https://pm.ytetriduc.vn/api/cron/bao-tri
+      - name: Sao lưu dữ liệu lên hosting
+        if: always()
+        env:
+          KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          TOKEN=$(printf '%s:sao-luu' "$KEY" | sha256sum | cut -d' ' -f1)
+          curl -fsS --max-time 300 -H "Authorization: Bearer $TOKEN" https://pm.ytetriduc.vn/api/cron/sao-luu

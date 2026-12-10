@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { backupSoon } from "@/lib/backup";
 import { must } from "@/lib/action";
 import type { MisaKind } from "@/lib/misa";
 import { createClient } from "@/lib/supabase/server";
@@ -125,6 +126,7 @@ export async function importMisa(kind: MisaKind, rows: Row[], opts: Record<strin
   try {
     if (!Array.isArray(rows)) throw new Error("Dữ liệu không hợp lệ");
     if (rows.length > 20000) throw new Error("Tối đa 20.000 dòng mỗi lần");
+    backupSoon();
     const supabase = await createClient();
     let res: ImportResult;
     switch (kind) {

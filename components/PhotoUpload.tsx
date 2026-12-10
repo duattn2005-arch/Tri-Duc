@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Camera } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { uploadFile } from "@/lib/files";
 import { addPhoto } from "@/app/(app)/phieu/actions";
 
 export function PhotoUpload({ ticketId }: { ticketId: string }) {
@@ -13,12 +13,11 @@ export function PhotoUpload({ ticketId }: { ticketId: string }) {
     if (!files?.length) return;
     setBusy(true);
     setError(undefined);
-    const supabase = createClient();
     for (const file of Array.from(files)) {
       if (!file.type.startsWith("image/")) { setError("Chỉ nhận tệp ảnh"); continue; }
       if (file.size > 10 * 1024 * 1024) { setError("Ảnh tối đa 10MB"); continue; }
       const path = `${ticketId}/${crypto.randomUUID()}.${file.name.split(".").pop()?.toLowerCase() || "jpg"}`;
-      const { error: upErr } = await supabase.storage.from("ticket-files").upload(path, file, { contentType: file.type });
+      const upErr = await uploadFile(`ticket-files/${path}`, file).then(() => null, (e) => e);
       if (upErr) { setError("Không tải được ảnh lên, kiểm tra mạng rồi thử lại"); continue; }
       const res = await addPhoto(ticketId, path);
       if (res?.error) setError(res.error);

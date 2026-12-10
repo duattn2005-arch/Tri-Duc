@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Trash2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { uploadFile } from "@/lib/files";
 import { setAvatar } from "@/app/(app)/ky-thuat-vien/actions";
 import { UserAvatar } from "./ui";
 
-// Tải ảnh đại diện lên bucket "avatars" (thư mục = id người dùng), server lưu đường dẫn + xóa ảnh cũ
+// Tải ảnh đại diện lên kho "avatars" trên hosting (thư mục = id người dùng), server lưu đường dẫn + xóa ảnh cũ
 export function AvatarUpload({ id, name, path }: { id: string; name: string; path?: string | null }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -26,7 +26,7 @@ export function AvatarUpload({ id, name, path }: { id: string; name: string; pat
     if (file.size > 5 * 1024 * 1024) return setError("Ảnh tối đa 5MB");
     setBusy(true);
     const p = `${id}/${crypto.randomUUID()}.${file.name.split(".").pop()?.toLowerCase() || "jpg"}`;
-    const { error: upErr } = await createClient().storage.from("avatars").upload(p, file, { contentType: file.type });
+    const upErr = await uploadFile(`avatars/${p}`, file).then(() => null, (e) => e);
     if (upErr) setError("Không tải được ảnh lên, kiểm tra mạng rồi thử lại");
     else await save(p);
     setBusy(false);

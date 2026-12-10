@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { Camera, Cpu, Trash2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { uploadFile } from "@/lib/files";
 import { productImage } from "@/lib/catalog";
 
-// Ảnh sản phẩm: tải lên bucket công khai "products", lưu đường dẫn vào ô ẩn `image` (lưu cùng form)
+// Ảnh sản phẩm: tải lên kho "products" trên hosting, lưu đường dẫn vào ô ẩn `image` (lưu cùng form)
 export function ProductImageInput({ value }: { value?: string | null }) {
   const [image, setImage] = useState(value ?? "");
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export function ProductImageInput({ value }: { value?: string | null }) {
     if (file.size > 5 * 1024 * 1024) return setError("Ảnh tối đa 5MB");
     setBusy(true);
     const path = `${crypto.randomUUID()}.${file.name.split(".").pop()?.toLowerCase() || "jpg"}`;
-    const { error: e } = await createClient().storage.from("products").upload(path, file, { contentType: file.type });
+    const e = await uploadFile(`products/${path}`, file).then(() => null, (err) => err);
     if (e) setError("Không tải được ảnh lên, kiểm tra mạng rồi thử lại");
     else setImage(path);
     setBusy(false);

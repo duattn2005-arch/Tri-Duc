@@ -4,13 +4,15 @@ import { FileSpreadsheet, HandCoins } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui";
 import { getProfile } from "@/lib/auth";
+import { listBackups } from "@/lib/backup";
 import { BackupButton } from "./BackupButton";
 import { MigrateFiles } from "./MigrateFiles";
 
-// Nhập / xuất dữ liệu: sao lưu toàn bộ ra JSON, lối tắt nhập Excel từng danh mục
+// Nhập / xuất dữ liệu: bản sao lưu tự động trên hosting, chép file cũ từ Supabase, lối tắt nhập Excel từng danh mục
 export default async function BackupPage() {
   const profile = await getProfile();
   if (profile.role !== "admin") redirect("/");
+  const backups = await listBackups();
   const imports = [
     ["/cong-no", "Sổ công nợ (Mã KH, Tên, Địa chỉ, MST, Đại diện, Dư đầu kỳ, Phát sinh, Thanh toán)"],
     ["/bang-gia", "Bảng giá & thưởng"], ["/du-an", "Dự án"], ["/ke-hoach-cong-tac", "Kế hoạch công tác"],
@@ -21,12 +23,27 @@ export default async function BackupPage() {
     <>
       <PageHeader title="Nhập / xuất dữ liệu" subtitle="Sao lưu dữ liệu và nhập từ Excel" />
       <div className="grid lg:grid-cols-2 gap-4">
-        <Card title="Sao lưu (JSON)">
-          <p className="text-sm text-muted mb-3">Tải toàn bộ dữ liệu nghiệp vụ (khách hàng, thiết bị, phiếu, báo giá, kho, công nợ, kế toán, XNK, giao hàng…) về một file JSON để lưu trữ. Supabase cũng tự sao lưu hằng ngày.</p>
+        <Card title="Sao lưu tự động trên hosting">
+          <p className="text-sm text-muted mb-3">Mỗi lần có người nhập/sửa dữ liệu (gộp các lần sát nhau trong 3 phút) và mỗi sáng 6 giờ, toàn bộ dữ liệu được sao lưu thành 1 file trên ổ hosting (thư mục <code>triduc-app/backups</code>). Giữ 60 bản gần nhất và 1 bản mỗi ngày trong 60 ngày. Supabase gói miễn phí không tự sao lưu, nên mỗi tháng hãy tải 1 bản về máy cất riêng.</p>
           <BackupButton />
+          <div className="mt-3 max-h-72 overflow-y-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-muted"><th className="py-1">Bản sao lưu</th><th className="py-1 text-right">Dung lượng</th><th /></tr></thead>
+              <tbody>
+                {backups.slice(0, 30).map((b) => (
+                  <tr key={b.name} className="border-t border-line">
+                    <td className="py-1.5">{b.name.slice(8, 18).split("-").reverse().join("/")} {b.name.slice(19, 21)}:{b.name.slice(21, 23)}</td>
+                    <td className="py-1.5 text-right">{(b.size / 1048576).toFixed(1)} MB</td>
+                    <td className="py-1.5 text-right"><a className="text-primary" href={`/api/sao-luu?f=${encodeURIComponent(b.name)}`}>Tải về</a></td>
+                  </tr>
+                ))}
+                {!backups.length && <tr><td colSpan={3} className="py-2 text-muted">Chưa có bản sao lưu nào. Bấm Sao lưu ngay để tạo bản đầu tiên.</td></tr>}
+              </tbody>
+            </table>
+          </div>
         </Card>
         <Card title="Kho file trên hosting">
-          <p className="text-sm text-muted mb-3">File của tôi, tài liệu bộ phận và hồ sơ đính kèm nay lưu trên ổ máy chủ hosting (không giới hạn 50 MB/file). File đã tải lên Supabase trước đây: bấm nút để chép về (chạy lại nhiều lần vẫn an toàn). Nhớ sao lưu thư mục <code>triduc-app/files</code> định kỳ.</p>
+          <p className="text-sm text-muted mb-3">Mọi file nay lưu trên ổ hosting (thư mục <code>triduc-app/files</code>): file của tôi, tài liệu bộ phận, hồ sơ đính kèm, ảnh và chữ ký phiếu sửa chữa, ảnh đại diện, ảnh sản phẩm, logo in. File cũ còn trên Supabase tự chép về khi có người mở và mỗi sáng 6 giờ; bấm nút để chép hết ngay (chạy lại nhiều lần vẫn an toàn).</p>
           <MigrateFiles />
         </Card>
         <Card title="Nhập từ Excel" icon={FileSpreadsheet}>

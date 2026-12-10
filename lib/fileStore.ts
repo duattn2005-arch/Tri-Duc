@@ -2,16 +2,18 @@ import "server-only";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import type { Levels, ModKey } from "@/lib/records";
 
-// Kho file trên ổ đĩa hosting (thay Supabase Storage cho "ca-nhan" và "ho-so"): không giới hạn 50 MB/file.
+// Kho file trên ổ đĩa hosting (thay toàn bộ Supabase Storage): không giới hạn 50 MB/file.
 // Thư mục gốc: FILES_DIR (deploy.yml ghi = <thư mục app>/files, nằm ngoài current/ nên deploy không xóa).
 // Đường dẫn dạng "<kho>/<a>/<b>/tên": kho ca-nhan/<id người dùng>/..., ho-so/<bảng hoặc tai-lieu-x>/...
 // Quyền khớp policy Storage cũ trong schema.sql.
 
 export const ROOT = path.resolve(process.env.FILES_DIR || path.join(process.cwd(), ".files"));
-export const BUCKETS = ["ca-nhan", "ho-so"] as const;
+export const BUCKETS = ["ca-nhan", "ho-so", "ticket-files", "avatars", "products", "branding"] as const;
+// Ảnh công khai (trước là bucket public của Supabase): xem không cần kiểm quyền
+export const PUBLIC_BUCKETS = ["avatars", "products", "branding"];
 const PART = ".part";
 
 // Phân hệ của thư mục hồ sơ (khớp file_module() trong schema.sql)
@@ -56,6 +58,17 @@ const signCache = new WeakMap<Who, Map<string, { created_by: string; approvers: 
 export async function allowed(w: Who, parts: string[], mode: Mode): Promise<boolean> {
   const [bucket, a, b] = parts;
   if (bucket === "ca-nhan") return a === w.uid;
+  // Khớp policy Storage cũ trong schema.sql
+  if (PUBLIC_BUCKETS.includes(bucket) && mode === "read") return true;
+  if (bucket === "avatars") return a === w.uid || w.role === "admin";
+  if (bucket === "products") return w.role === "admin" || w.role === "manager";
+  if (bucket === "branding") return w.role === "admin";
+  if (bucket === "ticket-files") {
+    if (!a) return false;
+    if (mode === "delete") return w.role === "admin" || w.role === "manager";
+    const { data } = await w.supabase.from("tickets").select("id").eq("id", a).maybeSingle(); // RLS: thấy phiếu mới thấy ảnh
+    return !!data;
+  }
   if (!a) return mode === "read"; // gốc ho-so: chỉ liệt kê (đã lọc theo quyền từng thư mục)
   if (a === "sign_requests") {
     if (!b) return mode === "read";
@@ -140,6 +153,16 @@ export async function move(from: string[], to: string[]) {
 }
 export const exists = (parts: string[]) => fsp.stat(abs(parts)).then((s) => s, () => null);
 
+// File cũ còn trên Supabase Storage mà ổ hosting chưa có: chép về rồi dùng (chuyển dần, không cần bấm tay)
+export async function pullFromSupabase(parts: string[]) {
+  const { data } = await createServiceClient().storage.from(parts[0]).download(parts.slice(1).join("/"));
+  if (!data) return null;
+  const target = abs(parts);
+  await fsp.mkdir(path.dirname(target), { recursive: true });
+  await fsp.writeFile(target, Buffer.from(await data.arrayBuffer()));
+  return fsp.stat(target);
+}
+
 // Tìm theo tên file trong các kho người dùng được xem
 export async function search(w: Who, q: string, max = 200) {
   const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase();
@@ -167,3 +190,37 @@ const TYPES: Record<string, string> = {
   xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 export const typeOf = (name: string) => TYPES[name.split(".").pop()?.toLowerCase() ?? ""] ?? "application/octet-stream";
+
+// Chép file từ Supabase Storage (mọi bucket) về ổ hosting, mỗi lần tối đa `limit` file; file đã có thì bỏ qua
+export async function migrateFromSupabase(limit = 30) {
+  const storage = createServiceClient().storage;
+  const all: { bucket: string; key: string; size: number }[] = [];
+  const walk = async (bucket: string, dir: string) => {
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await storage.from(bucket).list(dir, { limit: 1000, offset });
+      if (error || !data?.length) return;
+      for (const f of data) {
+        const key = dir ? `${dir}/${f.name}` : f.name;
+        if (!f.id) await walk(bucket, key);
+        else if (f.name !== ".keep") all.push({ bucket, key, size: Number(f.metadata?.size ?? 0) });
+      }
+      if (data.length < 1000) return;
+    }
+  };
+  for (const b of BUCKETS) await walk(b, "");
+  const todo: typeof all = [];
+  for (const f of all) {
+    const st = await exists(clean(`${f.bucket}/${f.key}`)).catch(() => null);
+    if (!st || st.size !== f.size) todo.push(f);
+  }
+  let copied = 0;
+  for (const f of todo.slice(0, limit)) {
+    const { data } = await storage.from(f.bucket).download(f.key);
+    if (!data) continue;
+    const target = abs(clean(`${f.bucket}/${f.key}`));
+    await fsp.mkdir(path.dirname(target), { recursive: true });
+    await fsp.writeFile(target, Buffer.from(await data.arrayBuffer()));
+    copied++;
+  }
+  return { total: all.length, copied, left: Math.max(0, todo.length - copied) };
+}

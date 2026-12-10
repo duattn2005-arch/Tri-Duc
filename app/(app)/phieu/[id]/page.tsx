@@ -37,8 +37,7 @@ export default async function TicketDetail({ params }: { params: Promise<{ id: s
     { kind: "company" as const, title: "Đại diện Trí Đức (duyệt)", path: t.company_signature_path, name: t.company_signed_name, at: t.company_signed_at, canSign: staff, who: "Quản lý/admin ký" },
   ];
   const paths = [...(photos ?? []).map((p) => p.path), ...sigs.flatMap((s) => (s.path ? [s.path] : []))];
-  const { data: signed } = paths.length ? await supabase.storage.from("ticket-files").createSignedUrls(paths, 3600) : { data: [] };
-  const url = (p: string) => signed?.find((s) => s.path === p)?.signedUrl ?? undefined;
+  const url = (p: string) => `/api/files?p=${encodeURIComponent(`ticket-files/${p}`)}`; // ảnh lưu trên hosting
 
   const statuses = (staff ? Object.keys(statusLabel) : [t.status, ...techStatuses.filter((s) => s !== t.status)]) as TicketStatus[];
   const info: [string, React.ReactNode][] = [

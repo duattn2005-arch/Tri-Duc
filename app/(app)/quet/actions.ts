@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { backupSoon } from "@/lib/backup";
 import { getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -33,6 +34,7 @@ export async function scan(
   ticketId?: string | null
 ): Promise<ScanResult> {
   await getProfile();
+  backupSoon();
   if (action !== "check_in" && action !== "check_out") throw new Error("Thao tác không hợp lệ");
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("perform_scan", {
