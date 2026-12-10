@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { getLevels } from "@/lib/auth";
 import { techKinds } from "@/lib/records";
 import { RecordPage } from "@/components/records/RecordPage";

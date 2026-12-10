@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { FileText, HandCoins, Pencil, Plus, Printer, Upload, Users, Wallet } from "lucide-react";
 import { FilterChips, hrefWith } from "@/components/FilterChips";
 import { ListToolbar } from "@/components/ListToolbar";

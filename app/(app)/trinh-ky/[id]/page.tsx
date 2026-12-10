@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check, CircleDot, Clock, X } from "lucide-react";
 import { ActionButton, ActionForm } from "@/components/forms";

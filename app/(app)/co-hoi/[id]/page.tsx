@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, FilePlus2, FileText, History, Pencil, RefreshCw } from "lucide-react";
 import { ActionForm, Modal } from "@/components/forms";

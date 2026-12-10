@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import type { LucideIcon } from "lucide-react";
 
 // Ô số liệu phẳng kiểu phần mềm nghiệp vụ (VNPT): nền trắng, nhãn nhỏ, số đậm, không gradient/ô icon/hiệu ứng.

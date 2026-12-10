@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { FilePlus2, ListPlus, Lightbulb } from "lucide-react";
 import { ActionButton } from "@/components/forms";
 import { Card, DataTable } from "@/components/ui";

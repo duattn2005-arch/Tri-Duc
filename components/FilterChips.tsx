@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { X } from "lucide-react";
 
 type Params = Record<string, string | undefined>;

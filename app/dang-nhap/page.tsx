@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { brand } from "@/config/brand";
 import { supabaseConfigured } from "@/lib/supabase/server";
 import { LoginForm } from "./LoginForm";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { AlarmClock, CalendarClock, ClipboardList, Lightbulb, Ship, Sparkles } from "lucide-react";
 import { hrefWith } from "@/components/FilterChips";
 import { PageHeader } from "@/components/PageHeader";

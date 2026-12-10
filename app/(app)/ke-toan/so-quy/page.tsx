@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowDownLeft, ArrowUpRight, Banknote, Landmark } from "lucide-react";
 import { hrefWith } from "@/components/FilterChips";
 import { ListToolbar } from "@/components/ListToolbar";

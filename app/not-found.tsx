@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { SearchX } from "lucide-react";
 
 // Trang không tồn tại hoặc không có quyền xem (RLS ẩn dữ liệu nên hai trường hợp giống nhau)

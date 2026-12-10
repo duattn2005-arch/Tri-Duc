@@ -1,5 +1,5 @@
 import { likeTerm } from "@/lib/search";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Building2, Cpu, ExternalLink, Globe, MapPin, Pencil, Phone, Plus, Printer, QrCode, RefreshCw, Trash2 } from "lucide-react";
 import { ListExport } from "@/components/ListExport";
 import { ListToolbar } from "@/components/ListToolbar";

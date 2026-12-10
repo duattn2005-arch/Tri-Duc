@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowDownLeft, ArrowUpRight, BadgeAlert, Landmark, Send, Wallet } from "lucide-react";
 import { hrefWith } from "@/components/FilterChips";
 import { PageHeader } from "@/components/PageHeader";

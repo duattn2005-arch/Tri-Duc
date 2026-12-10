@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { CountUp } from "@/components/CountUp";
 import type { DashData, Kpi } from "./data";

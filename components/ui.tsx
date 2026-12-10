@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { AlertCircle, AlertTriangle, ArrowDown, ChevronRight, Cpu, Inbox, Minus } from "lucide-react";
 import { imageFor, type Product } from "@/lib/catalog";
 import type { LucideIcon } from "lucide-react";

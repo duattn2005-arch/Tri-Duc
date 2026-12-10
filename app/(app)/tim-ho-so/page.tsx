@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Download, Eye, Search } from "lucide-react";
 import { search as searchFiles, who } from "@/lib/fileStore";
 import { PageHeader } from "@/components/PageHeader";

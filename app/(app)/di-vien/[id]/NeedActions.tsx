@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowRight, Check, FileText, Loader2, Sparkles, Wrench } from "lucide-react";
 import { toast } from "@/components/Toaster";
 import { convertNeedToOpportunity, convertNeedToRepair } from "../actions";

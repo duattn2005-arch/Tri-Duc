@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Building2, CalendarClock, Cpu, MapPin } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";

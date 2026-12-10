@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { redirect } from "next/navigation";
 import { ArrowDownToLine, ArrowUpFromLine, Boxes, CalendarClock, ClipboardCheck, CalendarX2, FilePlus2, Hourglass, PackageCheck, PackageX, Settings2, ShieldCheck, Tag, TriangleAlert, Wallet } from "lucide-react";
 import { PrintPreview } from "@/components/PrintPreview";

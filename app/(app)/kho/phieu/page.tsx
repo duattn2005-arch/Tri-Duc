@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { redirect } from "next/navigation";
 import { CalendarDays, FilePlus2, Printer, Trash2, UserRound } from "lucide-react";
 import { FilterChips, hrefWith } from "@/components/FilterChips";

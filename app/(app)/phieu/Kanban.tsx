@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useState, useTransition } from "react";
 import { Cpu, UserRound } from "lucide-react";
 import { PriorityBadge } from "@/components/ui";

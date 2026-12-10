@@ -1,5 +1,5 @@
 import { likeTerm } from "@/lib/search";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { redirect } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Eye, Pencil, Plus, Printer, UserRound } from "lucide-react";
 import { ListExport } from "@/components/ListExport";

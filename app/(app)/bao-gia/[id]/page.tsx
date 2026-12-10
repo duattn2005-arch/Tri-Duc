@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Ban, CheckCircle2, History, Pencil, Printer, Send, ThumbsDown, ThumbsUp, XCircle } from "lucide-react";
 import { ActionButton, ActionForm, Modal } from "@/components/forms";

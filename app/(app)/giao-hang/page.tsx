@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { RefreshCw } from "lucide-react";
 import { ActionButton } from "@/components/forms";
 import { fromStock } from "../_records/actions";

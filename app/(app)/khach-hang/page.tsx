@@ -1,5 +1,5 @@
 import { likeTerm } from "@/lib/search";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { redirect } from "next/navigation";
 import { Mail, MapPin, Phone, Plus, Trash2, UserRound } from "lucide-react";
 import { ListExport } from "@/components/ListExport";

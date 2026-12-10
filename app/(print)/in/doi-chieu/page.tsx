@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowLeft } from "lucide-react";
 import { PrintButton } from "@/components/PrintButton";
 import { PrintLogo } from "@/components/PrintLogo";

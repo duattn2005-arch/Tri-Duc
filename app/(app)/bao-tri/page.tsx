@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { redirect } from "next/navigation";
 import { CalendarClock, Building2, Pause, Pencil, Play, Plus, Trash2, UserRound, Wrench } from "lucide-react";
 import { ListExport } from "@/components/ListExport";

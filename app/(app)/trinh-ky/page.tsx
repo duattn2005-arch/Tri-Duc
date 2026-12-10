@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Plus } from "lucide-react";
 import { ActionForm, Modal } from "@/components/forms";
 import { PageHeader } from "@/components/PageHeader";

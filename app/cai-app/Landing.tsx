@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { ArrowDown, Check, Copy, Download, MoreHorizontal, Share, SquarePlus } from "lucide-react";

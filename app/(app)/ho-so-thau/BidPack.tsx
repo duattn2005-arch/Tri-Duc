@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { AlertTriangle, FileArchive, Loader2, Search } from "lucide-react";
 import { toast } from "@/components/Toaster";
 import { brand } from "@/config/brand";

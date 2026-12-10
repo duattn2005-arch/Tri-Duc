@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { redirect } from "next/navigation";
 import { CheckCircle2, ClipboardList, FilePlus2, Hourglass, PackageX, Phone, ShoppingCart, Timer, Truck, UserX } from "lucide-react";
 import { FilterChips, hrefWith } from "@/components/FilterChips";

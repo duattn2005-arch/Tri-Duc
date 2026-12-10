@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useActionState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { brand } from "@/config/brand";

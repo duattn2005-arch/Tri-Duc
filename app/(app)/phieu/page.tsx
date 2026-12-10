@@ -1,5 +1,5 @@
 import { likeTerm } from "@/lib/search";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { CalendarClock, Cpu, KanbanSquare, List, Plus, UserRound } from "lucide-react";
 import { ListExport } from "@/components/ListExport";
 import { ListToolbar } from "@/components/ListToolbar";

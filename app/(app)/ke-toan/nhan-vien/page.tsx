@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { RecordPage } from "@/components/records/RecordPage";
 import { requireModule } from "@/lib/auth";
 
