@@ -320,7 +320,7 @@ Dùng cho người được admin cấp quyền phân hệ Giao hàng.
 - **Xóa tài khoản:** cùng trang (không tự xóa được chính mình).
 - **Phân quyền phân hệ** (`/phan-quyen-phan-he`): mỗi người, mỗi phân hệ có 4 mức: **0 không / 1 xem / 2 nhập / 3 duyệt**. Mặc định theo vai trò; mở thêm khi cần (ví dụ cho NVKD xem công nợ).
 - **Nhật ký thao tác** (`/nhat-ky`): ai sửa gì, lúc nào.
-- **Nhập / xuất dữ liệu** (`/sao-luu`): tải bản sao lưu JSON định kỳ.
+- **Nhập / xuất dữ liệu** (`/sao-luu`): phần mềm tự sao lưu toàn bộ dữ liệu lên hosting sau mỗi lần nhập/sửa (gộp trong 3 phút) và mỗi sáng 6 giờ; có nút **Sao lưu ngay**, **Tải về**. Mỗi tháng tải 1 bản về máy cất riêng.
 - **Cài đặt báo giá:** thông tin công ty, logo in, tiền tố số báo giá.
 
 **Bảng vai trò mặc định:**
